@@ -221,7 +221,7 @@ jobs:
     steps:
       - name: Install Plasma, KWin and test dependencies
         run: |
-          pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
+          pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin weston qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
           # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
           # container's bounding set, so executing it fails with EPERM. A
           # plain copy, found first in PATH, runs without it.
@@ -232,7 +232,7 @@ jobs:
           persist-credentials: false
 
       - name: Record versions
-        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin qt6-base qt6-declarative
+        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin weston qt6-base qt6-declarative
 
       - name: Drag, click and focus in a panel popup
         env:

@@ -6,8 +6,9 @@
 # closing on focus loss with and without pinning.
 #
 # QT_QPA_PLATFORM=xcb: kwin_x11 and plasmashell on the X server in DISPLAY.
-# QT_QPA_PLATFORM=wayland: kwin_wayland in a window on DISPLAY, which only
-# provides the output and the input seat; every client uses Wayland.
+# QT_QPA_PLATFORM=wayland: kwin_wayland nested in Weston, which runs in a
+# window on DISPLAY and only provides the output and the input seat; every
+# client uses Wayland.
 # Run inside xvfb-run -s "-screen 0 1600x900x24" and dbus-run-session.
 set -euo pipefail
 root=$(pwd)
@@ -88,8 +89,19 @@ case "$QT_QPA_PLATFORM" in
         ;;
     wayland)
         export XDG_SESSION_TYPE=wayland
+        # KWin's nested X11 backend needs DRI3, which Xvfb lacks. Weston's
+        # kiosk shell shows KWin's window fullscreen at the X origin, so
+        # pointer coordinates on DISPLAY are KWin's screen coordinates.
+        weston --backend=x11 --renderer=pixman --shell=kiosk-shell.so --socket=kopypast-host \
+            --width="$width" --height="$height" --idle-time=0 --no-config >"$sandbox/weston.log" 2>&1 &
+        pids+=($!)
+        for attempt in {1..60}; do
+            [[ -S "$XDG_RUNTIME_DIR/kopypast-host" ]] && break
+            sleep 0.5
+        done
+        test -S "$XDG_RUNTIME_DIR/kopypast-host"
         export WAYLAND_DISPLAY=kopypast-panel
-        KWIN_COMPOSE=Q kwin_wayland --x11-display "$output_display" --width "$width" --height "$height" \
+        KWIN_COMPOSE=Q kwin_wayland --wayland-display kopypast-host --width "$width" --height "$height" \
             --socket "$WAYLAND_DISPLAY" --no-lockscreen >"$sandbox/kwin.log" 2>&1 &
         pids+=($!)
         for attempt in {1..60}; do
