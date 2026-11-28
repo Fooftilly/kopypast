@@ -9,6 +9,27 @@ The widget loads the module at runtime and keeps working without it. A module th
 
 Always install the widget and the module from the same release. The CMake project version in `native/CMakeLists.txt` and `Version` in `package/metadata.json` must match; CI checks this.
 
+## The install script
+
+[`install.sh`](../install.sh) at the top of the repository runs the steps below for you. `./install.sh status` shows every copy that is installed, and `./install.sh` without arguments asks what to do. The options map to the paths in this document:
+
+| Option | What it does |
+|---|---|
+| `--widget user` (default) | `kpackagetool6 --install`, or `--upgrade` when already installed |
+| `--widget system` | Copies `package/` to `/usr/share/plasma/plasmoids/io.github.fooftilly.kopypast` (sudo) |
+| `--module user` | Builds into `build/install-user`, installs into `~/.local/lib/qt6/qml` and writes `~/.config/plasma-workspace/env/kopypast-qml.sh`, unless that file already has other content |
+| `--module system` | Builds into `build/install-system` and installs into the directory `qtpaths6 --query QT_INSTALL_QML` reports (sudo) |
+| `--widget none`, `--module none` | Leaves that part out |
+| `--arch` | Builds the Arch package from `packaging/arch/PKGBUILD` in `build/arch/release`, then installs it with `pacman -U`; add `--from-checkout` to package the current commit instead of the release, in `build/arch/checkout` |
+| `--shortcut auto\|on\|off` | Passed to `KOPYPAST_GLOBAL_SHORTCUT` |
+| `--tests` | Builds and runs the module's tests before installing |
+
+`--module` defaults to the scope of `--widget`, so `--widget none` alone installs only the module, for your user. Run the script as your normal user; it uses sudo only for the system-wide steps, and refuses to run per-user steps as root.
+
+It handles the conflicts described below. Before installing the Arch package it offers to remove a per-user widget or module, which would take precedence over the package, and it must remove a widget or module installed by hand under `/usr`, because pacman refuses to overwrite those files. It removes them only after the package has been built, so a failed download, build or test leaves them working. While the package is installed it refuses system-wide installs by hand, and it warns when a per-user copy shadows a system one.
+
+`./install.sh uninstall` removes every copy it finds, the Arch package with `pacman -R`; `--widget` and `--module` (`user`, `system` or `all`) and `--arch` limit it. It removes the module directory `io/github/fooftilly/kopypast/fileio` itself, so it needs no build directory, and never removes files pacman owns. It replaces or removes `kopypast-qml.sh` only when the file holds nothing but the Kopypast line, as written by the script or by the manual steps below; a file with other content is left as it is. Snippets, settings, shared libraries and backup history are never touched. Add `--dry-run` to see the commands first, `--yes` to skip the questions and `--restart-plasma` to restart Plasma Shell when done. Plasma reads `~/.config/plasma-workspace/env/` only at login, so after a first per-user module install a plain restart of Plasma Shell does not find the module; `--restart-plasma` then adds the module path to the running session's `QML_IMPORT_PATH` with `systemctl --user set-environment`, keeping its other paths, and otherwise the script asks you to log out and in.
+
 ## Arch Linux
 
 [`arch/PKGBUILD`](arch/PKGBUILD) builds the module from the release tag, runs its tests and installs both parts system-wide:
