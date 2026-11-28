@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Builds the native module and its tests with ASan and UBSan, runs CTest and,
 # when Kirigami is installed, the QML integration tests against the
-# instrumented module. Any sanitizer report makes this script fail.
+# instrumented module. Any sanitizer report makes this script fail with
+# status 1. It supports GCC only and exits with status 2 for other compilers.
 #
 #   bash native/run-sanitizers.sh [build-dir]
 set -euo pipefail
@@ -17,6 +18,13 @@ runner="${QMLTESTRUNNER:-/usr/lib/qt6/bin/qmltestrunner}"
 
 cmake -S "$root/native" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
     -DBUILD_TESTING=ON -DKOPYPAST_SANITIZE=ON
+# The runtime preloading below relies on GCC's libasan and libubsan.
+compiler_id="$(sed -n 's/^set(CMAKE_CXX_COMPILER_ID "\(.*\)")$/\1/p' "$build"/CMakeFiles/*/CMakeCXXCompiler.cmake 2>/dev/null | head -n 1 || true)"
+if [ "$compiler_id" != GNU ]; then
+    echo "run-sanitizers.sh supports GCC only (CMake found '${compiler_id:-unknown}')." >&2
+    echo "Use a new build directory with CXX=g++ or the default compiler." >&2
+    exit 2
+fi
 cmake --build "$build"
 QT_QPA_PLATFORM=offscreen ctest --test-dir "$build" --output-on-failure
 
