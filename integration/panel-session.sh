@@ -104,6 +104,10 @@ case "$QT_QPA_PLATFORM" in
             "Exec=$sandbox/bin/kopypast-input" 'NoDisplay=true' \
             'X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input' \
             >"$XDG_DATA_HOME/applications/kopypast-input.desktop"
+        # KWin finds that desktop file through the KService cache.
+        sycoca=$(command -v kbuildsycoca6 || find /usr/lib -name kbuildsycoca6 -type f 2>/dev/null | head -n 1)
+        [[ -n "$sycoca" ]] || { echo "kbuildsycoca6 not found"; exit 1; }
+        "$sycoca" --noincremental >"$sandbox/sycoca.log" 2>&1
         export WAYLAND_DISPLAY=kopypast-panel
         KWIN_COMPOSE=Q kwin_wayland --virtual --width "$width" --height "$height" \
             --socket "$WAYLAND_DISPLAY" --no-lockscreen >"$sandbox/kwin.log" 2>&1 &
