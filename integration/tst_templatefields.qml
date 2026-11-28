@@ -100,7 +100,9 @@ Item {
         function verifyShown(item, label) {
             verify(item !== null, label + " not found")
             verify(item.visible, label + " is hidden")
-            verify(item.width > 0 && item.height > 0, label + " is " + item.width + "x" + item.height)
+            // The layout settles a frame or two after the dialog opens.
+            tryVerify(function() { return item.width > fitted.contentItem.width / 2 && item.height > 0 }, 2000,
+                      label + " is " + item.width + "x" + item.height + " in " + fitted.contentItem.width)
             const box = item.mapToItem(fitted.contentItem, 0, 0, item.width, item.height)
             verify(box.x >= 0 && box.y >= 0 && box.x + box.width <= fitted.contentItem.width + 0.5
                    && box.y + box.height <= fitted.contentItem.height + 0.5,
