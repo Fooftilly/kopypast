@@ -210,7 +210,8 @@ QVariantList BackupHistory::list(const QString &key) const
     if (directory.isEmpty())
         return result;
     BackupFile io;
-    for (const auto &entry : entries(directory)) {
+    const auto snapshots = entries(directory);
+    for (const auto &entry : snapshots) {
         const auto value = io.read(QUrl::fromLocalFile(QDir(directory).filePath(entry.id + QStringLiteral(".json"))));
         const bool readable = value.value(QStringLiteral("status")).toString() == QStringLiteral("ok");
         const auto count = readable ? snippetCount(value.value(QStringLiteral("text")).toString()) : -1;
@@ -251,7 +252,8 @@ QVariantMap BackupHistory::clear(const QString &key) const
     if (!lock.tryLock(500))
         return lockFailure(lock);
     bool removed = true;
-    for (const auto &entry : entries(directory))
+    const auto snapshots = entries(directory);
+    for (const auto &entry : snapshots)
         removed = QFile::remove(QDir(directory).filePath(entry.id + QStringLiteral(".json"))) && removed;
     return result(removed ? QStringLiteral("ok") : QStringLiteral("write-failed"));
 }

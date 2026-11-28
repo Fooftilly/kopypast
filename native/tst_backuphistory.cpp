@@ -9,9 +9,10 @@
 #include <QQmlEngine>
 #include <QStandardPaths>
 #include <QTemporaryDir>
-#include <QtTest>
+#include <QTest>
 
-class BackupHistoryTest : public QObject
+// QTEST_GUILESS_MAIN creates the test object on the stack, so it never has a parent.
+class BackupHistoryTest : public QObject // clazy:exclude=ctor-missing-parent-argument
 {
     Q_OBJECT
 private:
@@ -34,7 +35,8 @@ private:
     QStringList ids(const QString &key) const
     {
         QStringList result;
-        for (const auto &entry : history.list(key))
+        const auto snapshots = history.list(key);
+        for (const auto &entry : snapshots)
             result.append(entry.toMap().value(QStringLiteral("id")).toString());
         return result;
     }
@@ -63,7 +65,7 @@ private slots:
         QCOMPARE(status(saved), QStringLiteral("ok"));
         const auto id = saved.value(QStringLiteral("id")).toString();
         QCOMPARE(ids(key), QStringList{id});
-        const auto entry = history.list(key).first().toMap();
+        const auto entry = history.list(key).constFirst().toMap();
         QCOMPARE(entry.value(QStringLiteral("snippets")).toInt(), 1);
         QVERIFY(entry.value(QStringLiteral("valid")).toBool());
         QVERIFY(qAbs(entry.value(QStringLiteral("createdAt")).toLongLong() - QDateTime::currentMSecsSinceEpoch()) < 60000);
@@ -75,7 +77,7 @@ private slots:
         QCOMPARE(status(history.save(key, content(QStringLiteral("One")), policy)), QStringLiteral("unchanged"));
         QCOMPARE(status(history.save(key, content(QStringLiteral("Two")), policy)), QStringLiteral("ok"));
         QCOMPARE(ids(key).size(), 2);
-        QVERIFY(ids(key).first() > id);
+        QVERIFY(ids(key).constFirst() > id);
     }
 
     void damagedNewestSnapshotIsNotABackup()
@@ -231,7 +233,7 @@ private slots:
         QCOMPARE(status(history.read(key, QStringLiteral("1000000000000-0123456789abcdef"))), QStringLiteral("invalid-format"));
         // A new snapshot is still written next to them.
         QCOMPARE(status(history.save(key, content(QStringLiteral("Good")), policy)), QStringLiteral("ok"));
-        QCOMPARE(history.list(key).first().toMap().value(QStringLiteral("valid")).toBool(), true);
+        QCOMPARE(history.list(key).constFirst().toMap().value(QStringLiteral("valid")).toBool(), true);
         QVERIFY(foreign.exists());
     }
 
@@ -274,7 +276,8 @@ private slots:
         for (int i = 0; i < 4; ++i)
             QCOMPARE(status(history.save(key, content(QString::number(i), 1000), tight)), QStringLiteral("ok"));
         qint64 total = 0;
-        for (const auto &entry : history.list(key))
+        const auto snapshots = history.list(key);
+        for (const auto &entry : snapshots)
             total += entry.toMap().value(QStringLiteral("bytes")).toLongLong();
         QVERIFY(total <= 3000);
         QCOMPARE(history.list(key).size(), 2);
@@ -291,7 +294,7 @@ private slots:
         plant(key, future, QStringLiteral("4444444444444444"), content(QStringLiteral("Future")).toUtf8());
         const auto saved = history.save(key, content(QStringLiteral("Now")), policy);
         QCOMPARE(status(saved), QStringLiteral("ok"));
-        QCOMPARE(ids(key).first(), saved.value(QStringLiteral("id")).toString());
+        QCOMPARE(ids(key).constFirst(), saved.value(QStringLiteral("id")).toString());
     }
 
     void keysStaySeparateAndClear()
