@@ -1,0 +1,38 @@
+name: QML lint
+
+# Advisory: not a required check. tests/qmllint/run_qmllint.py prints every
+# diagnostic, fails (exit 1) only for its gated categories, and exits 2 when
+# the lint itself could not run. The step summary has the counts.
+on:
+  pull_request:
+    paths:
+      - '**.qml'
+      - '**.js'
+      - 'native/**'
+      - 'tests/qmllint/**'
+      - '.github/workflows/qmllint.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qmllint:
+    name: qmllint
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 15
+    steps:
+      - name: Install Qt, KDE QML modules and build tools
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja python qt6-declarative kirigami libplasma kcmutils plasma-workspace
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record versions
+        run: pacman -Q qt6-declarative kirigami libplasma kcmutils plasma-workspace
+      - name: Build the native module for its QML type information
+        run: |
+          cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build build/native
+      - name: Lint QML
+        run: python3 tests/qmllint/run_qmllint.py --native-qml build/native/qml
