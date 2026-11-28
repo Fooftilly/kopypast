@@ -76,6 +76,23 @@ TestCase {
         compare(ids("が"), ["ja"])
     }
 
+    function test_foldCacheFollowsEdits() {
+        compare(ids("casa"), ["d", "e"])
+        store.loadFromConfig(JSON.stringify([
+            { id: "d", title: "Kuća", text: "dom", tags: ["Šuma"] },
+            { id: "e", title: "C\u030cAS\u030cA", text: "decomposed Unicode" }
+        ]))
+        compare(ids("casa"), ["e"])
+        compare(ids("kuca"), ["d"])
+        compare(ids("suma"), ["d"])
+        store.loadFromConfig(JSON.stringify([
+            { id: "d", title: "Kuća", text: "dom", tags: ["Polje"] }
+        ]))
+        compare(ids("suma"), [])
+        compare(ids("polje"), ["d"])
+        compare(ids("casa"), [])
+    }
+
     function test_symbolMarksKept() {
         store.loadFromConfig(JSON.stringify([
             { id: "eq", title: "a = b", text: "x ∈ S, x ≤ y, 1" },

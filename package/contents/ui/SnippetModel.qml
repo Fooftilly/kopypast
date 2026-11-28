@@ -496,6 +496,34 @@ Item {
         })
     }
 
+    // Folded search fields by record ID, reused while the record's text is
+    // unchanged, so typing a query does not fold the whole library again.
+    // A plain object, because Map lookups are slow in the Qt 6 JS engine.
+    property var searchFoldCache: Object.create(null)
+    property int searchFoldCacheSize: 0
+
+    function foldedFields(snippet, foldCache) {
+        var tagKey = JSON.stringify(snippet.tags)
+        var entry = foldCache[snippet.id]
+        if (!entry || entry.sourceTitle !== snippet.title || entry.sourceText !== snippet.text
+                || entry.sourceCategory !== snippet.category || entry.sourceTags !== tagKey) {
+            entry = {
+                sourceTitle: snippet.title,
+                sourceText: snippet.text,
+                sourceCategory: snippet.category,
+                sourceTags: tagKey,
+                title: SearchFold.fold(snippet.title),
+                body: SearchFold.fold(snippet.text),
+                category: SearchFold.fold(snippet.category),
+                tags: snippet.tags.map(function(tag) { return SearchFold.fold(tag) })
+            }
+            if (!(snippet.id in foldCache))
+                searchFoldCacheSize++
+            foldCache[snippet.id] = entry
+        }
+        return entry
+    }
+
     function getFilteredSnippets(sortMode, query, fuzzy = false) {
         var search = SearchFold.fold(query.trim())
         if (!search)
@@ -504,13 +532,20 @@ Item {
         // All words must match, in any order, across title, body and metadata,
         // ignoring case, equivalent Unicode spellings and accents.
         var words = search.split(/\s+/)
+        // Drop entries of removed records once the cache outgrows the library.
+        if (searchFoldCacheSize > 2 * snippets.length + 16) {
+            searchFoldCache = Object.create(null)
+            searchFoldCacheSize = 0
+        }
+        var foldCache = searchFoldCache
         var exact = []
         var approximate = []
         snippets.forEach(function(snippet) {
-            var title = SearchFold.fold(snippet.title)
-            var body = SearchFold.fold(snippet.text)
-            var category = SearchFold.fold(snippet.category)
-            var tags = snippet.tags.map(function(tag) { return SearchFold.fold(tag) })
+            var folded = foldedFields(snippet, foldCache)
+            var title = folded.title
+            var body = folded.body
+            var category = folded.category
+            var tags = folded.tags
             var tokens = null
             var approximated = false
             var matched = words.every(function(word) {
