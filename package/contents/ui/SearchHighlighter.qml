@@ -11,25 +11,48 @@ QtObject {
     }
 
     // The popup labels show one elided line, so text far beyond the label
-    // width can never be seen. Assume at least one pixel per character; the
-    // narrowest glyphs are wider, so the cut always lies past the elision.
+    // width can never be seen. Assume at least one pixel per character that
+    // has width; real glyphs are wider, so the cut lies past the elision.
     function displayLimit(width) {
         return Math.max(512, Math.ceil(width > 0 ? width : 0))
     }
 
-    // The start of value for display, at most limit UTF-16 units, without
-    // splitting a surrogate pair or a character from its combining marks.
+    // Characters that may take no horizontal space: combining marks, line
+    // breaks and controls, zero-width and bidirectional format characters,
+    // fillers, variation selectors and tags. Counting too many of them as
+    // zero-width only shows more text; counting one with no width as visible
+    // could hide text that fits, so the list errs towards zero-width.
+    function zeroWidth(point) {
+        return SearchFold.isMark(point)
+            || (point < 0x20 && point !== 0x09) || (point >= 0x7f && point <= 0x9f)
+            || point === 0xad || point === 0x34f || point === 0x61c
+            || (point >= 0x115f && point <= 0x1160) || (point >= 0x17b4 && point <= 0x17b5)
+            || (point >= 0x180b && point <= 0x180f) || (point >= 0x200b && point <= 0x200f)
+            || (point >= 0x2028 && point <= 0x202e) || (point >= 0x2060 && point <= 0x206f)
+            || point === 0x3164 || (point >= 0xfe00 && point <= 0xfe0f) || point === 0xfeff
+            || point === 0xffa0 || (point >= 0xfff0 && point <= 0xfff8)
+            || (point >= 0x1bca0 && point <= 0x1bca3) || (point >= 0x1d173 && point <= 0x1d17a)
+            || (point >= 0xe0000 && point <= 0xe0fff)
+    }
+
+    // The start of value holding at most limit characters with width, plus
+    // the zero-width characters among them. Never splits a surrogate pair or
+    // a character from the marks that follow it.
     function clip(value, limit) {
         if (!(limit > 0) || value.length <= limit)
             return value
-        var end = limit
-        while (end > 0) {
-            var unit = value.charCodeAt(end)
-            if (!(unit >= 0xdc00 && unit <= 0xdfff) && !SearchFold.isMark(value.codePointAt(end)))
-                break
-            end--
+        var visible = 0
+        var i = 0
+        while (i < value.length) {
+            var point = value.codePointAt(i)
+            if (!zeroWidth(point)) {
+                if (visible === limit)
+                    break
+                visible++
+            }
+            i += point > 0xffff ? 2 : 1
         }
-        return value.slice(0, end)
+        return value.slice(0, i)
     }
 
     // Returns { text, highlighted }: plain text, or styled text with the

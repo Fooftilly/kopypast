@@ -92,17 +92,36 @@ TestCase {
     }
 
     function test_limitKeepsCharactersWhole() {
-        // Never split a surrogate pair or a letter from its accents.
+        // The limit counts characters with width. Never split a surrogate
+        // pair or a letter from its accents.
         const emoji = "a".repeat(511) + "😀b"
-        compare(highlighter.clip(emoji, 512), "a".repeat(511))
+        compare(highlighter.clip(emoji, 512), "a".repeat(511) + "😀")
+        compare(highlighter.clip(emoji, 511), "a".repeat(511))
         const accented = "a".repeat(511) + "c\u030c\u0301d"
-        compare(highlighter.clip(accented, 513), "a".repeat(511))
-        compare(highlighter.clip(accented, 514), "a".repeat(511) + "c\u030c\u0301")
-        compare(highlighter.clip(accented, 515), accented)
+        compare(highlighter.clip(accented, 511), "a".repeat(511))
+        compare(highlighter.clip(accented, 512), "a".repeat(511) + "c\u030c\u0301")
+        compare(highlighter.clip(accented, 513), accented)
         compare(highlighter.clip("abc", 0), "abc")
         compare(highlighter.displayLimit(100), 512)
         compare(highlighter.displayLimit(1000.5), 1001)
         compare(highlighter.displayLimit(-1), 512)
+    }
+
+    function test_zeroWidthCharactersDoNotCount() {
+        // Text after a long run of zero-width characters can still be seen.
+        for (const filler of ["\u200b", "\u200d", "\ufe0f", "\u0301", "\u2060", "\n", "\udb40\udc20"]) {
+            const text = filler.repeat(600) + "review"
+            compare(highlighter.clip(text, 512), text)
+            const result = highlighter.highlight(text, "review", 512)
+            compare(result.highlighted, true)
+            verify(result.text.endsWith("<b>review</b>"))
+        }
+        // Visible characters around them still count towards the limit.
+        const mixed = ("a\u200b").repeat(600)
+        compare(highlighter.clip(mixed, 512), ("a\u200b").repeat(512))
+        // Emoji with a variation selector stays whole.
+        const emoji = "x".repeat(511) + "\u2764\ufe0f" + "y"
+        compare(highlighter.clip(emoji, 512), "x".repeat(511) + "\u2764\ufe0f")
     }
 
     function test_limitedMatchAcrossTheCut() {
