@@ -522,19 +522,48 @@ finish_install() {
     info "Done. Add Kopypast from the Plasma widget browser if it is not on your panel yet."
     if ((RESTART)); then
         restart_plasma
+    elif session_needs_import_path; then
+        echo "    Log out and in again to load it. Plasma reads $ENV_FILE only at login,"
+        echo "    so restarting Plasma Shell alone does not find the new module;"
+        echo "    ./install.sh install --restart-plasma also handles that."
     else
         echo "    Log out and in again, or restart Plasma Shell, to load the new version:"
         echo "    systemctl --user restart plasma-plasmashell"
     fi
 }
 
+# QML_IMPORT_PATH of the running session's systemd user manager, which
+# starts Plasma Shell. Prints nothing when it is unset or unknown.
+session_import_path() {
+    have systemctl || return 0
+    systemctl --user show-environment 2>/dev/null | sed -n 's/^QML_IMPORT_PATH=//p'
+}
+
+# True when a per-user module is installed and set up in the env file, but
+# the running session was started before that, so it lacks the import path.
+# plasma-plasmashell.service runs plasmashell directly; only the session
+# startup sources plasma-workspace/env/*.sh.
+session_needs_import_path() {
+    user_module_installed && [[ -f $ENV_FILE ]] && grep -qF "$ENV_LINE" "$ENV_FILE" || return 1
+    [[ -n ${XDG_RUNTIME_DIR:-} ]] && have systemctl || return 1
+    [[ :$(session_import_path): != *:"$USER_QML_ROOT":* ]]
+}
+
 restart_plasma() {
-    if have systemctl && systemctl --user is-active --quiet plasma-plasmashell 2>/dev/null; then
-        info "Restarting Plasma Shell"
-        run systemctl --user restart plasma-plasmashell
-    else
+    if ! have systemctl || ! systemctl --user is-active --quiet plasma-plasmashell 2>/dev/null; then
         warn "Plasma Shell is not running as a systemd user service here; log out and in again instead."
+        return 0
     fi
+    if session_needs_import_path; then
+        # Add only the module path, keeping the session's other paths, rather
+        # than sourcing the env file, which may hold anything.
+        local current
+        current=$(session_import_path)
+        info "Adding $USER_QML_ROOT to QML_IMPORT_PATH of this session"
+        run systemctl --user set-environment "QML_IMPORT_PATH=$USER_QML_ROOT${current:+:$current}"
+    fi
+    info "Restarting Plasma Shell"
+    run systemctl --user restart plasma-plasmashell
 }
 
 # --- uninstall ---------------------------------------------------------------

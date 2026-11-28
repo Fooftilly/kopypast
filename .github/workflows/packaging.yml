@@ -186,6 +186,25 @@ jobs:
           test -f ~/.config/plasma-workspace/env/kopypast-qml.sh
           (source ~/.config/plasma-workspace/env/kopypast-qml.sh
            QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input /tmp/tst_installedmodule.qml)
+          # --restart-plasma adds the module path to the running session, since
+          # plasma-plasmashell.service does not read plasma-workspace/env.
+          # A stand-in systemctl records what the script asks systemd to do.
+          mkdir -p /tmp/fake-systemd
+          printf 'QML_IMPORT_PATH=/opt/other\n' > /tmp/fake-systemd/env
+          cat > /tmp/fake-systemd/systemctl <<'SH'
+          #!/bin/bash
+          shift  # --user
+          case $1 in
+            show-environment) cat /tmp/fake-systemd/env ;;
+            set-environment) printf '%s\n' "$2" > /tmp/fake-systemd/env ;;
+            is-active) exit 0 ;;
+            restart) echo "$2" >> /tmp/fake-systemd/restarted ;;
+          esac
+          SH
+          chmod +x /tmp/fake-systemd/systemctl
+          PATH=/tmp/fake-systemd:$PATH XDG_RUNTIME_DIR=/tmp ./install.sh install --yes --restart-plasma
+          grep -Fx "QML_IMPORT_PATH=$HOME/.local/lib/qt6/qml:/opt/other" /tmp/fake-systemd/env
+          grep -Fx plasma-plasmashell /tmp/fake-systemd/restarted
           ./install.sh uninstall --yes
           if kpackagetool6 -t Plasma/Applet -l | grep -Fx io.github.fooftilly.kopypast; then exit 1; fi
           test ! -e ~/.local/lib/qt6/qml/io
