@@ -234,6 +234,10 @@ jobs:
             test -n "$provider"
             pacman -S --noconfirm --needed "${provider##*/}"
           fi
+          # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
+          # container's bounding set, so executing it fails with EPERM. A
+          # plain copy, found first in PATH, runs without it.
+          install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
           command -v kwin_wayland
           [ "${{ matrix.platform }}" != xcb ] || command -v kwin_x11
 
