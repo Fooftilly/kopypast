@@ -74,4 +74,6 @@ private:
     QString m_shortcut;
     QPointer<QAction> m_action;
     bool m_registrationScheduled = false;
+    // Inside our own call to KGlobalAccel, whose echo is not a user change.
+    bool m_applying = false;
 };

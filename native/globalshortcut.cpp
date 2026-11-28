@@ -122,7 +122,9 @@ void GlobalShortcut::registerAction()
     connect(action, &QAction::triggered, this, &GlobalShortcut::activated);
     m_action = action;
     // No default key: any default could take a key another program uses.
+    m_applying = true;
     KGlobalAccel::self()->setDefaultShortcut(action, {}, KGlobalAccel::NoAutoloading);
+    m_applying = false;
     applyShortcut();
     Q_EMIT registeredChanged();
 }
@@ -144,13 +146,17 @@ void GlobalShortcut::applyShortcut()
         keys.append(QKeySequence::fromString(m_shortcut, QKeySequence::PortableText));
     // The widget's configuration is the source of the key, so the stored
     // keys are replaced rather than loaded.
+    // KGlobalAccel reports what the service stored, which is empty when it
+    // cannot be reached. That must not clear the key the user configured.
+    m_applying = true;
     KGlobalAccel::self()->setShortcut(m_action, keys, KGlobalAccel::NoAutoloading);
+    m_applying = false;
 }
 
 // The user changed the key in System Settings.
 void GlobalShortcut::onGlobalShortcutChanged(QAction *action, const QKeySequence &sequence)
 {
-    if (!m_action || action != m_action)
+    if (m_applying || !m_action || action != m_action)
         return;
     const QString value = sequence.toString(QKeySequence::PortableText);
     if (value == m_shortcut)
