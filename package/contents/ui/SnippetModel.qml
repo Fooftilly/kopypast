@@ -4,6 +4,7 @@
 */
 
 import QtQuick
+import "searchfold.js" as SearchFold
 
 Item {
     id: snippetModel
@@ -496,20 +497,20 @@ Item {
     }
 
     function getFilteredSnippets(sortMode, query, fuzzy = false) {
-        var search = query.trim().normalize("NFC").toLowerCase()
+        var search = SearchFold.fold(query.trim())
         if (!search)
             return getSortedSnippets(sortMode)
 
-        // All words must match, in any order, across title, body and metadata.
-        // Normalize equivalent Unicode spellings without stripping accents.
+        // All words must match, in any order, across title, body and metadata,
+        // ignoring case, equivalent Unicode spellings and accents.
         var words = search.split(/\s+/)
         var exact = []
         var approximate = []
         snippets.forEach(function(snippet) {
-            var title = snippet.title.normalize("NFC").toLowerCase()
-            var body = snippet.text.normalize("NFC").toLowerCase()
-            var category = snippet.category.toLowerCase()
-            var tags = snippet.tags.map(function(tag) { return tag.toLowerCase() })
+            var title = SearchFold.fold(snippet.title)
+            var body = SearchFold.fold(snippet.text)
+            var category = SearchFold.fold(snippet.category)
+            var tags = snippet.tags.map(function(tag) { return SearchFold.fold(tag) })
             var tokens = null
             var approximated = false
             var matched = words.every(function(word) {

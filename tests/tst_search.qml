@@ -47,9 +47,33 @@ TestCase {
     function test_unicodeAndLiteralText() {
         compare(ids("čAŠa"), ["d", "e"])
         compare(ids("C\u030cAS\u030cA"), ["d", "e"])
-        compare(ids("casa"), [])
+        // Accents are ignored in both directions.
+        compare(ids("casa"), ["d", "e"])
+        compare(ids("CASA"), ["d", "e"])
+        compare(ids("čaša"), ["d", "e"])
         compare(ids("日本語 <b> $1"), ["d"])
         compare(ids(".*"), [])
+    }
+
+    function test_accentsIgnored() {
+        store.loadFromConfig(JSON.stringify([
+            { id: "sr", title: "Đorđe Perović", text: "Beograd" },
+            { id: "fr", title: "Crème brûlée", text: "dessert" },
+            { id: "pl", title: "Łódź", text: "miasto", category: "Polska", tags: ["żółw"] },
+            { id: "ja", title: "が", text: "kana" },
+            { id: "plain", title: "Perovic", text: "creme" }
+        ]))
+        compare(ids("djordje"), [])
+        compare(ids("dorde perovic"), ["sr"])
+        compare(ids("perović"), ["sr", "plain"])
+        compare(ids("creme brulee"), ["fr"])
+        compare(ids("crème"), ["fr", "plain"])
+        compare(ids("lodz"), ["pl"])
+        compare(ids("zolw"), ["pl"])
+        compare(ids("polska"), ["pl"])
+        // Japanese voicing marks are not accents.
+        compare(ids("か"), [])
+        compare(ids("が"), ["ja"])
     }
 
     function test_selectiveSortMatchesFullSort() {
