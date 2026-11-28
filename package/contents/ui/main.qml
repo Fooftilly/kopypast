@@ -604,6 +604,9 @@ PlasmoidItem {
                     Local.SnippetDragSource {
                         snippetId: modelData.id
                         resolveText: function() { return popupContent.dragText(modelData) }
+                        // A close still pending from an earlier copy must not
+                        // collapse the popup while the system drag runs.
+                        onStarted: closeController.cancelPending()
                         onDropped: function(snippetId) { popupContent.finishDrop(snippetId) }
                     }
                 }

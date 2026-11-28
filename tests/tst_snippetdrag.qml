@@ -43,6 +43,19 @@ Item {
     }
 
     SignalSpy { id: droppedSpy; target: source; signalName: "dropped" }
+    Local.PopupCloseController {
+        id: closeController
+        panel: true
+        expanded: true
+        delay: 80
+    }
+    Connections {
+        target: source
+        function onStarted() { closeController.cancelPending() }
+    }
+
+    SignalSpy { id: closedSpy; target: closeController; signalName: "closeRequested" }
+    SignalSpy { id: startedSpy; target: source; signalName: "started" }
     SignalSpy { id: draggingSpy; target: source; signalName: "draggingChanged" }
 
     TestCase {
@@ -57,6 +70,8 @@ Item {
             target.x = 250
             droppedSpy.clear()
             draggingSpy.clear()
+            startedSpy.clear()
+            closedSpy.clear()
         }
 
         function test_offersResolvedTextAsPlainText() {
@@ -74,6 +89,7 @@ Item {
             scene.nextText = null
             verify(!source.begin())
             verify(!source.dragging)
+            compare(startedSpy.count, 0)
         }
 
         function test_dropOnTargetReportsUse() {
@@ -102,6 +118,20 @@ Item {
             verify(!source.dragging)
             compare(droppedSpy.count, 0)
             compare(scene.clicks, 0)
+        }
+
+        // A copy schedules a delayed close; a drag started before it fires
+        // keeps the popup open, as the popup wires started to cancelPending.
+        function test_dragCancelsPendingCopyClose() {
+            closeController.requestClose()
+            verify(closeController.pending)
+            verify(source.begin())
+            compare(startedSpy.count, 1)
+            verify(!closeController.pending)
+            wait(160)
+            compare(closedSpy.count, 0)
+            source.Drag.cancel()
+            source.finish(Qt.IgnoreAction)
         }
 
         function test_clickStillReachesRow() {

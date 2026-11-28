@@ -21,7 +21,8 @@ Item {
     readonly property bool dragging: Drag.active
     property string draggedText: ""
 
-    // Emitted once the target accepted the text.
+    // Emitted just before the drag starts, and once the target accepted the text.
+    signal started(string snippetId)
     signal dropped(string snippetId)
 
     Drag.dragType: dragType
@@ -37,6 +38,8 @@ Item {
         if (typeof text !== "string")
             return false
         draggedText = text
+        started(snippetId)
+        // An automatic drag runs to completion inside this assignment.
         Drag.active = true
         return true
     }
