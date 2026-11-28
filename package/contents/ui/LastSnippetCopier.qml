@@ -31,8 +31,8 @@ QtObject {
         if (!store || !store.configurationValid || !store.snippets)
             return null
         var latest = null
-        for (var i = 0; i < store.snippets.length; i++) {
-            var snippet = store.snippets[i]
+        for (let i = 0; i < store.snippets.length; i++) {
+            const snippet = store.snippets[i]
             if (typeof snippet.lastUsedAt !== "number")
                 continue
             if (latest === null || snippet.lastUsedAt > latest.lastUsedAt)

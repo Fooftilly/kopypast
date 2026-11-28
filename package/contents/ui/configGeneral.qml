@@ -434,7 +434,9 @@ SimpleKCM {
                         id: recopyShortcut
                         objectName: "recopyShortcut"
                         enabled: generalPage.globalShortcutAvailable
-                        keySequence: generalPage.cfg_recopyShortcut
+                        // QML converts the stored text to a key sequence, as
+                        // Plasma's own shortcut page does; qmllint cannot see that.
+                        keySequence: generalPage.cfg_recopyShortcut // qmllint disable incompatible-type
                         onCaptureFinished: {
                             if (keySequence !== generalPage.cfg_recopyShortcut)
                                 generalPage.cfg_recopyShortcut = keySequence
