@@ -1,0 +1,30 @@
+name: Native sanitizers
+
+# Advisory: not a required check until the toolchain has proven stable.
+on:
+  pull_request:
+    paths:
+      - 'native/**'
+      - 'package/contents/ui/ClipboardWriter.qml'
+      - 'package/contents/ui/BackupDialog.qml'
+      - 'package/contents/ui/SharedLibrarySession.qml'
+      - '.github/workflows/native-sanitizers.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sanitizers:
+    name: Native tests with ASan and UBSan
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Install Qt, Kirigami and build tools
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-declarative kirigami mesa ttf-dejavu
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test with sanitizers
+        run: bash native/run-sanitizers.sh build/native-sanitize
