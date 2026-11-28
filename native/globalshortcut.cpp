@@ -99,6 +99,10 @@ QString GlobalShortcut::computeStatus() const
         return QStringLiteral("unavailable");
     if (m_activeShortcut != m_shortcut)
         return QStringLiteral("conflict");
+    // The service may keep the requested key for this action although
+    // another action, for example another widget's, already holds it.
+    if (!m_conflictingOwner.isEmpty())
+        return QStringLiteral("conflict");
     return QStringLiteral("active");
 }
 
@@ -244,6 +248,8 @@ void GlobalShortcut::refreshState()
     const QString active = m_action && m_serviceAvailable
         ? firstKey(KGlobalAccel::self()->shortcut(m_action)) : QString();
     m_activeShortcut = active;
+    m_conflictingOwner = m_action && m_serviceAvailable && !m_shortcut.isEmpty()
+        ? conflictFor(m_shortcut, m_componentName, m_actionName) : QString();
     const QString current = computeStatus();
     if (current == m_status && active == m_reportedActive)
         return;

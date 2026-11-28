@@ -94,6 +94,7 @@ private:
     QString m_shortcut;
     QString m_activeShortcut;
     QString m_reportedActive;
+    QString m_conflictingOwner;
     QString m_status = QStringLiteral("inactive");
     bool m_serviceAvailable = false;
     QPointer<QAction> m_action;

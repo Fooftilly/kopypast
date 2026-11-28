@@ -286,6 +286,10 @@ private slots:
         loser.setText(QStringLiteral("Second widget"));
         loser.setShortcut(QStringLiteral("Meta+Ctrl+F9"));
         QVERIFY(waitForRegistration(loser));
+        QTest::qWait(200);
+        qInfo() << "loser active" << loser.activeShortcut() << "held by"
+                << loser.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("loser"))
+                << "winner sees" << shortcut.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("daemon"));
         QTRY_COMPARE(loser.status(), QStringLiteral("conflict"));
         QCOMPARE(loser.shortcut(), QStringLiteral("Meta+Ctrl+F9"));
         QCOMPARE(loser.activeShortcut(), QString());
