@@ -62,6 +62,8 @@ echo 'export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_I
     > ~/.config/plasma-workspace/env/kopypast-qml.sh
 ```
 
+Here `lib/qt6/qml` does not have to match your distribution's Qt layout: Qt does not search your home folder on its own, and the `QML_IMPORT_PATH` line points Plasma at whatever directory you chose. If you pick another directory, use it in both places.
+
 Log out and in again (or restart Plasma Shell) after installing.
 
 **Updates:** check out the new release, upgrade the widget with `kpackagetool6 -t Plasma/Applet --upgrade package`, and rebuild and reinstall the module from the same checkout. Rebuild the module after a Qt minor upgrade (for example 6.8 to 6.9) as well.
