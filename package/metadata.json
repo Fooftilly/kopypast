@@ -28,7 +28,7 @@
         "Id": "io.github.fooftilly.kopypast",
         "License": "GPL-3.0",
         "Name": "Kopypast",
-        "Version": "2.0.0",
+        "Version": "2.1.0",
         "Website": "https://github.com/Fooftilly/kopypast"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
