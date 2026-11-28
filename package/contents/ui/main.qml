@@ -448,6 +448,19 @@ PlasmoidItem {
             ]
         }
 
+        // The service gave the configured key to another action.
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "recopyShortcutConflict"
+            visible: root.recopyShortcut !== null && root.recopyShortcut.status === "conflict"
+            type: Kirigami.MessageType.Warning
+            text: visible
+                ? i18n("Another action already uses %1, so it does not copy the last snippet. Choose another key in the settings.",
+                    root.recopyShortcut.shortcut)
+                : ""
+        }
+
         Label {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing

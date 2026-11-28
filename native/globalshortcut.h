@@ -27,6 +27,13 @@ class GlobalShortcut : public QObject
     // In QKeySequence::PortableText, such as "Meta+Shift+V"; empty for none.
     Q_PROPERTY(QString shortcut READ shortcut WRITE setShortcut NOTIFY shortcutChanged)
     Q_PROPERTY(bool registered READ registered NOTIFY registeredChanged)
+    // The key the shortcut service actually assigned, which differs from
+    // `shortcut` when the service gave the key to another action.
+    Q_PROPERTY(QString activeShortcut READ activeShortcut NOTIFY stateChanged)
+    // "inactive" before registration, "unavailable" without the service,
+    // "conflict" when the service refused the configured key, else "active".
+    // `shortcut` keeps the configured key in every case.
+    Q_PROPERTY(QString status READ status NOTIFY stateChanged)
 public:
     explicit GlobalShortcut(QObject *parent = nullptr);
     ~GlobalShortcut() override;
@@ -42,6 +49,14 @@ public:
     QString shortcut() const { return m_shortcut; }
     void setShortcut(const QString &shortcut);
     bool registered() const { return !m_action.isNull(); }
+    QString activeShortcut() const { return m_activeShortcut; }
+    QString status() const;
+
+    // The other global shortcut that already uses `shortcut`, as
+    // "Component: Action", or an empty string when the key is free or is
+    // only used by the given action itself.
+    Q_INVOKABLE QString conflictFor(const QString &shortcut, const QString &componentName,
+                                    const QString &actionName) const;
 
     // Accepts portable text and, for values a key sequence editor stored in
     // the user's language, native text. Returns portable text, or an empty
@@ -58,6 +73,7 @@ Q_SIGNALS:
     void textChanged();
     void shortcutChanged();
     void registeredChanged();
+    void stateChanged();
     void activated();
 
 private:
@@ -65,6 +81,7 @@ private:
     void registerAction();
     void unregisterAction();
     void applyShortcut();
+    void refreshState();
     void onGlobalShortcutChanged(QAction *action, const QKeySequence &sequence);
 
     QString m_componentName;
@@ -72,6 +89,8 @@ private:
     QString m_actionName;
     QString m_text;
     QString m_shortcut;
+    QString m_activeShortcut;
+    bool m_serviceAvailable = false;
     QPointer<QAction> m_action;
     bool m_registrationScheduled = false;
     // Inside our own call to KGlobalAccel, whose echo is not a user change.

@@ -44,17 +44,23 @@ SimpleKCM {
     }
 
     // The global shortcut needs the native module built with KGlobalAccel.
-    readonly property bool globalShortcutAvailable: {
+    // The unregistered probe also looks up which action holds a key.
+    readonly property var globalShortcutProbe: {
         try {
-            const probe = Qt.createQmlObject(
+            return Qt.createQmlObject(
                 "import io.github.fooftilly.kopypast.fileio 1.0; GlobalShortcut {}",
                 generalPage, "OptionalGlobalShortcutProbe")
-            probe.destroy()
-            return true
         } catch (error) {
-            return false
+            return null
         }
     }
+    readonly property bool globalShortcutAvailable: globalShortcutProbe !== null
+    // Matches the action main.qml registers for this widget.
+    readonly property string recopyActionName: "recopy-last-snippet-"
+        + (plasmoid.containment ? plasmoid.containment.id : 0) + "-" + plasmoid.id
+    readonly property string recopyConflict: globalShortcutAvailable && cfg_recopyShortcut !== ""
+        ? globalShortcutProbe.conflictFor(cfg_recopyShortcut, "io.github.fooftilly.kopypast", recopyActionName)
+        : ""
 
     readonly property bool isPanel: plasmoid.formFactor === 2 || plasmoid.formFactor === 3
 
@@ -442,6 +448,16 @@ SimpleKCM {
                                 generalPage.cfg_recopyShortcut = keySequence
                         }
                     }
+                }
+
+                Label {
+                    objectName: "recopyShortcutConflict"
+                    visible: generalPage.recopyConflict !== ""
+                    text: i18n("This key is already used by “%1”, so it will not copy the last snippet. Choose another key or change that shortcut in System Settings.", generalPage.recopyConflict)
+                    textFormat: Text.PlainText
+                    color: Kirigami.Theme.negativeTextColor
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
 
                 Label {

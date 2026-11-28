@@ -2,7 +2,10 @@
 #include "globalshortcut.h"
 
 #include <KGlobalAccel>
+#include <KGlobalShortcutInfo>
 #include <QAction>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QKeySequence>
 #include <QMetaObject>
 
@@ -36,6 +39,51 @@ QString GlobalShortcut::normalized(const QString &shortcut)
         }
         if (known)
             return sequence.toString(QKeySequence::PortableText);
+    }
+    return {};
+}
+
+namespace {
+QString firstKey(const QList<QKeySequence> &keys)
+{
+    for (const QKeySequence &key : keys) {
+        if (!key.isEmpty())
+            return key.toString(QKeySequence::PortableText);
+    }
+    return {};
+}
+
+bool serviceRegistered()
+{
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    return bus.isConnected() && bus.interface()
+        && bus.interface()->isServiceRegistered(QStringLiteral("org.kde.kglobalaccel")).value();
+}
+}
+
+QString GlobalShortcut::status() const
+{
+    if (!m_action)
+        return QStringLiteral("inactive");
+    if (!m_serviceAvailable)
+        return QStringLiteral("unavailable");
+    if (m_activeShortcut != m_shortcut)
+        return QStringLiteral("conflict");
+    return QStringLiteral("active");
+}
+
+QString GlobalShortcut::conflictFor(const QString &shortcut, const QString &componentName,
+                                    const QString &actionName) const
+{
+    const QString value = normalized(shortcut);
+    if (value.isEmpty() || !serviceRegistered())
+        return {};
+    const QKeySequence sequence = QKeySequence::fromString(value, QKeySequence::PortableText);
+    const auto owners = KGlobalAccel::globalShortcutsByKey(sequence, KGlobalAccel::Equal);
+    for (const KGlobalShortcutInfo &owner : owners) {
+        if (owner.componentUniqueName() == componentName && owner.uniqueName() == actionName)
+            continue;
+        return owner.componentFriendlyName() + QStringLiteral(": ") + owner.friendlyName();
     }
     return {};
 }
@@ -121,12 +169,15 @@ void GlobalShortcut::registerAction()
                         m_componentDisplayName.isEmpty() ? m_componentName : m_componentDisplayName);
     connect(action, &QAction::triggered, this, &GlobalShortcut::activated);
     m_action = action;
+    // The service starts with the session, so check for it once here.
+    m_serviceAvailable = serviceRegistered();
     // No default key: any default could take a key another program uses.
     m_applying = true;
     KGlobalAccel::self()->setDefaultShortcut(action, {}, KGlobalAccel::NoAutoloading);
     m_applying = false;
     applyShortcut();
     Q_EMIT registeredChanged();
+    Q_EMIT stateChanged();
 }
 
 void GlobalShortcut::unregisterAction()
@@ -134,7 +185,9 @@ void GlobalShortcut::unregisterAction()
     if (!m_action)
         return;
     delete m_action.data();
+    m_activeShortcut.clear();
     Q_EMIT registeredChanged();
+    Q_EMIT stateChanged();
 }
 
 void GlobalShortcut::applyShortcut()
@@ -151,16 +204,33 @@ void GlobalShortcut::applyShortcut()
     m_applying = true;
     KGlobalAccel::self()->setShortcut(m_action, keys, KGlobalAccel::NoAutoloading);
     m_applying = false;
+    refreshState();
+}
+
+// What the service stored, which may lack a key another action holds.
+void GlobalShortcut::refreshState()
+{
+    const QString before = status() + QLatin1Char('/') + m_activeShortcut;
+    m_activeShortcut = m_action ? firstKey(KGlobalAccel::self()->shortcut(m_action)) : QString();
+    if (status() + QLatin1Char('/') + m_activeShortcut != before)
+        Q_EMIT stateChanged();
 }
 
 // The user changed the key in System Settings.
 void GlobalShortcut::onGlobalShortcutChanged(QAction *action, const QKeySequence &sequence)
 {
-    if (m_applying || !m_action || action != m_action)
+    if (!m_action || action != m_action)
         return;
+    // Our own request: the service reports what it actually assigned,
+    // which is not a new preference of the user.
+    if (m_applying) {
+        refreshState();
+        return;
+    }
     const QString value = sequence.toString(QKeySequence::PortableText);
-    if (value == m_shortcut)
-        return;
-    m_shortcut = value;
-    Q_EMIT shortcutChanged();
+    if (value != m_shortcut) {
+        m_shortcut = value;
+        Q_EMIT shortcutChanged();
+    }
+    refreshState();
 }

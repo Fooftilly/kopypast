@@ -96,6 +96,23 @@ private slots:
         QVERIFY(!actionOf(shortcut));
     }
 
+    void statusWithoutTheService()
+    {
+        if (useDaemon())
+            QSKIP("Checks the state without the shortcut service");
+        GlobalShortcut shortcut;
+        QCOMPARE(shortcut.status(), QStringLiteral("inactive"));
+        shortcut.setComponentName(component);
+        shortcut.setActionName(QStringLiteral("offline"));
+        shortcut.setShortcut(QStringLiteral("Meta+Ctrl+F8"));
+        QVERIFY(waitForRegistration(shortcut));
+        // The configured key is kept, but nothing claims it works.
+        QCOMPARE(shortcut.status(), QStringLiteral("unavailable"));
+        QCOMPARE(shortcut.shortcut(), QStringLiteral("Meta+Ctrl+F8"));
+        QCOMPARE(shortcut.conflictFor(QStringLiteral("Meta+Ctrl+F8"), component, QStringLiteral("other")),
+                 QString());
+    }
+
     void triggerActivates()
     {
         GlobalShortcut shortcut;
@@ -177,6 +194,33 @@ private slots:
         QVERIFY2(reply.type() != QDBusMessage::ErrorMessage, qPrintable(reply.errorMessage()));
         QVERIFY(activated.wait(5000));
         QCOMPARE(activated.count(), 1);
+
+        QCOMPARE(shortcut.status(), QStringLiteral("active"));
+        QCOMPARE(shortcut.activeShortcut(), QStringLiteral("Meta+Ctrl+F9"));
+        QCOMPARE(shortcut.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("daemon")),
+                 QString());
+
+        // A second action asking for the same key does not get it, and
+        // says so instead of reporting the key as working.
+        GlobalShortcut loser;
+        QSignalSpy loserActivated(&loser, &GlobalShortcut::activated);
+        loser.setComponentName(component);
+        loser.setComponentDisplayName(QStringLiteral("Kopypast test"));
+        loser.setActionName(QStringLiteral("loser"));
+        loser.setText(QStringLiteral("Second widget"));
+        loser.setShortcut(QStringLiteral("Meta+Ctrl+F9"));
+        QVERIFY(waitForRegistration(loser));
+        QTRY_COMPARE(loser.status(), QStringLiteral("conflict"));
+        QCOMPARE(loser.shortcut(), QStringLiteral("Meta+Ctrl+F9"));
+        QCOMPARE(loser.activeShortcut(), QString());
+        QCOMPARE(loser.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("loser")),
+                 QStringLiteral("Kopypast test: Copy the last used snippet again"));
+        QCOMPARE(shortcut.status(), QStringLiteral("active"));
+        activated.clear();
+        QVERIFY(bus.call(press).type() != QDBusMessage::ErrorMessage);
+        QVERIFY(activated.wait(5000));
+        QCOMPARE(loserActivated.count(), 0);
+        KGlobalAccel::self()->removeAllShortcuts(actionOf(loser));
 
         // Clearing the key in the widget clears it in the daemon too.
         shortcut.setShortcut(QString());
