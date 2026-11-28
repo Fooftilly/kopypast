@@ -1,14 +1,14 @@
-# LANGUAGE translations for Kopypast package.
-# Copyright (C) 2025-2026 Vladimir Kosolapov
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR Vladimir Kosolapov
 # This file is distributed under the same license as the Kopypast package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: kopypast\n"
+"Project-Id-Version: Kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 13:57+0000\n"
+"POT-Creation-Date: 2026-11-28 15:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
