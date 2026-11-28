@@ -28,6 +28,9 @@ readonly USER_WIDGET_DIR=$DATA_HOME/plasma/plasmoids/$ID
 readonly SYSTEM_WIDGET_DIR=/usr/share/plasma/plasmoids/$ID
 readonly USER_QML_ROOT=$HOME/.local/lib/qt6/qml
 readonly ENV_FILE=$CONFIG_HOME/plasma-workspace/env/kopypast-qml.sh
+readonly ENV_MARKER='# Written by Kopypast install.sh; removed by ./install.sh uninstall.'
+# shellcheck disable=SC2016 # expanded by Plasma at login, not here
+readonly ENV_LINE='export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"'
 
 # Options and their defaults.
 WIDGET=        # user | system | none (uninstall also: all)
@@ -340,16 +343,32 @@ install_module_user() {
     # Remove the previous copy so a file dropped in this release goes too.
     [[ -d $USER_QML_ROOT/$MODULE_SUBDIR ]] && run rm -rf "$USER_QML_ROOT/$MODULE_SUBDIR"
     run cmake --install "$BUILT_DIR"
+    if [[ -e $ENV_FILE ]] && ! env_file_ours; then
+        # Someone else's file: never rewrite it.
+        if grep -qF "$ENV_LINE" "$ENV_FILE"; then
+            info "$ENV_FILE already points Plasma at $USER_QML_ROOT; leaving it as it is"
+        else
+            warn "$ENV_FILE has other content, so it is left unchanged. Add this line to it for Plasma to find the module:"
+            printf '    %s\n' "$ENV_LINE" >&2
+        fi
+        return
+    fi
     info "Pointing Plasma at it with $ENV_FILE"
     run mkdir -p "$(dirname "$ENV_FILE")"
     if ((DRY_RUN)); then
         printf '  %s$ (write %s)%s\n' "$bold" "$ENV_FILE" "$reset"
     else
-        # shellcheck disable=SC2016 # expanded by Plasma at login, not here
-        printf '%s\n' '# Written by Kopypast install.sh; removed by ./install.sh uninstall.' \
-            'export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"' \
-            >"$ENV_FILE"
+        printf '%s\n%s\n' "$ENV_MARKER" "$ENV_LINE" >"$ENV_FILE"
     fi
+}
+
+# True when the env file holds only what this script, or the manual steps
+# in packaging/README.md, wrote into it, so it is safe to replace or remove.
+env_file_ours() {
+    [[ -f $ENV_FILE ]] || return 1
+    local content
+    content=$(<"$ENV_FILE")
+    [[ $content == "$ENV_MARKER"$'\n'"$ENV_LINE" || $content == "$ENV_LINE" ]]
 }
 
 install_module_system() {
@@ -370,37 +389,40 @@ install_arch() {
     have pacman || die "pacman not found"
 
     # Conflicts: copies installed by hand would shadow or block the package.
+    # Ask now, but remove them only once the package has been built, so a
+    # failed download, build or test leaves the working copies in place.
+    local -a removals=()
     local dir
     if user_widget_installed; then
         warn "a per-user widget ($(installed_version "$USER_WIDGET_DIR")) is installed and would take precedence over the package."
-        if confirm "Remove the per-user widget? Your snippets and settings are kept."; then
-            run kpackagetool6 -t Plasma/Applet --remove "$ID"
-        fi
+        confirm "Remove the per-user widget after the package is built? Your snippets and settings are kept." &&
+            removals+=(remove_widget_user)
     fi
     if user_module_installed; then
         warn "a per-user module in $USER_QML_ROOT would take precedence over the package."
-        if confirm "Remove the per-user module and its Plasma environment file?"; then
-            remove_module_user
-        fi
+        confirm "Remove the per-user module after the package is built?" && removals+=(remove_module_user)
     fi
     if system_widget_installed && ! pacman_owned "$SYSTEM_WIDGET_DIR/metadata.json"; then
         warn "a widget installed by hand in $SYSTEM_WIDGET_DIR blocks the package (pacman refuses to overwrite it)."
-        confirm "Remove it?" || die "cannot install the package while $SYSTEM_WIDGET_DIR exists"
-        remove_widget_system
+        confirm "Remove it after the package is built?" || die "cannot install the package while $SYSTEM_WIDGET_DIR exists"
+        removals+=(remove_widget_system)
     fi
     dir=$(system_module_dir || true)
     if [[ -n $dir ]] && system_module_installed && ! pacman_owned "$dir/qmldir"; then
         warn "a module installed by hand in $dir blocks the package (pacman refuses to overwrite it)."
-        confirm "Remove it?" || die "cannot install the package while $dir exists"
-        remove_module_system
+        confirm "Remove it after the package is built?" || die "cannot install the package while $dir exists"
+        removals+=(remove_module_system)
     fi
 
+    # Release and checkout builds use separate directories: makepkg reuses a
+    # source archive that is already there, and the checkout archive has the
+    # same name as the release one but cannot match its checksum.
     local work version
     version=$(source_version)
-    work=${BUILD_DIR:-$SRC/build/arch}
+    work=${BUILD_DIR:-$SRC/build/arch}/$ARCH_SOURCE
     run mkdir -p "$work"
-    # -C starts from a clean src/ so an earlier build cannot leak in.
-    local -a makepkg_args=(--syncdeps --install --force --cleanbuild)
+    # --cleanbuild starts from a clean src/ so an earlier build cannot leak in.
+    local -a makepkg_args=(--syncdeps --force --cleanbuild)
     ((ASSUME_YES)) && makepkg_args+=(--noconfirm)
     if [[ $ARCH_SOURCE == checkout ]]; then
         have git || die "git is needed for --from-checkout"
@@ -419,9 +441,27 @@ install_arch() {
     fi
     if ((DRY_RUN)); then
         printf '  %s$ cd %s && %s%s\n' "$bold" "$(quote "$work")" "$(quote makepkg "${makepkg_args[@]}")" "$reset"
-    else
-        (cd "$work" && run makepkg "${makepkg_args[@]}")
+        local s
+        for s in "${removals[@]}"; do "$s"; done
+        printf '  %s$ sudo pacman -U <built package>%s\n' "$bold" "$reset"
+        return
     fi
+    (cd "$work" && run makepkg "${makepkg_args[@]}") ||
+        die "the package build failed; nothing was removed or installed"
+
+    local -a packages=()
+    local f
+    while IFS= read -r f; do
+        [[ $f == *-debug-* || ! -f $f ]] || packages+=("$f")
+    done < <(cd "$work" && makepkg --packagelist)
+    ((${#packages[@]})) || die "makepkg reported success but no package file was found in $work"
+
+    local s
+    for s in "${removals[@]}"; do "$s"; done
+    info "Installing ${packages[*]##*/}"
+    local -a pacman_args=(-U)
+    ((ASSUME_YES)) && pacman_args+=(--noconfirm)
+    as_root pacman "${pacman_args[@]}" "${packages[@]}"
 }
 
 cmd_install() {
@@ -517,8 +557,10 @@ remove_module_user() {
     info "Removing the per-user module"
     run rm -rf "$USER_QML_ROOT/$MODULE_SUBDIR"
     ((DRY_RUN)) || prune_empty_parents "$USER_QML_ROOT" "$USER_QML_ROOT/$MODULE_SUBDIR"
-    if [[ -f $ENV_FILE ]]; then
+    if env_file_ours; then
         run rm -f "$ENV_FILE"
+    elif [[ -e $ENV_FILE ]]; then
+        warn "$ENV_FILE has other content, so it is left in place. Remove the Kopypast line from it yourself if you no longer need it."
     fi
 }
 
@@ -552,7 +594,7 @@ cmd_uninstall() {
     if [[ $WIDGET == system || $WIDGET == all ]] && system_widget_installed && ! pacman_owned "$SYSTEM_WIDGET_DIR/metadata.json"; then
         steps+=(remove_widget_system)
     fi
-    if [[ $MODULE == user || $MODULE == all ]] && { user_module_installed || [[ -f $ENV_FILE ]]; }; then
+    if [[ $MODULE == user || $MODULE == all ]] && { user_module_installed || env_file_ours; }; then
         steps+=(remove_module_user)
     fi
     if [[ $MODULE == system || $MODULE == all ]] && system_module_installed && ! pacman_owned "$(system_module_dir)/qmldir"; then
@@ -574,7 +616,13 @@ cmd_uninstall() {
             remove_arch) echo "  - the Arch package $PKGNAME (widget and module)" ;;
             remove_widget_user) echo "  - the per-user widget in $USER_WIDGET_DIR" ;;
             remove_widget_system) echo "  - the system widget in $SYSTEM_WIDGET_DIR" ;;
-            remove_module_user) echo "  - the per-user module in $USER_QML_ROOT/$MODULE_SUBDIR and $ENV_FILE" ;;
+            remove_module_user)
+                if env_file_ours; then
+                    echo "  - the per-user module in $USER_QML_ROOT/$MODULE_SUBDIR and $ENV_FILE"
+                else
+                    echo "  - the per-user module in $USER_QML_ROOT/$MODULE_SUBDIR"
+                fi
+                ;;
             remove_module_system) echo "  - the system module in $(system_module_dir)" ;;
         esac
     done

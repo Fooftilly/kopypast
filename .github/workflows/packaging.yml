@@ -190,6 +190,15 @@ jobs:
           if kpackagetool6 -t Plasma/Applet -l | grep -Fx io.github.fooftilly.kopypast; then exit 1; fi
           test ! -e ~/.local/lib/qt6/qml/io
           test ! -e ~/.config/plasma-workspace/env/kopypast-qml.sh
+          # An env file with other settings is neither rewritten nor removed.
+          printf 'export KOPYPAST_TEST=1\n' > ~/.config/plasma-workspace/env/kopypast-qml.sh
+          sha256sum ~/.config/plasma-workspace/env/kopypast-qml.sh > /tmp/env.sha256
+          ./install.sh install --yes
+          sha256sum -c /tmp/env.sha256
+          ./install.sh uninstall --yes
+          sha256sum -c /tmp/env.sha256
+          test ! -e ~/.local/lib/qt6/qml/io
+          rm ~/.config/plasma-workspace/env/kopypast-qml.sh
           EOF
           sha256sum -c /tmp/user-data.sha256
 
@@ -216,6 +225,16 @@ jobs:
           cd ~/kopypast
           ./install.sh install --yes
           ./install.sh install --widget system --yes
+          # A failed package build leaves the existing copies in place.
+          mkdir -p /tmp/failing-makepkg
+          printf '#!/bin/sh\necho simulated build failure >&2\nexit 1\n' > /tmp/failing-makepkg/makepkg
+          chmod +x /tmp/failing-makepkg/makepkg
+          if PATH=/tmp/failing-makepkg:$PATH ./install.sh install --arch --yes; then exit 1; fi
+          test -f ~/.local/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
+          test -f ~/.local/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          test -f ~/.config/plasma-workspace/env/kopypast-qml.sh
+          test -f /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
+          test -f /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
           ./install.sh install --arch --from-checkout --yes
           pacman -Q plasma6-applets-kopypast
           test ! -e ~/.local/share/plasma/plasmoids/io.github.fooftilly.kopypast
@@ -223,6 +242,10 @@ jobs:
           pacman -Qqo /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
           pacman -Qqo /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
           if ./install.sh install --widget system --yes; then exit 1; fi   # refused while the package is installed
+          # The release build after a checkout build of the same version must
+          # not reuse the checkout archive, which fails the release checksum.
+          ./install.sh install --arch --yes
+          pacman -Q plasma6-applets-kopypast
           ./install.sh uninstall --yes
           if pacman -Q plasma6-applets-kopypast; then exit 1; fi
           EOF
