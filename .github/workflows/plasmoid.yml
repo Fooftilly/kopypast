@@ -221,7 +221,7 @@ jobs:
     steps:
       - name: Install Plasma, KWin and test dependencies
         run: |
-          pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin weston qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
+          pacman -Syu --noconfirm --needed git gcc plasma-desktop plasma-workspace kwin kactivitymanagerd wayland plasma-wayland-protocols qt6-declarative qt6-wayland mesa ttf-dejavu jq dbus perl
           # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
           # container's bounding set, so executing it fails with EPERM. A
           # plain copy, found first in PATH, runs without it.
@@ -232,13 +232,13 @@ jobs:
           persist-credentials: false
 
       - name: Record versions
-        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin weston qt6-base qt6-declarative
+        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin kactivitymanagerd qt6-base qt6-declarative
 
       - name: Drag, click and focus in a panel popup
         env:
           QT_QPA_PLATFORM: wayland
           QT_QUICK_BACKEND: software
-        run: xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh
+        run: dbus-run-session -- bash integration/panel-session.sh
 
   panel-session-x11:
     name: Plasma panel session (xcb, Debian 13)
@@ -252,7 +252,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git jq perl dbus dbus-x11 \
-            plasma-workspace plasma-desktop kwin-x11 kpackagetool6 qml-qt6 qt6-qpa-plugins \
+            plasma-workspace plasma-desktop kwin-x11 kactivitymanagerd kpackagetool6 qml-qt6 qt6-qpa-plugins \
             qml6-module-qtquick qml6-module-qtquick-window qml6-module-org-kde-kirigami \
             libgl1-mesa-dri fonts-dejavu-core xvfb xauth xdotool
           command -v kwin_x11 plasmashell kpackagetool6 /usr/lib/qt6/bin/qml
