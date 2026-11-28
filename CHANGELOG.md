@@ -9,6 +9,7 @@
 ### Development
 
 - An advisory qmllint check for the widget and test QML (`tests/qmllint/run_qmllint.py`).
+- The native module tests also run with AddressSanitizer and UndefinedBehaviorSanitizer (`native/run-sanitizers.sh`).
 - Clazy static analysis for the native module (`native/run-clazy.sh`). The clipboard test helper window now has its `Q_OBJECT` macro.
 
 ## 2.0.0
