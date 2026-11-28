@@ -89,6 +89,16 @@ view_rect() {
         inside && /position:/ { gsub(/[(),]/, " "); print $2, $3, $5, $6; exit }'
 }
 
+# The visible X11 window of a process as "x1 y1 x2 y2".
+x11_rect() {
+    local window
+    window=$(DISPLAY="$output_display" xdotool search --onlyvisible --pid "$1" 2>/dev/null | head -n 1)
+    [[ -n "$window" ]] || return 0
+    DISPLAY="$output_display" xdotool getwindowgeometry "$window" | awk '
+        /Position:/ { split($2, p, ","); x = p[1]; y = p[2] }
+        /Geometry:/ { split($2, g, "x"); print x, y, x + g[1], y + g[2] }'
+}
+
 # Press, move past the drag threshold, cross to the target and release.
 drag() {
     local sx=$1 sy=$2 tx=$3 ty=$4
@@ -148,11 +158,8 @@ else
     # On X11 the window's actual geometry is known to the client.
     source_x=$global_x
     source_y=$global_y
-    for window in $(DISPLAY="$output_display" xdotool search --pid "$viewer" 2>/dev/null); do
-        DISPLAY="$output_display" xdotool getwindowname "$window" || true
-        DISPLAY="$output_display" xdotool getwindowgeometry "$window" || true
-    done
-    viewer_rect=($((global_x - local_x)) $((global_y - local_y)) 0 0)
+    read -r -a viewer_rect < <(x11_rect "$viewer")
+    [[ ${#viewer_rect[@]} -eq 4 ]] || { echo "Popup window not found"; exit 1; }
 fi
 echo "Popup at ${viewer_rect[*]}, first snippet at $source_x $source_y"
 grep -o 'KOPYPAST_DRAG_WINDOW .*' "$viewer_log" | tail -n 1 || true
@@ -169,13 +176,18 @@ start_receiver() {
         pids+=("$receiver")
         wait_marker "$receiver" "$log" KOPYPAST_RECEIVER_READY
         sleep 1
-        if [[ "$QT_QPA_PLATFORM" != wayland ]]; then
-            target_x=1480
-            target_y=250
-            return 0
-        fi
         local rect
-        read -r -a rect < <(view_rect "$receiver")
+        if [[ "$QT_QPA_PLATFORM" == wayland ]]; then
+            read -r -a rect < <(view_rect "$receiver")
+        else
+            # Keep the receiver right of the popup whatever Qt placed it at.
+            local window
+            for window in $(DISPLAY="$output_display" xdotool search --onlyvisible --pid "$receiver" 2>/dev/null); do
+                DISPLAY="$output_display" xdotool windowmove --sync "$window" 1280 100 || true
+            done
+            sleep 0.5
+            read -r -a rect < <(x11_rect "$receiver")
+        fi
         if [[ ${#rect[@]} -eq 4 ]] && { ((rect[0] >= viewer_rect[2] || rect[2] <= viewer_rect[0])) \
                 || ((rect[1] >= viewer_rect[3] || rect[3] <= viewer_rect[1])); }; then
             target_x=$(((rect[0] + rect[2]) / 2))
