@@ -7,7 +7,8 @@
 #include <QQmlEngine>
 #include <QtTest>
 
-class ClipboardTest : public QObject
+// QTEST_MAIN creates the test object on the stack, so it never has a parent.
+class ClipboardTest : public QObject // clazy:exclude=ctor-missing-parent-argument
 {
     Q_OBJECT
 private slots:

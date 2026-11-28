@@ -22,8 +22,10 @@ void marker(const char *value)
 
 // Wayland compositors map a surface only after it commits a buffer, so a
 // bare QWindow never receives pointer focus or activation. Paint a frame.
-class PeerWindow : public QRasterWindow
+// It is the program's only, top-level window, so it never has a parent.
+class PeerWindow : public QRasterWindow // clazy:exclude=ctor-missing-parent-argument
 {
+    Q_OBJECT
 public:
     int clicks = 0;
 protected:
@@ -125,3 +127,5 @@ int main(int argc, char **argv)
     QTimer::singleShot(65000, &app, [&] { app.exit(5); });
     return app.exec();
 }
+
+#include "clipboardpeer.moc"

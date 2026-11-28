@@ -72,6 +72,8 @@ Prefix a recognized variable or field with a backslash (for example, `\{{PROJECT
 
 Pull requests are welcome. See the [translation guide](translate/README.md) and [KDE Community Code of Conduct](https://kde.org/code-of-conduct).
 
+To check the native module with [Clazy](https://github.com/KDE/clazy), install `clang` and `clazy` (on Arch, next to the packages above) and run `bash native/run-clazy.sh`. It builds the module with Clang in `build/native-clazy`, first checks that Clazy reports the known-bad code in `native/clazy-fixtures`, then analyses every C++ file in `native/` with levels 0 to 2 plus selected manual checks. Generated and Qt headers are skipped. It exits 1 when there are findings and 2 when the analysis could not run. A finding that is not a defect is excluded on its own line with a `// clazy:exclude=<check>` comment that says why. The CI job is advisory; a check becomes a required gate once it has stayed free of false positives for a few releases.
+
 ## License
 
 [GPL-3.0](COPYING).

@@ -9,7 +9,8 @@
 #include <QTemporaryDir>
 #include <QtTest>
 
-class SharedLibraryTest : public QObject
+// QTEST_MAIN creates the test object on the stack, so it never has a parent.
+class SharedLibraryTest : public QObject // clazy:exclude=ctor-missing-parent-argument
 {
     Q_OBJECT
 private:
