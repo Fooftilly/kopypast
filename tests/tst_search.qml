@@ -102,8 +102,13 @@ TestCase {
     function test_symbolMarksKept() {
         store.loadFromConfig(JSON.stringify([
             { id: "eq", title: "a = b", text: "x ∈ S, x ≤ y, 1" },
-            { id: "ne", title: "a ≠ b", text: "x ∉ S, x ≰ y, 1\u20e3" }
+            { id: "ne", title: "a ≠ b", text: "x ∉ S, x ≰ y, 1\u20e3" },
+            { id: "rec", title: "Recurring", text: "1/3 is 0.3\u0305" },
+            { id: "dec", title: "Decimal", text: "0.3 exactly" }
         ]))
+        compare(ids("0.3\u0305"), ["rec"])
+        compare(ids("0.3"), ["rec", "dec"])
+        compare(ids("0.3\u0305 1/3"), ["rec"])
         compare(ids("≠"), ["ne"])
         compare(ids("="), ["eq"])
         compare(ids("∉"), ["ne"])

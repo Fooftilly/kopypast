@@ -5,9 +5,9 @@
 .pragma library
 
 // Search ignores case, equivalent Unicode spellings and accents: "casa"
-// finds "Čaša". Accents are removed, but marks that change the meaning of a
-// symbol stay, so "≠" (= with a solidus overlay), "∉" and a keycap still
-// differ from "=", "∈" and the bare digit. Marks of other
+// finds "Čaša". Accents are removed from letters, but marks that change the
+// meaning of a digit or symbol stay, so "≠" (= with a solidus overlay), "∉",
+// "0.3̅" and a keycap still differ from "=", "∈", "0.3" and the bare digit. Marks of other
 // scripts outside the diacritical blocks, such as Japanese voicing marks,
 // also stay. Letters with a built-in stroke do not decompose and are mapped
 // explicitly, as is Greek final sigma.
@@ -29,17 +29,21 @@ function isMark(point) {
 }
 
 var ascii = /^[\x00-\x7f]*$/
-// Accents that are dropped. Excludes the overlays U+0334–U+0338, which form
-// negated operators, and the marks for symbols U+20D0–U+20FF, such as the
-// enclosing keycap.
-var accents = /[\u0300-\u0333\u0339-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\ufe20-\ufe2f]/g
+// Accents directly after a Latin, Greek or Cyrillic letter, which are
+// dropped. Marks on anything else stay, so a digit with an overline (a
+// recurring decimal) still differs from the digit. Excludes the overlays
+// U+0334–U+0338, which form negated operators, and the marks for symbols
+// U+20D0–U+20FF, such as the enclosing keycap. Character ranges stand in
+// for Unicode property escapes, which are not portable across the Qt
+// versions Plasma 6 ships.
+var accents = /([A-Za-z\u00aa\u00b5\u00ba\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02af\u0370-\u0373\u0376-\u0377\u037b-\u037d\u037f\u0386\u0388-\u03ff\u0400-\u0481\u048a-\u052f\u1d00-\u1dbf\u1e00-\u1fbc\u1fc2-\u1fcc\u1fd0-\u1fdb\u1fe0-\u1fec\u1ff2-\u1ffc\u2c60-\u2c7f\ua640-\ua66d\ua680-\ua69b\ua722-\ua7ff\uab30-\uab6f\uff21-\uff3a\uff41-\uff5a])[\u0300-\u0333\u0339-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\ufe20-\ufe2f]+/g
 
 // Works on whole strings with native normalization and regular expressions,
 // because search folds every snippet.
 function fold(text) {
     if (ascii.test(text))
         return text.toLowerCase()
-    return text.normalize("NFD").replace(accents, "")
+    return text.normalize("NFD").replace(accents, "$1")
         .replace(strokePattern, function(letter) { return strokes[letter] })
         .normalize("NFC").toLowerCase()
 }

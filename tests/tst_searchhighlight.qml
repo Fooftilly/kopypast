@@ -56,6 +56,9 @@ TestCase {
         compare(highlighter.highlight("x ∈ S ∉ T ≤ ≰", "∉ ≰"), {
             text: "x ∈ S <b>∉</b> T ≤ <b>≰</b>", highlighted: true
         })
+        compare(highlighter.highlight("0.3 0.3\u0305", "0.3\u0305"), {
+            text: "0.3 <b>0.3\u0305</b>", highlighted: true
+        })
         compare(highlighter.highlight("1 1\u20e3", "1\u20e3"), {
             text: "1 <b>1\u20e3</b>", highlighted: true
         })
