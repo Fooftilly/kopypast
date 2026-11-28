@@ -2,6 +2,8 @@
     SPDX-FileCopyrightText: 2026 Kopypast contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
+// qmllint disable missing-property
+// This test reaches into objects qmllint cannot type: the settings page comes from a Loader, whose item is typed QObject.
 import QtQuick
 import QtQuick.Controls
 import QtTest

@@ -49,8 +49,9 @@ FittedDialog {
 
     onOpened: {
         var first = fields.itemAt(0)
+        // itemAt() is typed Item; the delegate below defines focusField().
         if (first)
-            first.focusField()
+            first.focusField() // qmllint disable missing-property
     }
     onAccepted: {
         // Capture before closing clears the form; defer copy until the dialog

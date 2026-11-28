@@ -73,4 +73,97 @@ TestCase {
         compare(result.highlighted, true)
         compare(result.text, "a<b>[b]</b> <b>{x}</b> <b>\\</b> <b>?</b> <b>(x)</b> <b>|</b> <b>^</b>")
     }
+
+    function test_limitOnlyAffectsDisplay() {
+        const longText = "x".repeat(600) + " review"
+        // Without a limit nothing changes.
+        compare(highlighter.highlight(longText, "review").text, "x".repeat(600) + " <b>review</b>")
+        // A match past the visible start is not shown, so nothing is styled.
+        compare(highlighter.highlight(longText, "review", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
+        compare(highlighter.highlight(longText, "", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
+        compare(highlighter.highlight("review " + longText, "review", 512), {
+            text: "<b>review</b> " + "x".repeat(505) + "\u2026", highlighted: true
+        })
+        // Short text is untouched and gets no ellipsis.
+        compare(highlighter.highlight("<b>review</b>", "review", 512), {
+            text: "&lt;b&gt;<b>review</b>&lt;/b&gt;", highlighted: true
+        })
+        compare(highlighter.highlight("plain", "zzz", 512), {text: "plain", highlighted: false})
+    }
+
+    function test_limitKeepsCharactersWhole() {
+        // The limit counts characters with width. Never split a surrogate
+        // pair or a letter from its accents.
+        const emoji = "a".repeat(511) + "😀b"
+        compare(highlighter.clip(emoji, 512), "a".repeat(511) + "😀")
+        compare(highlighter.clip(emoji, 511), "a".repeat(511))
+        const accented = "a".repeat(511) + "c\u030c\u0301d"
+        compare(highlighter.clip(accented, 511), "a".repeat(511))
+        compare(highlighter.clip(accented, 512), "a".repeat(511) + "c\u030c\u0301")
+        compare(highlighter.clip(accented, 513), accented)
+        compare(highlighter.clip("abc", 0), "abc")
+        compare(highlighter.displayLimit(100), 512)
+        compare(highlighter.displayLimit(1000.5), 1001)
+        compare(highlighter.displayLimit(-1), 512)
+    }
+
+    function test_zeroWidthCharactersDoNotCount() {
+        // Text after a longText run of zero-width characters can still be seen.
+        for (const filler of ["\u200b", "\u200d", "\ufe0f", "\u0301", "\u2060", "\n", "\udb40\udc20"]) {
+            const text = filler.repeat(600) + "review"
+            compare(highlighter.clip(text, 512), text)
+            const result = highlighter.highlight(text, "review", 512)
+            compare(result.highlighted, true)
+            verify(result.text.endsWith("<b>review</b>"))
+        }
+        // Visible characters around them still count towards the limit.
+        const mixed = ("a\u200b").repeat(600)
+        compare(highlighter.clip(mixed, 512), ("a\u200b").repeat(512))
+        // Emoji with a variation selector stays whole.
+        const emoji = "x".repeat(511) + "\u2764\ufe0f" + "y"
+        compare(highlighter.clip(emoji, 512), "x".repeat(511) + "\u2764\ufe0f")
+    }
+
+    function test_cutThatWouldNotFillTheLabelIsDropped() {
+        // Hebrew and Arabic points are not in zeroWidth() and count as
+        // visible, yet take no space. A measured cut that is narrower than
+        // the label keeps the whole text.
+        const pixels = function(text) { return text.replace(/[^\x20-\x7e]/g, "").length * 7 }
+        const fills = function(text) { return pixels(text) >= 420 }
+        for (const mark of ["\u05b0", "\u0652"]) {
+            const text = "a" + mark.repeat(600) + "review"
+            verify(highlighter.clip(text, 512).length < text.length)
+            const result = highlighter.highlight(text, "review", 512, fills)
+            compare(result.highlighted, true)
+            verify(result.text.endsWith("<b>review</b>"))
+            compare(highlighter.highlight(text, "", 512, fills), { text: text, highlighted: false })
+            // Without a measurement the count alone decides.
+            compare(highlighter.highlight(text, "review", 512).highlighted, false)
+        }
+        // Ordinary longText text still fills the label and stays cut.
+        const longText = "word ".repeat(2000)
+        const cut = highlighter.highlight(longText, "word", 512, fills)
+        verify(cut.text.endsWith("\u2026"))
+        // 512 characters plus the bold tags, far from all 10,000.
+        verify(cut.text.length < 2000)
+    }
+
+    function test_ellipsisFollowsTheComposedText() {
+        // Decomposed Hangul composes to half as many characters, so the
+        // shown text is not cut and gets no ellipsis.
+        const text = "\u1100\u1161".repeat(300) + " review"
+        verify(highlighter.clip(text, 512).length < text.length)
+        const result = highlighter.highlight(text, "review", 512)
+        compare(result.highlighted, true)
+        verify(result.text.endsWith("<b>review</b>"))
+    }
+
+    function test_limitedMatchAcrossTheCut() {
+        // A word cut at the limit lies past the elision and is not styled.
+        const text = "a".repeat(508) + " review"
+        compare(highlighter.highlight(text, "review", 512), {
+            text: "a".repeat(508) + " rev\u2026", highlighted: false
+        })
+        compare(highlighter.highlight(text, "aaa", 512).highlighted, true)
+    }
 }

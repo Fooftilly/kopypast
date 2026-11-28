@@ -408,7 +408,7 @@ SimpleKCM {
         saveOnApply: !libraryRouter.shared
     }
 
-    SnippetDialog {
+    Local.SnippetDialog {
         id: snippetDialog
         parent: snippetsPage
         store: snippetModel
@@ -421,7 +421,7 @@ SimpleKCM {
         height: Math.min(snippetsPage.height - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
     }
 
-    BackupDialog {
+    Local.BackupDialog {
         id: backupDialog
         parent: snippetsPage
         store: snippetModel

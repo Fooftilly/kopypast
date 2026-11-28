@@ -10,7 +10,7 @@ Maintained fork of [Vladimir Kosolapov's Kopypast](https://github.com/vmkspv/kop
 
 ## Installation
 
-Requires KDE Plasma 6 and `kpackagetool6`.
+Requires KDE Plasma 6 and `kpackagetool6`. Plasma 6.3 (Debian 13) and later are tested; see [docs/compatibility.md](docs/compatibility.md) for the versions and what is covered.
 
 ```sh
 git clone https://github.com/Fooftilly/kopypast.git
@@ -71,6 +71,14 @@ Prefix a recognized variable or field with a backslash (for example, `\{{PROJECT
 ## Contributing
 
 Pull requests are welcome. See the [translation guide](translate/README.md) and [KDE Community Code of Conduct](https://kde.org/code-of-conduct).
+
+To lint the QML, install `qt6-declarative`, `kirigami`, `libplasma`, `kcmutils` and `plasma-workspace` (they provide the KDE QML type information), build the native module as above, and run:
+
+```sh
+python3 tests/qmllint/run_qmllint.py --native-qml build/native/qml
+```
+
+It first checks that qmllint reports the known-bad `tests/qmllint/fixtures/invalid_binding.qml`, then lints the widget, the tests and the integration tests. The shipped QML loads the native module only through `Qt.createQmlObject`, so it is linted as if the module were absent. The native integration tests import it and are linted against the built module's type information; without `--native-qml` they are skipped. Every diagnostic is printed as `file:line:column`. Only the gated categories listed in the script (types, imports, properties and bindings) fail the run, with exit status 1; exit status 2 means the lint itself could not run. A false positive is silenced only on its own line with `// qmllint disable <category>` and a comment that explains it; two integration tests that reach into `Loader` and `createObject()` results disable `missing-property` for the whole file. The CI job is advisory. An advisory category moves to the gate once it has no false positives in CI and its existing findings are fixed. The remaining advisory findings are mostly `unqualified`, because Plasma provides `i18n()` and `plasmoid` as context properties that qmllint cannot see.
 
 To check the native module with [Clazy](https://github.com/KDE/clazy), install `clang` and `clazy` (on Arch, next to the packages above) and run `bash native/run-clazy.sh`. It builds the module with Clang in `build/native-clazy`, first checks that Clazy reports the known-bad code in `native/clazy-fixtures`, then analyses every C++ file in `native/` with levels 0 to 2 plus selected manual checks. Generated and Qt headers are skipped. It exits 1 when there are findings and 2 when the analysis could not run. A finding that is not a defect is excluded on its own line with a `// clazy:exclude=<check>` comment that says why. The CI job is advisory; a check becomes a required gate once it has stayed free of false positives for a few releases.
 
