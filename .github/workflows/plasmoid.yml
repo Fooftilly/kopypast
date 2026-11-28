@@ -58,6 +58,8 @@ jobs:
           done
           python -m unittest discover -s tests -p 'test_*.py'
           python tests/check_translations.py
+          python tests/check_catalog_sync.py
+          python translate/status.py >> "$GITHUB_STEP_SUMMARY"
           bash -n translate/update-pot.sh
           namespace=$(jq -er '.KPlugin.Id' package/metadata.json)
           for file in translate/*.po; do

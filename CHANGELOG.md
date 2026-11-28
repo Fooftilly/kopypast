@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Optional automatic backup history: with the native module, Kopypast can save a snapshot before you change snippets, at most every 10 minutes, and restore it from **Snippets → History**. Off by default.
+- Typing in the search field stays fast with long snippets. Previews now highlight and lay out only the text that fits in the row; search and copying still use the whole snippet.
 
 ## 2.0.0
 

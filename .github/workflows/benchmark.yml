@@ -10,6 +10,8 @@ on:
       - 'package/contents/ui/searchfold.js'
       - 'package/contents/ui/snippetsearch.js'
       - 'package/contents/ui/snippetsort.js'
+      - 'package/contents/ui/SearchHighlighter.qml'
+      - 'package/contents/ui/SnippetRow.qml'
 
 permissions:
   contents: read
@@ -40,11 +42,18 @@ jobs:
           /usr/lib/qt6/bin/qmltestrunner -input benchmarks 2>&1 | tee benchmark.log
           grep 'KOPYPAST_BENCHMARK {' benchmark.log | sed 's/^.*KOPYPAST_BENCHMARK //' > benchmark.jsonl
           test "$(wc -l < benchmark.jsonl)" -eq 4
+          grep 'KOPYPAST_HIGHLIGHT {' benchmark.log | sed 's/^.*KOPYPAST_HIGHLIGHT //' > highlight.jsonl
+          test "$(wc -l < highlight.jsonl)" -eq 16
           {
             echo '### Snippet model measurements'
             echo 'Median and p95 elapsed milliseconds; shared runner, no performance pass threshold.'
             echo '~~~json'
             cat benchmark.jsonl
+            echo '~~~'
+            echo '### Search highlighting and popup rendering'
+            echo 'Median and p95 ms per keystroke for the visible rows; "-full" rows highlight the whole text for comparison.'
+            echo '~~~json'
+            cat highlight.jsonl
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -52,6 +61,7 @@ jobs:
           name: snippet-model-benchmark
           path: |
             benchmark.jsonl
+            highlight.jsonl
             benchmark.log
           if-no-files-found: error
           retention-days: 7
