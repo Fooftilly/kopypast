@@ -149,22 +149,27 @@ QVariantMap BackupHistory::save(const QString &key, const QString &content, cons
 
     const auto hash = digest(content);
     const auto existing = entries(directory);
-    if (!existing.isEmpty() && existing.first().id.endsWith(hash)) {
-        // The name only claims the content. A damaged or edited newest file
-        // is no backup, so write a new snapshot unless it still matches.
+    // The newest snapshot counts as a backup only if it is readable, valid
+    // and still holds the content its name claims. A damaged or edited file
+    // neither makes a save unchanged nor throttles the next one.
+    bool newestUsable = false;
+    QString newestText;
+    if (!existing.isEmpty()) {
         BackupFile reader;
         const auto newest = reader.read(QUrl::fromLocalFile(
             QDir(directory).filePath(existing.first().id + QStringLiteral(".json"))));
-        if (newest.value(QStringLiteral("status")).toString() == QStringLiteral("ok")
-            && newest.value(QStringLiteral("text")).toString() == content)
-            return result(QStringLiteral("unchanged"));
+        newestText = newest.value(QStringLiteral("text")).toString();
+        newestUsable = newest.value(QStringLiteral("status")).toString() == QStringLiteral("ok")
+            && snippetCount(newestText) >= 0 && existing.first().id.endsWith(digest(newestText));
     }
+    if (newestUsable && newestText == content)
+        return result(QStringLiteral("unchanged"));
 
     auto now = QDateTime::currentMSecsSinceEpoch();
     // Automatic saves are throttled per library, across every widget and
-    // settings page that observes it, from the newest snapshot's time.
+    // settings page that observes it, from the newest usable snapshot's time.
     const auto minInterval = policy.value(QStringLiteral("minInterval"), 0).toLongLong();
-    if (minInterval > 0 && !existing.isEmpty() && now >= existing.first().createdAt
+    if (minInterval > 0 && newestUsable && now >= existing.first().createdAt
         && now - existing.first().createdAt < minInterval)
         return result(QStringLiteral("throttled"));
     // Keep names ordered even if the clock went backwards.

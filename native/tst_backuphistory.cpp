@@ -98,6 +98,28 @@ private slots:
         QCOMPARE(history.read(key, newId).value(QStringLiteral("text")).toString(), content(QStringLiteral("A")));
         // Now the newest file holds the content, so the next save is a no-op.
         QCOMPARE(status(history.save(key, content(QStringLiteral("A")), policy)), QStringLiteral("unchanged"));
+
+        // A damaged recent snapshot does not throttle an automatic save
+        // either: the history must end up with a readable copy.
+        QFile truncated(QDir(directory(key)).filePath(newId + QStringLiteral(".json")));
+        QVERIFY(truncated.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(truncated.write("{\"format\""), 9);
+        truncated.close();
+        auto throttled = policy;
+        throttled.insert(QStringLiteral("minInterval"), 60 * 60 * 1000);
+        for (const auto &next : {QStringLiteral("A"), QStringLiteral("B")}) {
+            const auto saved = history.save(key, content(next), throttled);
+            QCOMPARE(status(saved), QStringLiteral("ok"));
+            const auto savedId = saved.value(QStringLiteral("id")).toString();
+            QCOMPARE(history.read(key, savedId).value(QStringLiteral("text")).toString(), content(next));
+            // With a readable newest snapshot, the next automatic save waits.
+            QCOMPARE(status(history.save(key, content(QStringLiteral("C")), throttled)), QStringLiteral("throttled"));
+            QFile damage(QDir(directory(key)).filePath(savedId + QStringLiteral(".json")));
+            QVERIFY(damage.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            QCOMPARE(damage.write("[]"), 2);
+            damage.close();
+            QTest::qWait(2);
+        }
     }
 
     void throttleIsPerLibrary()
