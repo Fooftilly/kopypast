@@ -286,7 +286,7 @@ SimpleKCM {
 
                 Label {
                     Layout.fillWidth: true
-                    text: i18n("Turn off to keep the popup open when focus moves away, for example when focus follows the mouse. It still closes after copying, with Escape, or with its shortcut.")
+                    text: i18n("Turn off to keep the popup open when focus moves away, for example when focus follows the mouse. It then closes once the pointer has stayed outside it for a moment, after copying, with Escape, or with its shortcut.")
                     wrapMode: Text.Wrap
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7

@@ -24,6 +24,8 @@ QtObject {
     property bool clearSearchOnCopy: false
     // True while a dialog or menu owns the popup; copies and drags wait.
     property bool busy: false
+    // True while a snippet is being dragged out of the popup.
+    property bool dragging: false
 
     // Incremented on every library switch. A template opened for one
     // library must not copy or record use in another.
@@ -101,8 +103,13 @@ QtObject {
     // A pending close from an earlier copy must not collapse the popup
     // while the system drag runs.
     function dragStarted() {
+        dragging = true
         if (popupCloser)
             popupCloser.cancelPending()
+    }
+
+    function dragEnded() {
+        dragging = false
     }
 
     // Returns whether the use was recorded.

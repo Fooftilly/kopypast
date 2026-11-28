@@ -16,6 +16,28 @@ Item {
     readonly property bool pending: timer.running
     signal closeRequested()
 
+    // With closing on focus loss turned off, a click into another window
+    // cannot be seen: with focus following the mouse, that window is already
+    // active before the click, and Wayland never shows a widget clicks meant
+    // for other applications. So the popup closes once it has lost focus and
+    // the pointer has stayed outside it for awayDelay. A dialog, a menu or a
+    // drag holds it open.
+    property bool closeWhenAway: false
+    property bool pointerInside: false
+    property bool windowActive: true
+    property bool holding: false
+    property int awayDelay: 1500
+    readonly property bool away: closeWhenAway && expanded && !pinned && panel
+        && !pointerInside && !windowActive && !holding
+    readonly property bool awayPending: awayTimer.running
+
+    onAwayChanged: {
+        if (away)
+            awayTimer.restart()
+        else
+            awayTimer.stop()
+    }
+
     onExpandedChanged: timer.stop()
     onPinnedChanged: timer.stop()
     onPanelChanged: timer.stop()
@@ -40,6 +62,16 @@ Item {
         repeat: false
         onTriggered: {
             if (controller.expanded && !controller.pinned && controller.panel)
+                controller.closeRequested()
+        }
+    }
+
+    Timer {
+        id: awayTimer
+        interval: controller.awayDelay
+        repeat: false
+        onTriggered: {
+            if (controller.away)
                 controller.closeRequested()
         }
     }

@@ -162,7 +162,10 @@ TestCase {
         closer.delay = 5000
         closer.requestClose()
         actions.dragStarted()
+        verify(actions.dragging)
         verify(!closer.pending)
+        actions.dragEnded()
+        verify(!actions.dragging)
         verify(actions.finishDrop("plain"))
         compare(usage("plain"), 1)
         verify(closer.pending)

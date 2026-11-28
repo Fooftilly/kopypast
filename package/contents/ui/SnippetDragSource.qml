@@ -24,6 +24,8 @@ Item {
     // Emitted just before the drag starts, and once the target accepted the text.
     signal started(string snippetId)
     signal dropped(string snippetId)
+    // Emitted when any drag ends, whether or not it was dropped.
+    signal ended()
 
     Drag.dragType: dragType
     Drag.supportedActions: Qt.CopyAction
@@ -47,6 +49,7 @@ Item {
     function finish(dropAction) {
         var id = snippetId
         draggedText = ""
+        ended()
         // Report the drop once the drag has fully returned. Recording the
         // use rebuilds the list and destroys this row, which should not
         // happen while the drag attached object is still finishing.
