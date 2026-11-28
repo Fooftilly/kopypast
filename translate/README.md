@@ -13,21 +13,17 @@ To create a new translation for Kopypast:
 
 ## Updating translations
 
-When new strings for translation appear in the source code:
+When strings change in the source code:
 
-1. Run the POT file [update script](update-pot.sh):
+1. Run the [update script](update-pot.sh):
    ```
    ./translate/update-pot.sh
-
-   * this will automatically:
-     - extract translatable strings;
-     - update the kopypast.pot template;
-     - compile available .po files to .mo format.
    ```
-2. Open the existing `.po` file in your editor.
-3. Update the translation from the new POT file.
-4. Translate new strings and review existing translations.
-5. Save the updated `.po` file and run script again to compile.
+   It extracts the strings into `kopypast.pot`, merges the template into every `.po` file and compiles them to `.mo`. New strings are added empty, and strings no longer used are kept as obsolete (`#~`) entries. It does no fuzzy matching, so no guessed translations appear. CI fails when a catalog was not merged with the current template.
+2. Open your `.po` file in your editor, translate the empty strings and review existing translations. Keep Qt placeholders such as `%1` and the plural forms.
+3. Save the file and run the script again to compile it.
+
+[`STATUS.md`](STATUS.md) lists what each language still needs. Regenerate it with `python3 translate/status.py > translate/STATUS.md`. Untranslated and fuzzy strings show in English. Machine translations are not accepted unless a speaker of the language has reviewed them.
 
 ## Submitting changes
 

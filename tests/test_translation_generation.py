@@ -44,6 +44,7 @@ class TranslationGeneration(unittest.TestCase):
     def assert_outputs_unchanged(self):
         self.assertEqual(self.pot.read_text(encoding="utf-8"), "old template")
         self.assertEqual(self.mo.read_bytes(), b"old catalog")
+        self.assertEqual((self.translate / "aa.po").read_text(encoding="utf-8"), VALID_PO)
 
     def test_extraction_failure(self):
         tools = self.root / "tools"
@@ -73,6 +74,21 @@ class TranslationGeneration(unittest.TestCase):
             ["msgunfmt", str(self.mo)], capture_output=True, text=True, check=True
         )
         self.assertIn('msgstr "Translated"', compiled.stdout)
+
+    def test_merge_leaves_new_strings_empty(self):
+        ui = self.root / "package" / "contents" / "ui" / "main.qml"
+        ui.write_text('import QtQuick\nItem { property string a: i18n("Hello"); '
+                      'property string b: i18n("Hello there") }\n', encoding="utf-8")
+        (self.translate / "aa.po").write_text(
+            VALID_PO + '\nmsgid "Goodbye"\nmsgstr "Removed"\n', encoding="utf-8")
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        merged = (self.translate / "aa.po").read_text(encoding="utf-8")
+        self.assertIn('msgid "Hello"\nmsgstr "Translated"', merged)
+        # A similar new string gets no guessed translation.
+        self.assertIn('msgid "Hello there"\nmsgstr ""', merged)
+        self.assertNotIn("fuzzy", merged)
+        self.assertIn('#~ msgid "Goodbye"', merged)
 
 
 if __name__ == "__main__":

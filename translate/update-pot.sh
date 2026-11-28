@@ -24,19 +24,29 @@ xgettext --from-code=UTF-8 \
          --keyword=ki18ncp:1c,2,3 \
          package/contents/**/*.qml
 
-echo "Compiling translation files..."
+echo "Merging the template into translation files..."
 shopt -s nullglob
 po_files=(translate/*.po)
 for po_file in "${po_files[@]}"; do
     lang=$(basename "$po_file" .po)
-    echo "Compiling $lang"
-    msgfmt --check-format -o "$staging/$lang.mo" "$po_file"
+    # New strings stay empty for translators. No fuzzy matching, so no
+    # guessed translations appear; removed strings are kept as obsolete.
+    msgmerge --quiet --no-fuzzy-matching --add-location=file \
+        -o "$staging/$lang.po" "$po_file" "$staging/kopypast.pot"
 done
 
-# Publish only after all extraction and compilation commands succeed.
+echo "Compiling translation files..."
+for po_file in "${po_files[@]}"; do
+    lang=$(basename "$po_file" .po)
+    echo "Compiling $lang"
+    msgfmt --check-format -o "$staging/$lang.mo" "$staging/$lang.po"
+done
+
+# Publish only after all extraction, merge and compilation commands succeed.
 install -m 644 "$staging/kopypast.pot" translate/kopypast.pot
 for po_file in "${po_files[@]}"; do
     lang=$(basename "$po_file" .po)
+    install -m 644 "$staging/$lang.po" "$po_file"
     locale_dir="package/contents/locale/$lang/LC_MESSAGES"
     mkdir -p "$locale_dir"
     install -m 644 "$staging/$lang.mo" "$locale_dir/plasma_applet_$namespace.mo"
