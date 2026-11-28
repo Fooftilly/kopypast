@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "backuphistory.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -285,6 +286,23 @@ private slots:
         // A snapshot larger than the whole budget is still kept as the newest.
         QCOMPARE(status(history.save(key, content(QStringLiteral("big"), 5000), tight)), QStringLiteral("ok"));
         QCOMPARE(history.list(key).size(), 1);
+    }
+
+    void throttleCountsSnapshotsJustAhead()
+    {
+        const auto key = QStringLiteral("local-ahead");
+        auto throttled = policy;
+        throttled.insert(QStringLiteral("minInterval"), 60 * 60 * 1000);
+        const auto text = content(QStringLiteral("Ahead"));
+        const auto hash = QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+        // Rapid saves name snapshots a millisecond or so ahead of the clock.
+        plant(key, QDateTime::currentMSecsSinceEpoch() + 500, hash, text.toUtf8());
+        QCOMPARE(status(history.save(key, content(QStringLiteral("Next")), throttled)), QStringLiteral("throttled"));
+        // A snapshot far ahead comes from a clock that went backwards and
+        // does not block automatic saves.
+        QCOMPARE(status(history.clear(key)), QStringLiteral("ok"));
+        plant(key, QDateTime::currentMSecsSinceEpoch() + qint64(1000) * 60 * 60 * 24, hash, text.toUtf8());
+        QCOMPARE(status(history.save(key, content(QStringLiteral("Next")), throttled)), QStringLiteral("ok"));
     }
 
     void clockGoingBackwards()

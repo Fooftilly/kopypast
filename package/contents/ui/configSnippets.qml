@@ -236,20 +236,32 @@ SimpleKCM {
 
                         ItemDelegate {
                             id: snippetDelegate
-                            width: parent.width
-                            height: parent.height
+                            objectName: "settingsSnippetRow"
+                            // Bound to the wrapper, not the parent: while it is
+                            // dragged the handle reparents this item to the list.
+                            width: wrapper.width
+                            height: wrapper.height
 
                             contentItem: RowLayout {
                                 id: rowContent
                                 spacing: Kirigami.Units.smallSpacing
 
                                 Kirigami.ListItemDragHandle {
+                                    objectName: "reorderHandle"
                                     listItem: snippetDelegate
                                     listView: snippetList
                                     visible: snippetList.count > 1
                                     enabled: snippetsPage.storeWritable
-                                    onMoveRequested: function(oldIndex, newIndex) {
-                                        snippetModel.move(oldIndex, newIndex)
+                                    // The model is a plain array, so every move
+                                    // rebuilds all rows. Moving during the drag
+                                    // destroyed the row being dragged; move once,
+                                    // on drop, to where it was released.
+                                    incrementalMoves: false
+                                    onDropped: function(oldIndex, newIndex) {
+                                        // After the handle finishes its own drop
+                                        // handling: the move destroys this row.
+                                        if (oldIndex >= 0 && newIndex >= 0 && oldIndex !== newIndex)
+                                            Qt.callLater(snippetModel.move, oldIndex, newIndex)
                                     }
                                 }
 

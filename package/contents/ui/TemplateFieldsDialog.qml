@@ -67,51 +67,70 @@ FittedDialog {
         values = ({})
     }
 
-    ScrollView {
-        clip: true
-        contentWidth: availableWidth
-        implicitHeight: Math.min(form.implicitHeight, Kirigami.Units.gridUnit * 23)
+    // A plain layout as the content item, like the other dialogs: with the
+    // org.kde.desktop style, a ScrollView holding the whole form left it
+    // empty in the applet popup. Only the field list scrolls.
+    contentItem: ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing
 
-        ColumnLayout {
-            id: form
-            width: parent.width
-            spacing: Kirigami.Units.smallSpacing
+        ScrollView {
+            id: fieldScroll
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(fieldColumn.implicitHeight, Kirigami.Units.gridUnit * 14)
+            contentWidth: availableWidth
+            contentHeight: fieldColumn.implicitHeight
 
-            Repeater {
-                id: fields
-                model: dialog.fieldNames
+            ColumnLayout {
+                id: fieldColumn
+                width: fieldScroll.availableWidth
+                spacing: Kirigami.Units.smallSpacing
 
-                delegate: ColumnLayout {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    function focusField() {
-                        field.forceActiveFocus()
-                    }
+                Repeater {
+                    id: fields
+                    model: dialog.fieldNames
 
-                    Label {
-                        text: modelData
-                        textFormat: Text.PlainText
-                    }
-
-                    TextField {
-                        id: field
-                        objectName: "templateField_" + modelData
+                    delegate: ColumnLayout {
+                        required property string modelData
                         Layout.fillWidth: true
-                        Accessible.name: modelData
-                        text: dialog.values[modelData] || ""
-                        onTextEdited: dialog.setValue(modelData, text)
+                        function focusField() {
+                            field.forceActiveFocus()
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            text: modelData
+                            textFormat: Text.PlainText
+                            elide: Text.ElideRight
+                        }
+
+                        TextField {
+                            id: field
+                            objectName: "templateField_" + modelData
+                            Layout.fillWidth: true
+                            Accessible.name: modelData
+                            text: dialog.values[modelData] || ""
+                            onTextEdited: dialog.setValue(modelData, text)
+                            // Enter in a field copies, like the OK button.
+                            onAccepted: dialog.accept()
+                        }
                     }
                 }
             }
+        }
 
-            Label {
-                text: i18n("Resolved text")
-                font.bold: true
-            }
+        Label {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            text: i18n("Resolved text")
+            font.bold: true
+        }
+
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Kirigami.Units.gridUnit * 6
+            Layout.fillHeight: true
 
             TextArea {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 6
                 readOnly: true
                 selectByMouse: true
                 textFormat: TextEdit.PlainText
