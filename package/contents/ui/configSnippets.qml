@@ -258,8 +258,10 @@ SimpleKCM {
                                     // on drop, to where it was released.
                                     incrementalMoves: false
                                     onDropped: function(oldIndex, newIndex) {
+                                        // After the handle finishes its own drop
+                                        // handling: the move destroys this row.
                                         if (oldIndex >= 0 && newIndex >= 0 && oldIndex !== newIndex)
-                                            snippetModel.move(oldIndex, newIndex)
+                                            Qt.callLater(snippetModel.move, oldIndex, newIndex)
                                     }
                                 }
 

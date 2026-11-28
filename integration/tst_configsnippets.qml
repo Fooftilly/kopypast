@@ -289,6 +289,9 @@ Item {
         // Dragging a row by its handle moves it once, on drop, and the
         // dragged row keeps its own size and returns to the list.
         function test_dragReordersRows() {
+            // Moving the model inside the handle's drop handler destroyed the
+            // handle while it still ran.
+            failOnWarning(/invalid context|ListItemDragHandle/)
             const page = loader.item
             page.cfg_snippets = JSON.stringify([
                 {id:"a", title:"First", text:"body"},
