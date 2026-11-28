@@ -8,6 +8,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kcmutils
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrols as KQuickControls
 
 SimpleKCM {
     id: generalPage
@@ -27,6 +28,7 @@ SimpleKCM {
     property alias cfg_fuzzySearch: fuzzySearch.checked
     property alias cfg_handleVariables: handleVariables.checked
     property alias cfg_autoBackup: autoBackup.checked
+    property string cfg_recopyShortcut: ""
 
     // Automatic backups store files and need the optional native module.
     readonly property bool backupHistoryAvailable: {
@@ -34,6 +36,19 @@ SimpleKCM {
             const probe = Qt.createQmlObject(
                 "import io.github.fooftilly.kopypast.fileio 1.0; BackupHistory {}",
                 generalPage, "OptionalBackupHistoryProbe")
+            probe.destroy()
+            return true
+        } catch (error) {
+            return false
+        }
+    }
+
+    // The global shortcut needs the native module built with KGlobalAccel.
+    readonly property bool globalShortcutAvailable: {
+        try {
+            const probe = Qt.createQmlObject(
+                "import io.github.fooftilly.kopypast.fileio 1.0; GlobalShortcut {}",
+                generalPage, "OptionalGlobalShortcutProbe")
             probe.destroy()
             return true
         } catch (error) {
@@ -392,6 +407,49 @@ SimpleKCM {
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7
                     leftPadding: handleVariables.indicator.width + handleVariables.spacing
+                }
+            }
+
+            Item { implicitHeight: Kirigami.Units.largeSpacing }
+
+            ColumnLayout {
+                Kirigami.FormData.isSection: true
+
+                Kirigami.Heading {
+                    text: i18n("Shortcuts")
+                    level: 2
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                }
+            }
+
+            ColumnLayout {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+
+                RowLayout {
+                    Label {
+                        text: i18n("Copy the last used snippet again:")
+                    }
+
+                    KQuickControls.KeySequenceItem {
+                        id: recopyShortcut
+                        objectName: "recopyShortcut"
+                        enabled: generalPage.globalShortcutAvailable
+                        keySequence: generalPage.cfg_recopyShortcut
+                        onCaptureFinished: {
+                            if (keySequence !== generalPage.cfg_recopyShortcut)
+                                generalPage.cfg_recopyShortcut = keySequence
+                        }
+                    }
+                }
+
+                Label {
+                    text: generalPage.globalShortcutAvailable
+                        ? i18n("Copies the snippet you copied or dragged most recently, without opening the popup. A snippet with fields opens the popup to fill them in. You can also change this key in System Settings → Shortcuts.")
+                        : i18n("Needs the optional native module built with KDE global shortcut support (see the README).")
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
             }
 

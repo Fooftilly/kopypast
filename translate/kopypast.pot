@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 15:42+0000\n"
+"POT-Creation-Date: 2026-11-28 18:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -750,6 +750,27 @@ msgid "Handle available variables in the snippet text"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml
+msgid "Shortcuts"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Copy the last used snippet again:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"Copies the snippet you copied or dragged most recently, without opening the "
+"popup. A snippet with fields opens the popup to fill them in. You can also "
+"change this key in System Settings → Shortcuts."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"Needs the optional native module built with KDE global shortcut support (see "
+"the README)."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
 msgid "Backups"
 msgstr ""
 
@@ -864,6 +885,10 @@ msgstr ""
 msgid ""
 "This clears the stored snippet data when you apply the settings. Copy the "
 "original data using Backup before continuing."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Copy the last used snippet again"
 msgstr ""
 
 #: package/contents/ui/main.qml

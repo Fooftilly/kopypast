@@ -21,13 +21,14 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Install Qt and build tools
-        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-declarative
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja qt6-declarative kglobalaccel
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Configure and build
         run: |
-          cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DKOPYPAST_GLOBAL_SHORTCUT=ON
           cmake --build build/native
       - name: Test native file operations and QML import
         run: ctest --test-dir build/native --output-on-failure
@@ -55,3 +56,12 @@ jobs:
           pacman -S --noconfirm --needed qt6-wayland weston xorg-server-xvfb xorg-xauth xdotool dbus
           QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- bash native/clipboard-peer.sh build/native/clipboard_peer
           QT_QPA_PLATFORM=wayland xvfb-run -a dbus-run-session -- bash native/clipboard-peer.sh build/native/clipboard_peer
+
+      - name: Press the global shortcut through the KDE shortcut daemon
+        shell: bash
+        run: |
+          pacman -S --noconfirm --needed kglobalacceld
+          pacman -Q kglobalaccel kglobalacceld
+          # The daemon starts on demand in this private session and needs a display.
+          KOPYPAST_TEST_KGLOBALACCEL=1 QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- \
+            build/native/tst_globalshortcut

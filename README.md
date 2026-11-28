@@ -33,7 +33,7 @@ makepkg -si
 
 Until the next release, it installs the published 2.0.0 release, which does not have automatic backup history or `ModuleInfo` yet.
 
-To build only the module on Arch, install `base-devel`, `cmake`, `ninja` and `qt6-declarative` first:
+To build only the module on Arch, install `base-devel`, `cmake`, `ninja`, `qt6-declarative` and `kglobalaccel` first (`kglobalaccel` is only needed for the [global shortcut](#copy-the-last-snippet-again)):
 
 ```sh
 cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -52,6 +52,10 @@ With the optional native module installed (see above), several Kopypast widgets 
 Add, edit and delete shared snippets from the popup, or from **Configure Kopypast → Snippets**, which shows the shared library while one is selected. Changes to a shared library are saved immediately, not on Apply, and appear in the other widgets automatically. Apply only saves the choice of library. If two widgets save at the same time, the later save is refused instead of overwriting the other change; use **Refresh** in the popup and try again. If the module is missing or the library file is unreadable, the popup explains the problem and blocks changes rather than saving to the widget's own snippets.
 
 Libraries are stored as versioned backup files in `~/.local/share/io.github.fooftilly.kopypast/libraries/`. They contain plaintext; keep them private.
+
+## Copy the last snippet again
+
+With the optional native module built with KDE's `kglobalaccel` (the Arch package is), **Configure Kopypast → General → Shortcuts → Copy the last used snippet again** sets a system-wide key that copies the snippet you copied or dragged most recently, without opening the popup. It has no key by default. A snippet with fields opens the popup and asks for them first. If nothing was copied yet, the key opens the popup. The key also appears in **System Settings → Shortcuts** under Kopypast, and a change in either place shows in the other. Each widget has its own key. With a shared library, the last snippet any of its widgets used counts.
 
 ## Automatic backup history
 

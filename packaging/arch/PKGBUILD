@@ -12,7 +12,7 @@ pkgdesc='Plasma 6 widget for quick interaction with text snippets, with file bac
 arch=(x86_64 aarch64)
 url='https://github.com/Fooftilly/kopypast'
 license=(GPL-3.0-or-later)
-depends=(gcc-libs glibc kcmutils kirigami libplasma plasma-workspace qt6-base qt6-declarative)
+depends=(gcc-libs glibc kcmutils kglobalaccel kirigami libplasma plasma-workspace qt6-base qt6-declarative)
 makedepends=(cmake ninja)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('2ad4ded6967c536110536c758f4f8ba64ef5ef7ebfac09bbf22ff2dc6f468450')
@@ -31,6 +31,7 @@ build() {
     -DCMAKE_BUILD_TYPE=None \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DKOPYPAST_QML_INSTALL_DIR=lib/qt6/qml \
+    -DKOPYPAST_GLOBAL_SHORTCUT=ON \
     -DBUILD_TESTING=ON
   cmake --build build
 }
