@@ -219,6 +219,12 @@ drag_to_receiver() {
             (($(count_marker "$viewer_log" KOPYPAST_DRAG_FINISHED) > finished)) && break
             sleep 0.5
         done
+        if [[ "$QT_QPA_PLATFORM" != wayland ]]; then
+            DISPLAY="$output_display" xdotool mousemove "$source_x" "$source_y" getmouselocation || true
+            for window in $(DISPLAY="$output_display" xdotool search --onlyvisible --name '' 2>/dev/null); do
+                echo "window $window pid $(DISPLAY="$output_display" xdotool getwindowpid "$window" 2>/dev/null) $(DISPLAY="$output_display" xdotool getwindowgeometry "$window" | tr '\n' ' ')"
+            done
+        fi
         if grep -Fq KOPYPAST_DROP_ENTERED "$log"; then
             (($(count_marker "$viewer_log" KOPYPAST_DRAG_FINISHED) > finished)) || {
                 echo "The popup did not report the end of the drag"
@@ -252,6 +258,11 @@ stop_receiver
 start_receiver accept
 drag_to_receiver "$sandbox/receiver-accept.log"
 wait_marker "$receiver" "$sandbox/receiver-accept.log" KOPYPAST_DROP_TEXT_OK
+sleep 2
+if ! kill -0 "$viewer" 2>/dev/null; then
+    wait "$viewer" && status=0 || status=$?
+    echo "The widget exited with status $status after the accepted drop"
+fi
 grep -F KOPYPAST_DROP_ENTERED "$sandbox/receiver-accept.log" | grep -Fq '"text/plain"'
 grep -o 'KOPYPAST_DRAG_FINISHED [0-9]*' "$viewer_log" | tail -n 1 | grep -Fqx "KOPYPAST_DRAG_FINISHED 1"
 test "$(count_marker "$viewer_log" KOPYPAST_DROP_USED)" -eq 1
