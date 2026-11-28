@@ -91,7 +91,9 @@ jobs:
             QML_IMPORT_PATH=$(dirname "$(find "$RUNNER_TEMP/kopypast" -type d -path '*/qml/io' | head -n1)")
           fi
           test -d "$QML_IMPORT_PATH/io/github/fooftilly/kopypast/fileio"
-          echo "QML_IMPORT_PATH=$QML_IMPORT_PATH" >> "$GITHUB_ENV"
+          # Only the steps that test the native module may import it; the
+          # smoke tests check the fallback without it.
+          echo "KOPYPAST_NATIVE_QML=$QML_IMPORT_PATH" >> "$GITHUB_ENV"
           /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_backupfiledialog.qml
           /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_clipboardwriter.qml
           rm -f native-test-backup-*.json
@@ -113,7 +115,8 @@ jobs:
           QT_QUICK_BACKEND: software
         shell: bash
         run: |
-          export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
+          export QML_IMPORT_PATH="$KOPYPAST_NATIVE_QML"
+          export QML2_IMPORT_PATH="$KOPYPAST_NATIVE_QML"
           for platform in xcb wayland; do
             QT_QPA_PLATFORM=$platform xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- \
               bash integration/popup-clipboard.sh build/native/clipboard_peer
