@@ -92,6 +92,25 @@ private slots:
         QVERIFY2(object, qPrintable(component.errorString()));
         QVERIFY(qobject_cast<BackupFile *>(object.data()));
     }
+
+    void moduleInfo()
+    {
+        QQmlEngine engine;
+        engine.addImportPath(QString::fromUtf8(qgetenv("KOPYPAST_TEST_QML_PATH")));
+        QQmlComponent component(&engine);
+        component.setData("import io.github.fooftilly.kopypast.fileio 1.0\n"
+                          "BackupFile { property string version: ModuleInfo.version;"
+                          " property string built: ModuleInfo.builtWithQt;"
+                          " property string running: ModuleInfo.runningQt }", QUrl());
+        QScopedPointer<QObject> object(component.create());
+        QVERIFY2(object, qPrintable(component.errorString()));
+        const auto expected = QString::fromUtf8(qgetenv("KOPYPAST_EXPECTED_VERSION"));
+        QVERIFY(!object->property("version").toString().isEmpty());
+        if (!expected.isEmpty())
+            QCOMPARE(object->property("version").toString(), expected);
+        QCOMPARE(object->property("built").toString(), QStringLiteral(QT_VERSION_STR));
+        QCOMPARE(object->property("running").toString(), QString::fromLatin1(qVersion()));
+    }
 };
 
 QTEST_GUILESS_MAIN(BackupFileTest)

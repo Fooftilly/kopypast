@@ -1,0 +1,69 @@
+# Packaging Kopypast
+
+Kopypast has two parts:
+
+- **The widget** (`package/`): QML only. It works on its own and is installed per user with `kpackagetool6`, without root.
+- **The optional native module** (`native/`, QML import `io.github.fooftilly.kopypast.fileio 1.0`): file backup and restore, shared libraries, automatic backup history and the public Qt clipboard. It is a compiled Qt plugin, so it must be built for the Qt version on the system.
+
+The widget loads the module at runtime and keeps working without it. A module that is missing, or too old to provide a type the widget asks for, is treated as absent for that feature. Qt refuses to load a plugin built against a newer Qt than the one running, and the widget then also runs without it. `ModuleInfo.version` reports which Kopypast release built the module, and `ModuleInfo.builtWithQt` the Qt version it was built against.
+
+Always install the widget and the module from the same release. The CMake project version in `native/CMakeLists.txt` and `Version` in `package/metadata.json` must match; CI checks this.
+
+## Arch Linux
+
+[`arch/PKGBUILD`](arch/PKGBUILD) builds the module from the release tag, runs its tests and installs both parts system-wide:
+
+```sh
+cd packaging/arch
+makepkg -si
+```
+
+- Widget: `/usr/share/plasma/plasmoids/io.github.fooftilly.kopypast`
+- Module: `/usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio`
+
+**Updates:** bump `pkgver`, run `updpkgsums` and `makepkg -si` again. Arch rebuilds against new Qt releases through `pkgrel`; if a Qt update leaves the module unloadable, rebuild the package (`makepkg -sif`). **Removal:** `sudo pacman -R plasma6-applets-kopypast`.
+
+A per-user copy installed earlier with `kpackagetool6` takes precedence over the packaged widget. Remove it with `kpackagetool6 -t Plasma/Applet -r io.github.fooftilly.kopypast` to use the package. Neither step touches your snippets or settings: they are stored in `~/.config/plasma-org.kde.plasma.desktop-appletsrc`, shared libraries in `~/.local/share/io.github.fooftilly.kopypast/libraries/` and backup history in `~/.local/share/io.github.fooftilly.kopypast/history/`.
+
+The *Arch package* CI job builds this PKGBUILD from the checked-out source, then checks a clean install, an upgrade, module discovery from the system QML path and removal in a throwaway container, and that existing widget data stays unchanged.
+
+## Other distributions
+
+Install the widget with `kpackagetool6` as described in the main README. To build the module you need CMake 3.21 or newer, a C++17 compiler, Ninja (or Make) and the Qt 6.5+ development packages for Core, Gui and Qml:
+
+| Distribution | Packages |
+|---|---|
+| Debian, Ubuntu | `build-essential cmake ninja-build qt6-base-dev qt6-declarative-dev` |
+| Fedora | `gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel` |
+| openSUSE | `gcc-c++ cmake ninja qt6-base-devel qt6-declarative-devel` |
+
+Then build and install for the whole system:
+
+```sh
+cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+      -DCMAKE_INSTALL_PREFIX=/usr -DKOPYPAST_QML_INSTALL_DIR=<qml-root>
+cmake --build build/native
+sudo cmake --install build/native
+```
+
+`<qml-root>` is the directory Qt loads QML modules from, relative to the prefix. Ask Qt for it with `qtpaths6 --query QT_INSTALL_QML` (or `qmake6 -query QT_INSTALL_QML`); for example `lib/qt6/qml` on Arch, `lib/x86_64-linux-gnu/qt6/qml` on Debian and Ubuntu, `lib64/qt6/qml` on Fedora and openSUSE.
+
+**Without root**, install into your home folder and tell Plasma where to look:
+
+```sh
+cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+      -DCMAKE_INSTALL_PREFIX="$HOME/.local" -DKOPYPAST_QML_INSTALL_DIR=lib/qt6/qml
+cmake --build build/native
+cmake --install build/native
+mkdir -p ~/.config/plasma-workspace/env
+echo 'export QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"' \
+    > ~/.config/plasma-workspace/env/kopypast-qml.sh
+```
+
+Log out and in again (or restart Plasma Shell) after installing.
+
+**Updates:** check out the new release, upgrade the widget with `kpackagetool6 -t Plasma/Applet --upgrade package`, and rebuild and reinstall the module from the same checkout. Rebuild the module after a Qt minor upgrade (for example 6.8 to 6.9) as well.
+
+**Removal:** `cmake --build build/native --target uninstall` (with `sudo` for a system install) removes exactly the files the last install from that build directory wrote; then remove the widget with `kpackagetool6 -t Plasma/Applet -r io.github.fooftilly.kopypast`. Your snippets and settings stay in place.
+
+Nothing is downloaded or executed at runtime; the module is only what you built.
