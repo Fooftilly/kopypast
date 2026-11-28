@@ -1,14 +1,14 @@
-# LANGUAGE translations for Kopypast package.
-# Copyright (C) 2025-2026 Vladimir Kosolapov
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR Vladimir Kosolapov
 # This file is distributed under the same license as the Kopypast package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: kopypast\n"
+"Project-Id-Version: Kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 13:57+0000\n"
+"POT-Creation-Date: 2026-11-28 15:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -158,6 +158,121 @@ msgstr ""
 
 #: package/contents/ui/BackupDialog.qml package/contents/ui/SnippetDialog.qml
 msgid "Paste"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Backup History"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "%1 MiB"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "%1 KiB"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "%1 bytes"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "%2 · %1 snippet · %3"
+msgid_plural "%2 · %1 snippets · %3"
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "%1 · damaged, cannot be restored"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "This snapshot has more snippets than the maximum allowed."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "This snapshot is damaged and was not restored."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "The current snippet data is invalid. Reset it before restoring."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Could not restore the snapshot. Your snippets were not changed."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Restored %1 snippet from the history"
+msgid_plural "Restored %1 snippets from the history"
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Could not delete every snapshot."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Backup history needs the optional native module (see the README)."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Automatic snapshots of the shared library “%1”."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Automatic snapshots of this widget's snippets."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid ""
+"Up to 20 snapshots, 30 days and 5 MiB are kept per library; the newest is "
+"always kept. Snapshots are stored unencrypted in your home folder, readable "
+"only by you."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "No snapshots yet"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "A snapshot is saved before the next change."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Turn on automatic backups in the General settings."
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Delete History…"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Restore…"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Replace snippets?"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid ""
+"Replace the current snippets with the %1 snippet from this snapshot? The "
+"current snippets are saved to the history first."
+msgid_plural ""
+"Replace the current snippets with the %1 snippets from this snapshot? The "
+"current snippets are saved to the history first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid "Delete backup history?"
+msgstr ""
+
+#: package/contents/ui/HistoryDialog.qml
+msgid ""
+"Delete every automatic snapshot of these snippets? The snippets themselves "
+"are not changed."
 msgstr ""
 
 #: package/contents/ui/LibraryStatusText.qml
@@ -634,6 +749,25 @@ msgstr ""
 msgid "Handle available variables in the snippet text"
 msgstr ""
 
+#: package/contents/ui/configGeneral.qml
+msgid "Backups"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Keep automatic backup history"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"Before you change snippets, save a snapshot at most every 10 minutes. Keeps "
+"up to 20 snapshots, 30 days and 5 MiB per library, unencrypted in your home "
+"folder and readable only by you. Restore them from Snippets → History."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Needs the optional native module (see the README)."
+msgstr ""
+
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "(copy)"
 msgstr ""
@@ -712,6 +846,10 @@ msgstr ""
 
 #: package/contents/ui/configSnippets.qml
 msgid "Backup"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "History"
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml

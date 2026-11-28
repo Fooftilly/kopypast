@@ -28,7 +28,7 @@ qt_add_qml_module(kopypastfileio
     URI io.github.fooftilly.kopypast.fileio
     VERSION 1.0
     OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/qml/io/github/fooftilly/kopypast/fileio"
-    SOURCES backupfile.h backupfile.cpp sharedlibrary.h sharedlibrary.cpp clipboard.h clipboard.cpp moduleinfo.h
+    SOURCES backupfile.h backupfile.cpp backuphistory.h backuphistory.cpp sharedlibrary.h sharedlibrary.cpp clipboard.h clipboard.cpp moduleinfo.h
 )
 target_link_libraries(kopypastfileio PRIVATE Qt6::Core Qt6::Gui Qt6::Qml)
 target_compile_definitions(kopypastfileio PRIVATE KOPYPAST_VERSION="${PROJECT_VERSION}")
@@ -70,11 +70,17 @@ if(BUILD_TESTING)
     add_test(NAME clipboard COMMAND tst_clipboard)
     set_tests_properties(clipboard PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;KOPYPAST_TEST_QML_PATH=${CMAKE_BINARY_DIR}/qml")
+    qt_add_executable(tst_backuphistory tst_backuphistory.cpp)
+    target_link_libraries(tst_backuphistory PRIVATE kopypastfileio Qt6::Test Qt6::Qml)
+    add_dependencies(tst_backuphistory kopypastfileioplugin)
+    add_test(NAME backuphistory COMMAND tst_backuphistory)
+    set_tests_properties(backuphistory PROPERTIES
+        ENVIRONMENT "KOPYPAST_TEST_QML_PATH=${CMAKE_BINARY_DIR}/qml")
     add_test(NAME backupfile COMMAND tst_backupfile)
     set_tests_properties(backupfile PROPERTIES
         ENVIRONMENT "KOPYPAST_TEST_QML_PATH=${CMAKE_BINARY_DIR}/qml;KOPYPAST_EXPECTED_VERSION=${PROJECT_VERSION}")
     if(KOPYPAST_SANITIZE)
-        set_property(TEST sharedlibrary clipboard backupfile APPEND PROPERTY
+        set_property(TEST sharedlibrary clipboard backupfile backuphistory APPEND PROPERTY
             ENVIRONMENT ${KOPYPAST_SANITIZER_ENV})
         # Known-bad programs outside the module: these tests pass only when
         # the sanitizers report the defect, proving the build is instrumented.

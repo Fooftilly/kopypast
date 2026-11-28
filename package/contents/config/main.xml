@@ -16,6 +16,15 @@
         <entry name="sharedLibrary" type="String">
             <default></default>
         </entry>
+        <!-- Opt-in automatic snapshots; needs the optional native module. -->
+        <entry name="autoBackup" type="Bool">
+            <default>false</default>
+        </entry>
+        <!-- Random per-widget name of the history of this widget's own
+             snippets, created on first use. Shared libraries use their ID. -->
+        <entry name="backupHistoryKey" type="String">
+            <default></default>
+        </entry>
     </group>
     <group name="General">
         <entry name="useSymbolicIcon" type="Bool">

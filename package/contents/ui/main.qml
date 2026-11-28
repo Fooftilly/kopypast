@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import "." as Local
+import "historykey.js" as HistoryKey
 
 PlasmoidItem {
     id: root
@@ -60,6 +61,27 @@ PlasmoidItem {
 
     Local.ClipboardWriter {
         id: clipboardWriter
+    }
+
+    // Opt-in automatic snapshots of the library the popup shows.
+    property var backupHistory: null
+    Local.AutoBackup {
+        id: autoBackup
+        history: root.backupHistory
+        store: libraryRouter.activeStore
+        libraryKey: HistoryKey.forLibrary(libraryRouter.selectedLibrary, plasmoid.configuration.backupHistoryKey)
+        enabled: plasmoid.configuration.autoBackup
+        Component.onCompleted: {
+            try {
+                root.backupHistory = Qt.createQmlObject(
+                    "import io.github.fooftilly.kopypast.fileio 1.0; BackupHistory {}",
+                    autoBackup, "OptionalBackupHistory")
+            } catch (error) {
+                root.backupHistory = null
+            }
+            if (plasmoid.configuration.backupHistoryKey === "")
+                plasmoid.configuration.backupHistoryKey = HistoryKey.create()
+        }
     }
 
     // The store the popup shows: local snippets, or the selected library.

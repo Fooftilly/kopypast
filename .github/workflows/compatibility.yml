@@ -97,6 +97,7 @@ jobs:
           /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_backupfiledialog.qml
           /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_clipboardwriter.qml
           rm -f native-test-backup-*.json
+          XDG_DATA_HOME="$RUNNER_TEMP/history-data" /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_historydialog.qml
 
       - name: Install and load the widget on X11
         env:

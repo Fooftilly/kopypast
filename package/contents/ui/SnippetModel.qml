@@ -491,6 +491,54 @@ Item {
         }
     }
 
+    // Check a complete versioned backup, such as an automatic history
+    // snapshot, without changing anything. Returns { status: "ok", records }
+    // when commitBackupReplacement() would accept it.
+    function prepareBackupReplacement(content, maxSnippets) {
+        if (!configurationValid)
+            return { status: "invalid-config" }
+        var data
+        try {
+            data = JSON.parse(content)
+        } catch (error) {
+            return { status: "invalid-format" }
+        }
+        if (!Array.isArray(data))
+            return { status: "invalid-format" }
+        if (data.length === 0)
+            return { status: "empty" }
+        var records = normalizeRecords(data)
+        if (records === null)
+            return { status: "invalid-record" }
+        var ids = new Set()
+        for (var i = 0; i < records.length; i++) {
+            if (!records[i].id || ids.has(records[i].id))
+                return { status: "invalid-record" }
+            ids.add(records[i].id)
+        }
+        if (records.length > maxSnippets)
+            return { status: "limit" }
+        if (enforceLocalConfigBudget && !fitsLocalConfigBudget(JSON.stringify(records)))
+            return { status: "write-failed" }
+        return { status: "ok", records: records }
+    }
+
+    // Replace every record with a prepared backup, keeping its record IDs,
+    // usage and dates.
+    function commitBackupReplacement(prepared) {
+        if (!prepared || prepared.status !== "ok")
+            return { status: "invalid-format" }
+        if (!commitNormalized(prepared.records))
+            return { status: "write-failed" }
+        return { status: "replaced", count: prepared.records.length }
+    }
+
+    // Validate a complete backup, then replace every record with it.
+    function replaceFromBackup(content, maxSnippets) {
+        var prepared = prepareBackupReplacement(content, maxSnippets)
+        return prepared.status === "ok" ? commitBackupReplacement(prepared) : prepared
+    }
+
     function updateModel(newSnippets) {
         if (!configurationValid)
             return false

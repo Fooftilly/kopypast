@@ -37,6 +37,8 @@ Item {
             property int maxSnippets: 100
             property string defaultTemplate: ""
             property bool handleVariables: true
+            property bool autoBackup: false
+            property string backupHistoryKey: "local-settings"
         }
     }
 
@@ -72,6 +74,20 @@ Item {
         }
         function watchLibrary(name) { watchedLibrary = name; return true }
         function stopWatching() { watchedLibrary = "" }
+    }
+
+    // In-memory stand-in for the native BackupHistory.
+    QtObject {
+        id: fakeHistory
+        property var saved: []
+        function save(key, content, policy) {
+            const last = saved.length > 0 ? saved[saved.length - 1] : null
+            if (last && last.key === key && last.content === content)
+                return {status:"unchanged"}
+            saved = saved.concat([{key:key, content:content}])
+            return {status:"ok", id:"0000000000001-x"}
+        }
+        function list(key) { return [] }
     }
 
     Local.BackupFormat { id: codec }
@@ -137,6 +153,28 @@ Item {
             page.cfg_sharedLibrary = ""
             compare(page.snippetModel.count, 1)
             compare(page.snippetModel.get(0).title, "Local")
+        }
+
+        function test_sharedEditBeforeApplyIsBackedUp() {
+            const page = loader.item
+            fakeHistory.saved = []
+            fixture.plasmoid.configuration.autoBackup = true
+            page.backupHistory = fakeHistory
+            page.cfg_sharedLibrary = "team"
+            compare(page.snippetModel.get(0).title, "Shared")
+            verify(page.snippetModel.set(0, {title:"Edited before Apply", text:"one"}))
+            compare(sharedTitles(), ["Edited before Apply"])
+            // The state before the edit went to the shared library's history.
+            compare(fakeHistory.saved.length, 1)
+            compare(fakeHistory.saved[0].key, "shared-team")
+            compare(codec.decode(fakeHistory.saved[0].content).content.indexOf("Edited"), -1)
+            verify(codec.decode(fakeHistory.saved[0].content).content.indexOf("Shared") >= 0)
+
+            // Local edits wait for Apply and are not recorded from here.
+            page.cfg_sharedLibrary = ""
+            verify(page.snippetModel.set(0, {title:"Local edit", text:"own"}))
+            compare(fakeHistory.saved.length, 1)
+            fixture.plasmoid.configuration.autoBackup = false
         }
 
         function test_conflictBlocksUntilRefresh() {
