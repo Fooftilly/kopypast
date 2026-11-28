@@ -44,6 +44,18 @@ TestCase {
         compare(highlighter.highlight("crème", "creme"), {
             text: "<b>crème</b>", highlighted: true
         })
+        compare(highlighter.highlight("a = b ≠ c", "≠"), {
+            text: "a = b <b>≠</b> c", highlighted: true
+        })
+        compare(highlighter.highlight("a = b ≠ c", "="), {
+            text: "a <b>=</b> b ≠ c", highlighted: true
+        })
+        compare(highlighter.highlight("x ∈ S ∉ T ≤ ≰", "∉ ≰"), {
+            text: "x ∈ S <b>∉</b> T ≤ <b>≰</b>", highlighted: true
+        })
+        compare(highlighter.highlight("1 1\u20e3", "1\u20e3"), {
+            text: "1 <b>1\u20e3</b>", highlighted: true
+        })
         compare(highlighter.highlight("review", "rev review"), {
             text: "<b>review</b>", highlighted: true
         })

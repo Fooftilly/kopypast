@@ -76,6 +76,21 @@ TestCase {
         compare(ids("が"), ["ja"])
     }
 
+    function test_symbolMarksKept() {
+        store.loadFromConfig(JSON.stringify([
+            { id: "eq", title: "a = b", text: "x ∈ S, x ≤ y, 1" },
+            { id: "ne", title: "a ≠ b", text: "x ∉ S, x ≰ y, 1\u20e3" }
+        ]))
+        compare(ids("≠"), ["ne"])
+        compare(ids("="), ["eq"])
+        compare(ids("∉"), ["ne"])
+        compare(ids("∈"), ["eq"])
+        compare(ids("≰"), ["ne"])
+        compare(ids("≤"), ["eq"])
+        compare(ids("1\u20e3"), ["ne"])
+        compare(store.getFilteredSnippets(0, "≠", true).map(function(item) { return item.id }), ["ne"])
+    }
+
     function test_selectiveSortMatchesFullSort() {
         store.loadFromConfig(JSON.stringify([
             {id:"a", title:"Zulu", text:"match", usageCount:5, createdAt:100, lastUsedAt:200},
