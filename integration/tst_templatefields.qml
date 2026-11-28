@@ -9,8 +9,9 @@ import "../package/contents/ui" as Local
 
 Item {
     id: fixture
-    width: 640
-    height: 640
+    // As large as the applet popup in a panel.
+    width: 450
+    height: 620
 
     function i18n(text) { return text }
 
@@ -19,24 +20,19 @@ Item {
         id: editor
         parent: fixture
         anchors.centerIn: parent
-        width: 520
+        width: 430
         height: 500
         processor: handler
     }
 
-    // Sized the way the applet popup sizes it (main.qml), in a popup-sized area.
-    Item {
-        id: popupArea
-        width: 450
-        height: 620
-
-        Local.TemplateFieldsDialog {
-            id: fitted
-            parent: popupArea
-            preferredWidth: Math.min(parent.width, 18 * 28)
-            preferredHeight: Math.min(implicitHeight, parent.height)
-            processor: handler
-        }
+    // Sized the way the applet popup sizes it (main.qml). The test window
+    // itself is as large as a panel popup, so FittedDialog fits it to that.
+    Local.TemplateFieldsDialog {
+        id: fitted
+        parent: fixture
+        preferredWidth: Math.min(parent.width, 18 * 28)
+        preferredHeight: Math.min(implicitHeight, parent.height)
+        processor: handler
     }
 
     SignalSpy {
@@ -60,9 +56,11 @@ Item {
         }
 
         function cleanup() {
-            if (editor.visible)
-                editor.reject()
-            tryCompare(editor, "visible", false)
+            for (const dialog of [editor, fitted]) {
+                if (dialog.visible)
+                    dialog.reject()
+                tryCompare(dialog, "visible", false)
+            }
         }
 
         function openTemplate(id, text) {
@@ -116,6 +114,8 @@ Item {
         }
 
         function test_fieldsAreShownInThePopup() {
+            compare(fitted.hostWindow.width, 450)
+            compare(fitted.hostWindow.height, 620)
             fitted.openTemplate("f", "Hello {{NAME}}", ["NAME"])
             tryCompare(fitted, "opened", true)
             const field = findChild(fitted.contentItem, "templateField_NAME")
