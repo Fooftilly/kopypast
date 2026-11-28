@@ -393,7 +393,13 @@ echo "PASS focus loss keeps the popup with closing off while the pointer returns
 [[ "$(popup_active)" == false ]] || { echo "The popup became active again"; exit 1; }
 [[ "$(grep -o 'KOPYPAST_RECEIVER_ACTIVE [a-z]*' "$sandbox/receiver-accept.log" | tail -n 1)" == "KOPYPAST_RECEIVER_ACTIVE true" ]] \
     || { echo "The receiver lost focus while the pointer was in the popup"; exit 1; }
-pointer mousemove "$target_x" 150
+# Leave the way a real mouse does: a few motions inside the popup, then
+# across its edge. A single jump straight into the receiver sometimes left
+# the popup's HoverHandler hovered on Wayland, as if no pointer leave came.
+edge_x=$((popup_x + popup_w))
+pointer mousemove $((edge_x - 40)) "$row_y" sleep 0.1 mousemove $((edge_x - 8)) "$row_y" sleep 0.1 \
+    mousemove $((edge_x + 8)) "$row_y" sleep 0.1 mousemove $((edge_x + 40)) "$row_y" sleep 0.1 \
+    mousemove "$target_x" 150
 for attempt in {1..40}; do
     [[ "$(expanded)" == false ]] && break
     sleep 0.25
