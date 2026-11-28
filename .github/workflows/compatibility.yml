@@ -1,0 +1,152 @@
+name: Compatibility
+
+# The CI workflow tests the current Plasma and Qt on rolling Arch Linux.
+# This workflow tests the oldest releases that a maintained distribution
+# still ships. docs/compatibility.md lists the matrix and what each job
+# covers.
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, so a distribution update that breaks the widget shows up even
+    # when no pull request is open.
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  debian-13:
+    name: Debian 13 (Plasma 6.3, Qt 6.8)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 30
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install Plasma, Qt and build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates git jq gettext python3 python3-polib libxml2-utils \
+            cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools \
+            qt6-qpa-plugins qt6-wayland qml6-module-qttest qml6-module-qtquick \
+            qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window \
+            qml6-module-qtquick-templates qml6-module-qtquick-dialogs qml6-module-qtqml-workerscript \
+            qml6-module-qtqml-models qml6-module-qtwayland-compositor \
+            qml6-module-org-kde-kirigami qml6-module-org-kde-kcmutils \
+            plasma-sdk plasma-workspace plasma-desktop kpackagetool6 \
+            libgl1-mesa-dri fonts-dejavu-core weston xvfb xauth xdotool dbus
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record versions
+        run: |
+          dpkg-query -W -f='${Package} ${Version}\n' \
+            plasma-workspace plasma-sdk libplasma6 qml6-module-org-kde-kirigami \
+            qt6-base-dev qt6-declarative-dev weston | tee versions.txt
+          {
+            echo '### Debian 13 versions'
+            echo '```'
+            cat versions.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compile translation catalogs
+        run: |
+          for file in translate/*.po; do
+            msgfmt --check-format -o /dev/null "$file"
+          done
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 tests/check_translations.py
+          python3 tests/check_catalog_sync.py
+
+      - name: Run Qt Quick regression tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: /usr/lib/qt6/bin/qmltestrunner -input tests
+
+      - name: Build and test the native module
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build/native
+          ctest --test-dir build/native --output-on-failure
+          cmake --install build/native --prefix "$RUNNER_TEMP/kopypast"
+
+      - name: Load the installed module in QML
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        shell: bash
+        run: |
+          export QML_IMPORT_PATH="$RUNNER_TEMP/kopypast/lib/qt6/qml"
+          if [[ ! -d "$QML_IMPORT_PATH" ]]; then
+            # Debian's CMake installs into the multiarch library directory.
+            QML_IMPORT_PATH=$(dirname "$(find "$RUNNER_TEMP/kopypast" -type d -path '*/qml/io' | head -n1)")
+          fi
+          test -d "$QML_IMPORT_PATH/io/github/fooftilly/kopypast/fileio"
+          echo "QML_IMPORT_PATH=$QML_IMPORT_PATH" >> "$GITHUB_ENV"
+          /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_backupfiledialog.qml
+          /usr/lib/qt6/bin/qmltestrunner -input native/integration/tst_clipboardwriter.qml
+          rm -f native-test-backup-*.json
+
+      - name: Install and load the widget on X11
+        env:
+          QT_QPA_PLATFORM: xcb
+          QT_QUICK_BACKEND: software
+        run: xvfb-run -a dbus-run-session -- bash integration/smoke.sh
+
+      - name: Install and load the widget on Wayland
+        env:
+          QT_QPA_PLATFORM: wayland
+          QT_QUICK_BACKEND: software
+        run: xvfb-run -a dbus-run-session -- bash integration/smoke.sh
+
+      - name: Copy from the popup with the native module
+        env:
+          QT_QUICK_BACKEND: software
+        shell: bash
+        run: |
+          export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
+          for platform in xcb wayland; do
+            QT_QPA_PLATFORM=$platform xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- \
+              bash integration/popup-clipboard.sh build/native/clipboard_peer
+          done
+
+  native-qt-minimum:
+    name: Native module on Qt 6.5
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libgl1-mesa-dev libegl1 \
+            libxkbcommon0 libfontconfig1 python3-pip
+          pip install --user 'aqtinstall==3.3.0'
+
+      - name: Install Qt 6.5
+        run: |
+          python3 -m aqt install-qt linux desktop 6.5.3 gcc_64 --outputdir "$RUNNER_TEMP/qt"
+          echo "QT_PREFIX=$RUNNER_TEMP/qt/6.5.3/gcc_64" >> "$GITHUB_ENV"
+
+      - name: Build and test the native module
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          cmake -S native -B build/native -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_PREFIX_PATH="$QT_PREFIX"
+          cmake --build build/native
+          ctest --test-dir build/native --output-on-failure
+          grep -E '^Qt6Core_DIR|^Qt6_DIR' build/native/CMakeCache.txt
