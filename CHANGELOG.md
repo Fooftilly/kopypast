@@ -15,7 +15,7 @@ First release of the maintained fork. It installs as a separate widget, `io.gith
 
 - Favorites, categories and tags, with bulk rename and remove for categories and tags.
 - Filter the popup by category or tag.
-- Search matches several words in any order and highlights matches in previews. It ignores case and equivalent Unicode spellings, but keeps accents distinct.
+- Search matches several words in any order and highlights matches in previews. It ignores case, accents and equivalent Unicode spellings, so `casa` finds `Čaša` and `lodz` finds `Łódź`. Marks that change meaning, such as in `≠` or `0.3̅`, still count.
 - Optional typo-tolerant search.
 - Sort by recent use, creation date or name.
 
