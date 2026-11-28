@@ -10,7 +10,7 @@ Maintained fork of [Vladimir Kosolapov's Kopypast](https://github.com/vmkspv/kop
 
 ## Installation
 
-Requires KDE Plasma 6 and `kpackagetool6`.
+Requires KDE Plasma 6 and `kpackagetool6`. Plasma 6.3 (Debian 13) and later are tested; see [docs/compatibility.md](docs/compatibility.md) for the versions and what is covered.
 
 ```sh
 git clone https://github.com/Fooftilly/kopypast.git
