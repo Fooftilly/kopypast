@@ -272,7 +272,7 @@ PlasmoidItem {
 
         // The global shortcut asked for a snippet with fields.
         function openPendingTemplate() {
-            if (root.pendingTemplateId === "" || !visible || (root.isPanel && !root.expanded))
+            if (root.pendingTemplateId === "" || (root.isPanel && !root.expanded))
                 return
             var snippetId = root.pendingTemplateId
             root.pendingTemplateId = ""
@@ -284,21 +284,18 @@ PlasmoidItem {
         }
 
         // The full representation may be created lazily, after expanded changes.
-        Component.onCompleted: {
-            Qt.callLater(focusOnOpen)
-            Qt.callLater(openPendingTemplate)
-        }
+        Component.onCompleted: Qt.callLater(focusOnOpen)
         onVisibleChanged: {
-            if (visible) {
+            if (visible)
                 Qt.callLater(focusOnOpen)
-                Qt.callLater(openPendingTemplate)
-            }
         }
         Connections {
             target: root
             function onPendingTemplateIdChanged() {
                 Qt.callLater(popupContent.openPendingTemplate)
             }
+            // Created by the expansion that the shortcut asked for.
+            Component.onCompleted: Qt.callLater(popupContent.openPendingTemplate)
         }
 
         // Copy and drag semantics, separate from the layout below.
