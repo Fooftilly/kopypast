@@ -145,6 +145,10 @@ perl -0pi -e '
 for probe in KOPYPAST_EXPANDED KOPYPAST_CONTROL KOPYPAST_PANEL_ICON KOPYPAST_ROW KOPYPAST_POPUP_ACTIVE KOPYPAST_DROP_USED; do
     grep -Fq "$probe" "$ui/main.qml" || { echo "Probe $probe not inserted"; exit 1; }
 done
+# A longer away delay leaves time for the test's own steps: the pointer
+# returning in time must not depend on how fast the receiver reported focus.
+perl -0pi -e 's/^    property int awayDelay: 1500\n/    property int awayDelay: 3000\n/m' "$ui/PopupCloseController.qml"
+grep -Fq "property int awayDelay: 3000" "$ui/PopupCloseController.qml"
 grep -Fq KOPYPAST_DRAG_STARTED "$ui/SnippetDragSource.qml"
 grep -Fq KOPYPAST_DRAG_FINISHED "$ui/SnippetDragSource.qml"
 
@@ -390,7 +394,11 @@ echo "PASS focus loss keeps the popup with closing off while the pointer returns
 [[ "$(grep -o 'KOPYPAST_RECEIVER_ACTIVE [a-z]*' "$sandbox/receiver-accept.log" | tail -n 1)" == "KOPYPAST_RECEIVER_ACTIVE true" ]] \
     || { echo "The receiver lost focus while the pointer was in the popup"; exit 1; }
 pointer mousemove "$target_x" 150
-wait_expanded false || { grep -o 'KOPYPAST_AWAY .*' "$shell_log" | tail -n 3; exit 1; }
+for attempt in {1..40}; do
+    [[ "$(expanded)" == false ]] && break
+    sleep 0.25
+done
+[[ "$(expanded)" == false ]] || { echo "The popup did not close"; grep -o 'KOPYPAST_AWAY .*' "$shell_log" | tail -n 3; exit 1; }
 echo "PASS closing off closes the popup once the pointer stays away"
 
 settings '{"closeOnFocusLoss":true,"isPinned":true}'
