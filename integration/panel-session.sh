@@ -135,14 +135,14 @@ ui="$XDG_DATA_HOME/plasma/plasmoids/$namespace/contents/ui"
 SEED="$seed" CONTROL="$control" perl -0pi -e '
     s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n    }\n    onExpandedChanged: console.warn("KOPYPAST_EXPANDED " + expanded)\n    Timer { running: true; repeat: true; interval: 300; property string last: "{}"; onTriggered: { const request = new XMLHttpRequest(); request.onreadystatechange = function() { if (request.readyState !== XMLHttpRequest.DONE) return; const text = request.responseText.trim(); if (!text || text === last) return; last = text; const settings = JSON.parse(text); for (const key in settings) plasmoid.configuration[key] = settings[key]; console.warn("KOPYPAST_CONTROL " + text) }; request.open("GET", "file:\/\/$ENV{CONTROL}"); request.send() } }\n/m;
     s/^    compactRepresentation: Item \{\n/    compactRepresentation: Item {\n        id: probeCompact\n        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const p = probeCompact.mapToGlobal(probeCompact.width \/ 2, probeCompact.height \/ 2); console.warn("KOPYPAST_PANEL_ICON " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(probeCompact.width) + " " + Math.round(probeCompact.height)) } }\n/m;
-    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 500; onTriggered: { const d = snippetList.itemAtIndex(0); if (root.expanded && d) { const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); const w = d.Window.window; console.warn("KOPYPAST_ROW " + Math.round(s.x) + " " + Math.round(s.y) + " " + w.x + " " + w.y + " " + w.width + " " + w.height) } const first = snippetList.records[0]; if (!first) return; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? (stored.usageCount === undefined ? 0 : stored.usageCount) : -1)) } }\n/m;
+    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 500; onTriggered: { const d = snippetList.itemAtIndex(0); if (root.expanded && d) { const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); const w = d.Window.window; console.warn("KOPYPAST_ROW " + Math.round(s.x) + " " + Math.round(s.y) + " " + w.x + " " + w.y + " " + w.width + " " + w.height); console.warn("KOPYPAST_POPUP_ACTIVE " + w.active) } const first = snippetList.records[0]; if (!first) return; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? (stored.usageCount === undefined ? 0 : stored.usageCount) : -1)) } }\n/m;
     s/^                    onDropped: function\(snippetId\) \{ snippetActions\.finishDrop\(snippetId\) \}\n/                    onDropped: function(snippetId) { const recorded = snippetActions.finishDrop(snippetId); console.warn("KOPYPAST_DROP_USED " + snippetId + " " + recorded) }\n/m;
 ' "$ui/main.qml"
 perl -0pi -e '
     s/^(        started\(snippetId\)\n)/$1        console.warn("KOPYPAST_DRAG_STARTED")\n/m;
     s/^(    function finish\(dropAction\) \{\n)/$1        console.warn("KOPYPAST_DRAG_FINISHED " + dropAction)\n/m;
 ' "$ui/SnippetDragSource.qml"
-for probe in KOPYPAST_EXPANDED KOPYPAST_CONTROL KOPYPAST_PANEL_ICON KOPYPAST_ROW KOPYPAST_DROP_USED; do
+for probe in KOPYPAST_EXPANDED KOPYPAST_CONTROL KOPYPAST_PANEL_ICON KOPYPAST_ROW KOPYPAST_POPUP_ACTIVE KOPYPAST_DROP_USED; do
     grep -Fq "$probe" "$ui/main.qml" || { echo "Probe $probe not inserted"; exit 1; }
 done
 grep -Fq KOPYPAST_DRAG_STARTED "$ui/SnippetDragSource.qml"
@@ -272,6 +272,36 @@ stop_receiver() {
 target_x=$((width - 200))
 target_y=$((height / 2))
 
+# Whether the popup window is active, as last reported.
+popup_active() {
+    grep -o 'KOPYPAST_POPUP_ACTIVE [a-z]*' "$shell_log" | tail -n 1 | cut -d' ' -f2
+}
+
+# Clicks the receiver and requires focus to move there: the popup must be
+# the active window first (reported after this open), the receiver must not
+# be, and the click must make the receiver active again.
+click_outside() {
+    local log="$sandbox/receiver-$1.log" before activations
+    before=$(count_marker "$shell_log" KOPYPAST_POPUP_ACTIVE)
+    for attempt in {1..40}; do
+        (($(count_marker "$shell_log" KOPYPAST_POPUP_ACTIVE) > before)) && [[ "$(popup_active)" == true ]] && break
+        sleep 0.25
+    done
+    [[ "$(popup_active)" == true ]] || { echo "The open popup is not the active window"; return 1; }
+    if [[ "$(grep -o 'KOPYPAST_RECEIVER_ACTIVE [a-z]*' "$log" | tail -n 1)" == "KOPYPAST_RECEIVER_ACTIVE true" ]]; then
+        echo "The receiver is still active while the popup is open"
+        return 1
+    fi
+    activations=$(count_marker "$log" "KOPYPAST_RECEIVER_ACTIVE true")
+    pointer mousemove "$target_x" 150 sleep 0.3 click 1
+    for attempt in {1..20}; do
+        (($(count_marker "$log" "KOPYPAST_RECEIVER_ACTIVE true") > activations)) && return 0
+        sleep 0.25
+    done
+    echo "The click did not activate the receiver"
+    return 1
+}
+
 drag_to_receiver() {
     local log=$1 finished
     finished=$(count_marker "$shell_log" KOPYPAST_DRAG_FINISHED)
@@ -341,13 +371,13 @@ stop_receiver
 start_receiver accept
 settings '{"closeOnFocusLoss":true,"isPinned":false}'
 open_popup
-click "$target_x" 150
+click_outside accept
 wait_expanded false
 echo "PASS focus loss closes the popup"
 
 settings '{"closeOnFocusLoss":false,"isPinned":false}'
 open_popup
-click "$target_x" 150
+click_outside accept
 hold_expanded true
 click "$icon_x" "$icon_y"
 wait_expanded false
@@ -355,7 +385,7 @@ echo "PASS focus loss keeps the popup with closing off"
 
 settings '{"closeOnFocusLoss":true,"isPinned":true}'
 open_popup
-click "$target_x" 150
+click_outside accept
 hold_expanded true
 echo "PASS focus loss keeps a pinned popup"
 settings '{"closeOnFocusLoss":true,"isPinned":false}'

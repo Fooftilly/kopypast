@@ -25,6 +25,9 @@ Window {
     width: 400
     height: 300
     visibility: maximized ? Window.Maximized : Window.Windowed
+    // panel-session.sh checks that clicking here moves focus away from the
+    // popup.
+    onActiveChanged: console.warn("KOPYPAST_RECEIVER_ACTIVE " + active)
 
     Timer {
         running: !window.reported

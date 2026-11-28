@@ -30,8 +30,12 @@ next to the panel.
 | Focus loss with closing off | the popup stays open |
 | Focus loss while pinned | the popup stays open |
 
+In each focus case the popup must be the active window before the click, and
+the click must make the other window active, so a click that never moved focus
+fails the test.
+
 Probes added only to the disposable installed copy report the popup state,
-positions, use counts and drag results. They also read settings from a file, so
+which window is active, positions, use counts and drag results. They also read settings from a file, so
 the script can switch pinning and focus-loss closing between cases.
 Everything else happens through real input.
 
