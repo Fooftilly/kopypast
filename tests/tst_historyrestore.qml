@@ -42,6 +42,31 @@ TestCase {
         compare(store.get(1).title, "Previous title")
     }
 
+    function test_prepareChangesNothingUntilCommitted() {
+        const before = store.configValue
+        const prepared = store.prepareBackupReplacement(snapshot([{ id: "x", title: "One", text: "body" }]), 100)
+        compare(prepared.status, "ok")
+        compare(store.configValue, before)
+        compare(store.commitBackupReplacement(prepared), { status: "replaced", count: 1 })
+        compare(store.get(0).id, "x")
+        compare(store.commitBackupReplacement({ status: "limit" }).status, "invalid-format")
+        compare(store.count, 1)
+    }
+
+    function test_prepareRejectsWhatCommitWould() {
+        compare(store.prepareBackupReplacement(JSON.stringify([{ id: "x", title: "", text: "body" }]), 100).status,
+                "invalid-record")
+        compare(store.prepareBackupReplacement(JSON.stringify([
+            { id: "x", title: "One", text: "body" }, { id: "x", title: "Two", text: "body" }]), 100).status,
+                "invalid-record")
+        compare(store.prepareBackupReplacement(snapshot([
+            { id: "x", title: "One", text: "body" }, { id: "y", title: "Two", text: "body" }]), 1).status, "limit")
+        store.enforceLocalConfigBudget = true
+        compare(store.prepareBackupReplacement(snapshot([{ id: "x", title: "One", text: "x".repeat(1100000) }]), 100).status,
+                "write-failed")
+        store.enforceLocalConfigBudget = false
+    }
+
     function test_invalidSnapshotsChangeNothing() {
         const before = store.configValue
         compare(store.replaceFromBackup("{broken", 100).status, "invalid-format")

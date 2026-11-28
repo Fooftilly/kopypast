@@ -491,10 +491,10 @@ Item {
         }
     }
 
-    // Replace every record with a complete versioned backup, such as an
-    // automatic history snapshot. Validates the whole backup before any
-    // change and keeps its record IDs, usage and dates.
-    function replaceFromBackup(content, maxSnippets) {
+    // Check a complete versioned backup, such as an automatic history
+    // snapshot, without changing anything. Returns { status: "ok", records }
+    // when commitBackupReplacement() would accept it.
+    function prepareBackupReplacement(content, maxSnippets) {
         if (!configurationValid)
             return { status: "invalid-config" }
         var data
@@ -518,9 +518,25 @@ Item {
         }
         if (records.length > maxSnippets)
             return { status: "limit" }
-        if (!commitNormalized(records))
+        if (enforceLocalConfigBudget && !fitsLocalConfigBudget(JSON.stringify(records)))
             return { status: "write-failed" }
-        return { status: "replaced", count: records.length }
+        return { status: "ok", records: records }
+    }
+
+    // Replace every record with a prepared backup, keeping its record IDs,
+    // usage and dates.
+    function commitBackupReplacement(prepared) {
+        if (!prepared || prepared.status !== "ok")
+            return { status: "invalid-format" }
+        if (!commitNormalized(prepared.records))
+            return { status: "write-failed" }
+        return { status: "replaced", count: prepared.records.length }
+    }
+
+    // Validate a complete backup, then replace every record with it.
+    function replaceFromBackup(content, maxSnippets) {
+        var prepared = prepareBackupReplacement(content, maxSnippets)
+        return prepared.status === "ok" ? commitBackupReplacement(prepared) : prepared
     }
 
     function updateModel(newSnippets) {

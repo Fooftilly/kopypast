@@ -27,6 +27,7 @@ Item {
 
     Local.SnippetModel { id: store }
     BackupHistory { id: history }
+    Local.BackupFormat { id: format }
     Local.AutoBackup {
         id: autoBackup
         history: history
@@ -132,6 +133,36 @@ Item {
             dialog.close()
             tryCompare(dialog, "visible", false)
             dialog.writable = true
+        }
+
+        function test_rejectedRestoreKeepsTheHistory() {
+            compare(history.clear("local-integration").status, "ok")
+            // The oldest snapshot has more snippets than the dialog allows.
+            const tooMany = []
+            for (let i = 0; i < 11; i++)
+                tooMany.push({ id: "r" + i, title: "Record " + i, text: "body" })
+            compare(history.save("local-integration", format.encode(tooMany),
+                                 { maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024 }).status, "ok")
+            // Fill the history to its 20-file limit, so saving the current
+            // state before a restore would prune that oldest snapshot.
+            for (let n = 1; n < 20; n++) {
+                compare(history.save("local-integration",
+                                     format.encode([{ id: "a", title: "State " + n, text: "body" }]),
+                                     { maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024 }).status, "ok")
+                wait(2)
+            }
+            store.loadFromConfig(JSON.stringify([{ id: "a", title: "Current", text: "body" }]))
+            dialog.reload()
+            compare(dialog.entries.length, 20)
+            dialog.selectedIndex = 19
+            compare(dialog.selected.snippets, 11)
+            verify(!dialog.restoreSelected())
+            // Neither the snippets nor the snapshots changed.
+            compare(titles(), ["Current"])
+            const after = history.list("local-integration")
+            compare(after.length, 20)
+            compare(after[19].id, dialog.entries[19].id)
+            notices.clear()
         }
 
         function test_withoutNativeModule() {

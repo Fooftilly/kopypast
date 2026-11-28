@@ -78,6 +78,13 @@ Local.FittedDialog {
             notificationRequested(statusMessage(decoded.status === "ok" ? "invalid-format" : decoded.status), 5000)
             return false
         }
+        // Reject a snapshot the store would refuse before saving the current
+        // state, which may prune older snapshots.
+        var prepared = store.prepareBackupReplacement(decoded.content, maximumSnippets)
+        if (prepared.status !== "ok") {
+            notificationRequested(statusMessage(prepared.status), 5000)
+            return false
+        }
         // Keep the current state recoverable before replacing it.
         if (store.configurationValid && store.count > 0) {
             var saved = history.save(libraryKey, backupFormat.encode(store.snippets), policySource.policy)
@@ -86,7 +93,7 @@ Local.FittedDialog {
                 return false
             }
         }
-        var result = store.replaceFromBackup(decoded.content, maximumSnippets)
+        var result = store.commitBackupReplacement(prepared)
         if (result.status !== "replaced") {
             notificationRequested(statusMessage(result.status), 5000)
             reload()

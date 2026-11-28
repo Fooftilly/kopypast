@@ -439,6 +439,18 @@ SimpleKCM {
         height: Math.min(snippetsPage.height - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
     }
 
+    // Edits to a shared library are written at once from this page, while
+    // the popup only observes the library it shows. Snapshot them here too;
+    // the history skips a state its newest snapshot already holds. Local
+    // edits reach the widget's history through the popup after Apply.
+    Local.AutoBackup {
+        id: sharedAutoBackup
+        history: snippetsPage.backupHistory
+        store: libraryRouter.shared ? libraryRouter.activeStore : null
+        libraryKey: libraryRouter.shared ? HistoryKey.forLibrary(libraryRouter.selectedLibrary, "") : ""
+        enabled: plasmoid.configuration.autoBackup === true
+    }
+
     Local.HistoryDialog {
         id: historyDialog
         parent: snippetsPage

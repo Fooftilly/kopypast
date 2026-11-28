@@ -78,6 +78,28 @@ private slots:
         QVERIFY(ids(key).first() > id);
     }
 
+    void damagedNewestSnapshotIsNotABackup()
+    {
+        const auto key = QStringLiteral("local-damaged");
+        const auto saved = history.save(key, content(QStringLiteral("A")), policy);
+        QCOMPARE(status(saved), QStringLiteral("ok"));
+        const auto id = saved.value(QStringLiteral("id")).toString();
+        // Truncate the file but keep the name that carries the content hash.
+        QFile file(QDir(directory(key)).filePath(id + QStringLiteral(".json")));
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(file.write("{\"format\""), 9);
+        file.close();
+        QVERIFY(status(history.read(key, id)) != QStringLiteral("ok"));
+
+        const auto again = history.save(key, content(QStringLiteral("A")), policy);
+        QCOMPARE(status(again), QStringLiteral("ok"));
+        const auto newId = again.value(QStringLiteral("id")).toString();
+        QVERIFY(newId > id);
+        QCOMPARE(history.read(key, newId).value(QStringLiteral("text")).toString(), content(QStringLiteral("A")));
+        // Now the newest file holds the content, so the next save is a no-op.
+        QCOMPARE(status(history.save(key, content(QStringLiteral("A")), policy)), QStringLiteral("unchanged"));
+    }
+
     void privatePermissions()
     {
         const auto key = QStringLiteral("local-private");

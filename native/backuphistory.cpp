@@ -147,8 +147,16 @@ QVariantMap BackupHistory::save(const QString &key, const QString &content, cons
 
     const auto hash = digest(content);
     const auto existing = entries(directory);
-    if (!existing.isEmpty() && existing.first().id.endsWith(hash))
-        return result(QStringLiteral("unchanged"));
+    if (!existing.isEmpty() && existing.first().id.endsWith(hash)) {
+        // The name only claims the content. A damaged or edited newest file
+        // is no backup, so write a new snapshot unless it still matches.
+        BackupFile reader;
+        const auto newest = reader.read(QUrl::fromLocalFile(
+            QDir(directory).filePath(existing.first().id + QStringLiteral(".json"))));
+        if (newest.value(QStringLiteral("status")).toString() == QStringLiteral("ok")
+            && newest.value(QStringLiteral("text")).toString() == content)
+            return result(QStringLiteral("unchanged"));
+    }
 
     auto now = QDateTime::currentMSecsSinceEpoch();
     // Keep names ordered even if the clock went backwards.
