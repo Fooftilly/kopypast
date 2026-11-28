@@ -24,7 +24,8 @@ QtObject {
     property int interval: 10 * 60 * 1000
     readonly property var policy: ({ maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024 })
     readonly property bool available: history !== null && libraryKey !== ""
-    // Status of the last save attempt: "", "ok", "unchanged" or an error.
+    // Status of the last save attempt: "", "ok", "unchanged", "throttled"
+    // or an error.
     property string lastStatus: ""
     // Overridable clock for tests.
     property var now: function() { return Date.now() }
@@ -55,12 +56,18 @@ QtObject {
         track()
     }
 
-    function save(records) {
+    // An automatic save is also throttled by the history itself, from its
+    // newest snapshot, so another widget or a reopened settings page cannot
+    // save this library more often than once per interval.
+    function save(records, automatic) {
         if (!enabled || !available || !records || records.length === 0)
             return false
-        var result = history.save(libraryKey, format.encode(records), policy)
+        var options = Object.assign({}, policy)
+        if (automatic)
+            options.minInterval = interval
+        var result = history.save(libraryKey, format.encode(records), options)
         lastStatus = result.status
-        if (result.status === "ok" || result.status === "unchanged") {
+        if (result.status === "ok" || result.status === "unchanged" || result.status === "throttled") {
             lastSavedAt = now()
             return true
         }
@@ -78,7 +85,7 @@ QtObject {
         var records = store.snippets
         var key = contentKey(records)
         if (previous !== null && key !== previousKey && now() - lastSavedAt >= interval)
-            save(previous)
+            save(previous, true)
         previous = records
         previousKey = key
     }

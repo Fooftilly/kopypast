@@ -60,7 +60,9 @@ TestCase {
         compare(fakeHistory.saved.length, 1)
         compare(fakeHistory.saved[0].key, "local-test")
         compare(titles(fakeHistory.saved[0]), ["One"])
-        compare(fakeHistory.saved[0].policy, { maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024 })
+        // The history throttles automatic saves across observers.
+        compare(fakeHistory.saved[0].policy,
+                { maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024, minInterval: 10 * 60 * 1000 })
     }
 
     function test_oneSnapshotPerBurst() {
@@ -154,9 +156,22 @@ TestCase {
         compare(backup.lastStatus, "ok")
     }
 
+    function test_throttledByAnotherObserver() {
+        // Another widget saved this library moments ago.
+        fakeHistory.answer = "throttled"
+        verify(local.append({ title: "Two", text: "body", category: "", tags: [] }))
+        compare(backup.lastStatus, "throttled")
+        // Not a failure: the next change in this burst does not retry.
+        fakeHistory.answer = "ok"
+        verify(local.append({ title: "Three", text: "body", category: "", tags: [] }))
+        compare(fakeHistory.saved.length, 1)
+    }
+
     function test_saveCurrent() {
         verify(backup.saveCurrent())
         compare(titles(fakeHistory.saved[0]), ["One"])
+        // An explicit save is not throttled.
+        compare(fakeHistory.saved[0].policy.minInterval, undefined)
         backup.enabled = false
         verify(!backup.saveCurrent())
     }

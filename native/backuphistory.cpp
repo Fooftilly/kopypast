@@ -104,6 +104,8 @@ void prune(const QString &directory, const QVariantMap &policy, qint64 now)
     const auto maxCount = policy.value(QStringLiteral("maxCount"), 20).toLongLong();
     const auto maxAgeDays = policy.value(QStringLiteral("maxAgeDays"), 30).toLongLong();
     const auto maxBytes = policy.value(QStringLiteral("maxBytes"), 5 * 1024 * 1024).toLongLong();
+    // A snapshot that a restore in progress still needs.
+    const auto keep = policy.value(QStringLiteral("keep")).toString();
     const auto list = entries(directory);
     qint64 total = 0;
     for (qsizetype i = 0; i < list.size(); ++i) {
@@ -115,7 +117,7 @@ void prune(const QString &directory, const QVariantMap &policy, qint64 now)
         const bool tooMany = maxCount > 0 && i >= maxCount;
         const bool tooOld = maxAgeDays > 0 && now - entry.createdAt > maxAgeDays * 24 * 60 * 60 * 1000;
         const bool tooLarge = maxBytes > 0 && total > maxBytes;
-        if (tooMany || tooOld || tooLarge)
+        if ((tooMany || tooOld || tooLarge) && entry.id != keep)
             QFile::remove(QDir(directory).filePath(entry.id + QStringLiteral(".json")));
     }
 }
@@ -159,6 +161,12 @@ QVariantMap BackupHistory::save(const QString &key, const QString &content, cons
     }
 
     auto now = QDateTime::currentMSecsSinceEpoch();
+    // Automatic saves are throttled per library, across every widget and
+    // settings page that observes it, from the newest snapshot's time.
+    const auto minInterval = policy.value(QStringLiteral("minInterval"), 0).toLongLong();
+    if (minInterval > 0 && !existing.isEmpty() && now >= existing.first().createdAt
+        && now - existing.first().createdAt < minInterval)
+        return result(QStringLiteral("throttled"));
     // Keep names ordered even if the clock went backwards.
     if (!existing.isEmpty() && now <= existing.first().createdAt)
         now = existing.first().createdAt + 1;

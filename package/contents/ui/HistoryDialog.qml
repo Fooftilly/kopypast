@@ -87,7 +87,9 @@ Local.FittedDialog {
         }
         // Keep the current state recoverable before replacing it.
         if (store.configurationValid && store.count > 0) {
-            var saved = history.save(libraryKey, backupFormat.encode(store.snippets), policySource.policy)
+            // Pruning must not remove the target if the commit below fails.
+            var options = Object.assign({ keep: selected.id }, policySource.policy)
+            var saved = history.save(libraryKey, backupFormat.encode(store.snippets), options)
             if (saved.status !== "ok" && saved.status !== "unchanged") {
                 notificationRequested(statusMessage("write-failed"), 5000)
                 return false

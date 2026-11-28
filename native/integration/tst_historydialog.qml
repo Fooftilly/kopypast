@@ -165,6 +165,33 @@ Item {
             notices.clear()
         }
 
+        function test_gateRejectionKeepsTheTarget() {
+            compare(history.clear("local-integration").status, "ok")
+            const policy = { maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024 }
+            // A valid target, then enough snapshots to reach the 20-file limit.
+            compare(history.save("local-integration",
+                                 format.encode([{ id: "t", title: "Target", text: "body" }]), policy).status, "ok")
+            for (let n = 1; n < 20; n++) {
+                wait(2)
+                compare(history.save("local-integration",
+                                     format.encode([{ id: "a", title: "State " + n, text: "body" }]), policy).status, "ok")
+            }
+            store.loadFromConfig(JSON.stringify([{ id: "a", title: "Current", text: "body" }]))
+            dialog.reload()
+            dialog.selectedIndex = 19
+            const target = dialog.selected.id
+            // A shared library refuses the write, for example after a conflict.
+            store.beforeCommit = function() { return false }
+            verify(!dialog.restoreSelected())
+            store.beforeCommit = null
+            compare(titles(), ["Current"])
+            // The current state was saved, and the target is still there.
+            const ids = history.list("local-integration").map(function(entry) { return entry.id })
+            verify(ids.indexOf(target) >= 0, JSON.stringify(ids))
+            compare(history.list("local-integration").length, 21)
+            notices.clear()
+        }
+
         function test_withoutNativeModule() {
             compare(history.clear("local-integration").status, "ok")
             store.loadFromConfig(JSON.stringify([{ id: "a", title: "Kept", text: "body" }]))

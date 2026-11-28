@@ -100,6 +100,47 @@ private slots:
         QCOMPARE(status(history.save(key, content(QStringLiteral("A")), policy)), QStringLiteral("unchanged"));
     }
 
+    void throttleIsPerLibrary()
+    {
+        const auto key = QStringLiteral("local-throttle");
+        auto throttled = policy;
+        throttled.insert(QStringLiteral("minInterval"), 60 * 60 * 1000);
+        QCOMPARE(status(history.save(key, content(QStringLiteral("A")), throttled)), QStringLiteral("ok"));
+        // Any caller, such as a second widget, is throttled by the newest file.
+        BackupHistory other;
+        QCOMPARE(status(other.save(key, content(QStringLiteral("B")), throttled)), QStringLiteral("throttled"));
+        QCOMPARE(ids(key).size(), 1);
+        // Explicit saves, such as before a restore, are not.
+        QCOMPARE(status(other.save(key, content(QStringLiteral("B")), policy)), QStringLiteral("ok"));
+        QCOMPARE(ids(key).size(), 2);
+        // Once the newest snapshot is old enough, automatic saves resume.
+        auto shortInterval = policy;
+        shortInterval.insert(QStringLiteral("minInterval"), 1);
+        QTest::qWait(5);
+        QCOMPARE(status(other.save(key, content(QStringLiteral("C")), shortInterval)), QStringLiteral("ok"));
+    }
+
+    void keptSnapshotSurvivesPruning()
+    {
+        const auto key = QStringLiteral("local-keep");
+        auto two = policy;
+        two.insert(QStringLiteral("maxCount"), 2);
+        const auto oldest = history.save(key, content(QStringLiteral("A")), two).value(QStringLiteral("id")).toString();
+        QTest::qWait(2);
+        QCOMPARE(status(history.save(key, content(QStringLiteral("B")), two)), QStringLiteral("ok"));
+        QTest::qWait(2);
+        auto keep = two;
+        keep.insert(QStringLiteral("keep"), oldest);
+        QCOMPARE(status(history.save(key, content(QStringLiteral("C")), keep)), QStringLiteral("ok"));
+        QCOMPARE(ids(key).size(), 3);
+        QVERIFY(ids(key).contains(oldest));
+        // Without keep, the next save prunes back to the limit.
+        QTest::qWait(2);
+        QCOMPARE(status(history.save(key, content(QStringLiteral("D")), two)), QStringLiteral("ok"));
+        QCOMPARE(ids(key).size(), 2);
+        QVERIFY(!ids(key).contains(oldest));
+    }
+
     void privatePermissions()
     {
         const auto key = QStringLiteral("local-private");

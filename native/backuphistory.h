@@ -18,8 +18,10 @@ public:
 
     // Saves content (versioned backup JSON) unless it equals the newest
     // snapshot, then prunes by policy: maxCount, maxAgeDays, maxBytes. The
-    // newest snapshot is always kept. Returns status "ok" with id,
-    // "unchanged", or an error status.
+    // newest snapshot, and the snapshot named by policy "keep", are always
+    // kept. With policy "minInterval" (ms), nothing is saved while the
+    // newest snapshot is younger than that. Returns status "ok" with id,
+    // "unchanged", "throttled", or an error status.
     Q_INVOKABLE QVariantMap save(const QString &key, const QString &content, const QVariantMap &policy) const;
     // Newest first: { id, createdAt (ms since epoch), bytes, snippets, valid }.
     Q_INVOKABLE QVariantList list(const QString &key) const;
