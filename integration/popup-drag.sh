@@ -112,7 +112,7 @@ seed=$(jq -cn --argjson s "$snippet" '[range(20) as $i | $s + {id: ("s" + ($i|to
 # drag itself follows real input.
 SEED="$seed" perl -0pi -e '
     s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n    }\n/m;
-    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y)) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
+    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
     s/^(            snippetModel\.recordUse\(snippetId\)\n)(            if \(isPanel)/$1            console.warn("KOPYPAST_DROP_USED " + snippetId)\n$2/m;
 ' "$ui/main.qml"
 perl -0pi -e '
@@ -133,15 +133,22 @@ pids+=("$viewer")
 wait_marker "$viewer" "$viewer_log" KOPYPAST_DRAG_READY
 sleep 2
 wait_marker "$viewer" "$viewer_log" KOPYPAST_DRAG_TARGET
-read -r _ local_x local_y < <(grep -o 'KOPYPAST_DRAG_TARGET [0-9]* [0-9]*' "$viewer_log" | tail -n 1)
-viewer_rect=(0 0 640 600)
+# Scene and global coordinates of the first snippet's centre.
+read -r _ local_x local_y global_x global_y < <(grep -o 'KOPYPAST_DRAG_TARGET [0-9]* [0-9]* -\?[0-9]* -\?[0-9]*' "$viewer_log" | tail -n 1)
 if [[ "$QT_QPA_PLATFORM" == wayland ]]; then
+    # A Wayland client does not know where its window is.
     read -r -a viewer_rect < <(view_rect "$viewer")
     [[ ${#viewer_rect[@]} -eq 4 ]] || { echo "Popup window not found in the scene graph"; exit 1; }
+    source_x=$((viewer_rect[0] + local_x))
+    source_y=$((viewer_rect[1] + local_y))
+else
+    # On X11 the window's actual geometry is known to the client.
+    source_x=$global_x
+    source_y=$global_y
+    viewer_rect=($((global_x - local_x)) $((global_y - local_y)) 0 0)
 fi
-source_x=$((viewer_rect[0] + local_x))
-source_y=$((viewer_rect[1] + local_y))
 echo "Popup at ${viewer_rect[*]}, first snippet at $source_x $source_y"
+grep -o 'KOPYPAST_DRAG_WINDOW .*' "$viewer_log" | tail -n 1 || true
 
 # Start a receiver and print the point to drop on. Under Weston the receiver
 # is placed at random, so start it again until it does not overlap the

@@ -47,7 +47,10 @@ Item {
     function finish(dropAction) {
         var id = snippetId
         draggedText = ""
-        if (dropAction === Qt.CopyAction || dropAction === Qt.MoveAction)
+        // dragFinished passes a Qt::DropAction, which need not be a plain
+        // JavaScript number, so compare by value.
+        var action = Number(dropAction)
+        if (action === Qt.CopyAction || action === Qt.MoveAction)
             dropped(id)
     }
 
