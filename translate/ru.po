@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 18:53+0000\n"
+"POT-Creation-Date: 2026-11-28 19:02+0000\n"
 "PO-Revision-Date: 2026-04-15 13:00+0300\n"
 "Last-Translator: Vladimir Kosolapov\n"
 "Language-Team: Russian\n"
@@ -756,6 +756,33 @@ msgid "Handle available variables in the snippet text"
 msgstr "Интерпретировать доступные переменные в сниппетах"
 
 #: package/contents/ui/configGeneral.qml
+msgid "Shortcuts"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Copy the last used snippet again:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"This key is already used by “%1”, so it will not copy the last snippet. "
+"Choose another key or change that shortcut in System Settings."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"Copies the snippet you copied or dragged most recently, without opening the "
+"popup. A snippet with fields opens the popup to fill them in. You can also "
+"change this key in System Settings → Shortcuts."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"Needs the optional native module built with KDE global shortcut support (see "
+"the README)."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
 msgid "Backups"
 msgstr ""
 
@@ -873,6 +900,10 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/main.qml
+msgid "Copy the last used snippet again"
+msgstr ""
+
+#: package/contents/ui/main.qml
 msgid "All tags"
 msgstr ""
 
@@ -901,6 +932,12 @@ msgstr ""
 #: package/contents/ui/main.qml
 msgid ""
 "Delete the selected snippet? You can undo the deletion from the toolbar."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
+"Another action already uses %1, so it does not copy the last snippet. Choose "
+"another key in the settings."
 msgstr ""
 
 #: package/contents/ui/main.qml

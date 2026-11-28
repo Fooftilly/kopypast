@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A global shortcut copies the last used snippet again without opening the popup. Set it in **General → Shortcuts** or in System Settings. Snippets with fields open the popup to fill them in. Needs the native module built with `kglobalaccel`.
 - Optional automatic backup history: with the native module, Kopypast can save a snapshot before you change snippets, at most every 10 minutes, and restore it from **Snippets → History**. Off by default.
 - CI now also tests Debian 13 (Plasma 6.3, Qt 6.8) on X11 and Wayland, and builds the native module against Qt 6.5. [docs/compatibility.md](docs/compatibility.md) lists the tested versions.
 - CI now tests the widget in a real Plasma panel on X11 and Wayland: opening it from the panel, dragging snippets into another application, refused drops and closing on focus loss. [docs/panel-testing.md](docs/panel-testing.md) also has a checklist for a real desktop session.
