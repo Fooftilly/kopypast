@@ -98,7 +98,7 @@ case "$QT_QPA_PLATFORM" in
         wayland-scanner client-header "$protocol" "$sandbox/bin/fake-input-client-protocol.h"
         wayland-scanner private-code "$protocol" "$sandbox/bin/fake-input-protocol.c"
         cc -O2 -Wall -Werror -I"$sandbox/bin" -o "$sandbox/bin/kopypast-input" \
-            "$root/integration/fake-input/kopypast-input.c" "$sandbox/bin/fake-input-protocol.c" -lwayland-client
+            "$root/integration/fake-input/kopypast-input.c" "$sandbox/bin/fake-input-protocol.c" -lwayland-client -lm
         printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Kopypast test input' \
             "Exec=$sandbox/bin/kopypast-input" 'NoDisplay=true' \
             'X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input' \
