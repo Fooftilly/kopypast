@@ -216,15 +216,20 @@ SimpleKCM {
                     delegate: Item {
                         id: wrapper
                         width: ListView.view.width
-                        height: snippetDelegate.implicitHeight
+                        // Size the row from its content here rather than from the
+                        // delegate's implicitHeight: the KDE desktop style keeps the
+                        // delegate at its own height and ignores an override, so a
+                        // third metadata line would overlap the next row.
+                        height: Math.max(Kirigami.Units.iconSizes.large + Kirigami.Units.smallSpacing,
+                            rowContent.implicitHeight + snippetDelegate.topPadding + snippetDelegate.bottomPadding)
 
                         ItemDelegate {
                             id: snippetDelegate
                             width: parent.width
-                            implicitHeight: Math.max(Kirigami.Units.iconSizes.large + Kirigami.Units.smallSpacing,
-                                contentItem.implicitHeight + topPadding + bottomPadding)
+                            height: parent.height
 
                             contentItem: RowLayout {
+                                id: rowContent
                                 spacing: Kirigami.Units.smallSpacing
 
                                 Kirigami.ListItemDragHandle {
