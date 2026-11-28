@@ -288,14 +288,13 @@ last_drag_result() {
     grep -o 'KOPYPAST_DRAG_FINISHED [0-9]*' "$shell_log" | tail -n 1 | cut -d' ' -f2
 }
 
+# 1. Clicking the panel icon opens the popup and clicking it again closes it.
+# The popup's content, which reports the use counts, exists from then on.
+start_receiver accept
+open_popup
 wait_marker "$shell" "$shell_log" KOPYPAST_USAGE
 read -r first_id first_count first_stored < <(usage)
 [[ "$first_count" == "$first_stored" ]] || { echo "Saved use count differs: $(usage)"; exit 1; }
-wait_expanded false 2>/dev/null || true
-
-# 1. Clicking the panel icon opens the popup and clicking it again closes it.
-start_receiver accept
-open_popup
 click "$icon_x" "$icon_y"
 wait_expanded false
 echo "PASS panel icon toggles the popup"
