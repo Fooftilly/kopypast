@@ -46,6 +46,9 @@ bool validId(const QString &id)
     return pattern.match(id).hasMatch();
 }
 
+// How far ahead of the clock a snapshot of our own can be named.
+constexpr qint64 MaximumClockLead = 1000;
+
 QString digest(const QString &text)
 {
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
@@ -168,9 +171,13 @@ QVariantMap BackupHistory::save(const QString &key, const QString &content, cons
     auto now = QDateTime::currentMSecsSinceEpoch();
     // Automatic saves are throttled per library, across every widget and
     // settings page that observes it, from the newest usable snapshot's time.
+    // Rapid saves name a snapshot a few milliseconds ahead of the clock (see
+    // below), so a newest snapshot up to a second ahead still counts as
+    // recent. One further ahead comes from a clock that went backwards and
+    // must not block saves until the clock catches up.
     const auto minInterval = policy.value(QStringLiteral("minInterval"), 0).toLongLong();
-    if (minInterval > 0 && newestUsable && now >= existing.first().createdAt
-        && now - existing.first().createdAt < minInterval)
+    const auto age = existing.isEmpty() ? 0 : now - existing.first().createdAt;
+    if (minInterval > 0 && newestUsable && age >= -MaximumClockLead && age < minInterval)
         return result(QStringLiteral("throttled"));
     // Keep names ordered even if the clock went backwards.
     if (!existing.isEmpty() && now <= existing.first().createdAt)
