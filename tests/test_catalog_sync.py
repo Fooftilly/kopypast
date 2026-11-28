@@ -61,9 +61,6 @@ class CatalogSync(unittest.TestCase):
         self.assertEqual(result, 1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_source_string_changed_without_updating_catalogs(self):
         # A new i18n() string with untouched POT and PO files must fail.
         script = Path(check_catalog_sync.__file__).resolve().parents[1] / "translate" / "update-pot.sh"
@@ -91,3 +88,7 @@ if __name__ == "__main__":
             self.assertIn("update-pot.sh", errors.getvalue())
             # The check changes nothing.
             self.assertEqual(polib.pofile(str(translate / "kopypast.pot"))[0].msgid, "Hello")
+
+
+if __name__ == "__main__":
+    unittest.main()
