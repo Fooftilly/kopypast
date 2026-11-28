@@ -1,0 +1,132 @@
+name: Arch package
+
+on:
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'native/**'
+      - 'package/**'
+      - '.github/workflows/packaging.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arch-package:
+    name: Build, install, upgrade and remove the Arch package
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 25
+    steps:
+      - name: Install build and runtime dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative kirigami libplasma plasma-workspace kcmutils namcap sudo
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check that widget and native module versions match
+        shell: bash
+        run: |
+          set -euo pipefail
+          widget=$(sed -n 's/^ *"Version": "\(.*\)",$/\1/p' package/metadata.json)
+          module=$(sed -n 's/^project(KopypastFileIO VERSION \([0-9.]*\) .*/\1/p' native/CMakeLists.txt)
+          echo "widget $widget, native module $module"
+          test -n "$widget" && test "$widget" = "$module"
+          echo "VERSION=$widget" >> "$GITHUB_ENV"
+
+      - name: Verify the pinned release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          release=/home/builder/release
+          install -d -o builder "$release"
+          # The PKGBUILD as users run it: its tag and checksum, unchanged.
+          install -o builder -m 644 packaging/arch/PKGBUILD "$release/PKGBUILD"
+          cd "$release"
+          sudo -u builder makepkg --verifysource --noconfirm
+
+      - name: Build the package from this checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          build=/home/builder/build
+          install -d -o builder "$build"
+          # The PKGBUILD's release tarball, replaced by this checkout.
+          git archive --prefix="kopypast-$VERSION/" -o "$build/plasma6-applets-kopypast-$VERSION.tar.gz" HEAD
+          sed "s/^pkgver=.*/pkgver=$VERSION/" packaging/arch/PKGBUILD > "$build/PKGBUILD"
+          chown -R builder "$build"
+          cd "$build"
+          sudo -u builder makepkg --skipinteg --noconfirm
+          namcap PKGBUILD *.pkg.tar.zst || true
+
+      - name: Seed existing widget data
+        shell: bash
+        run: |
+          set -euo pipefail
+          home=/home/builder
+          install -d -o builder "$home/.config" "$home/.local/share/io.github.fooftilly.kopypast/libraries" \
+            "$home/.local/share/io.github.fooftilly.kopypast/history/local-test"
+          printf '[Containments][1][Applets][2]\nplugin=io.github.fooftilly.kopypast\n\n[Containments][1][Applets][2][Configuration][Snippets]\nsnippets=[{"id":"a","title":"Kept","text":"body"}]\n' \
+            > "$home/.config/plasma-org.kde.plasma.desktop-appletsrc"
+          echo '{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[]}' \
+            > "$home/.local/share/io.github.fooftilly.kopypast/libraries/work.json"
+          echo '{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[]}' \
+            > "$home/.local/share/io.github.fooftilly.kopypast/history/local-test/1700000000000-0123456789abcdef.json"
+          chown -R builder "$home/.config" "$home/.local"
+          find "$home/.config" "$home/.local" -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/user-data.sha256
+
+      - name: Clean install and module discovery
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          pacman -U --noconfirm /home/builder/build/plasma6-applets-kopypast-"$VERSION"-1-*.pkg.tar.zst
+          pacman -Ql plasma6-applets-kopypast
+          test -f /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
+          test -f /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/contents/ui/main.qml
+          test -f /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          sed "s/@VERSION@/$VERSION/" packaging/tests/tst_installedmodule.qml > /tmp/tst_installedmodule.qml
+          sudo -u builder env -u QML_IMPORT_PATH QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input /tmp/tst_installedmodule.qml
+          sudo -u builder kpackagetool6 -t Plasma/Applet -g -l | grep -Fx io.github.fooftilly.kopypast
+          sha256sum -c /tmp/user-data.sha256
+
+      - name: Upgrade
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          cd /home/builder/build
+          sed -i 's/^pkgrel=.*/pkgrel=2/' PKGBUILD
+          sudo -u builder makepkg --skipinteg --noconfirm --nocheck -f
+          pacman -U --noconfirm plasma6-applets-kopypast-"$VERSION"-2-*.pkg.tar.zst
+          test "$(pacman -Q plasma6-applets-kopypast)" = "plasma6-applets-kopypast $VERSION-2"
+          sudo -u builder env -u QML_IMPORT_PATH QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input /tmp/tst_installedmodule.qml
+          sha256sum -c /tmp/user-data.sha256
+
+      - name: Remove
+        shell: bash
+        run: |
+          set -euo pipefail
+          pacman -R --noconfirm plasma6-applets-kopypast
+          test ! -e /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast
+          test ! -e /usr/lib/qt6/qml/io/github/fooftilly/kopypast
+          sha256sum -c /tmp/user-data.sha256
+
+      - name: Uninstall target removes a manual install
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S native -B build/manual -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            -DCMAKE_INSTALL_PREFIX=/tmp/manual -DKOPYPAST_QML_INSTALL_DIR=lib/qt6/qml
+          cmake --build build/manual
+          cmake --install build/manual
+          test -f /tmp/manual/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          cmake --build build/manual --target uninstall
+          test ! -e /tmp/manual/lib/qt6/qml/io/github/fooftilly/kopypast/fileio
+          sha256sum -c /tmp/user-data.sha256
