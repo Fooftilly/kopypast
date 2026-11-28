@@ -92,24 +92,17 @@ case "$QT_QPA_PLATFORM" in
         export XDG_SESSION_TYPE=wayland
         # KWin's nested backends need DRI3 or GPU buffers that a CI container
         # lacks, so KWin runs on its virtual output. Pointer input comes from
-        # kopypast-input through KWin's fake input protocol, which KWin only
-        # offers to a client whose desktop file asks for it.
-        mkdir -p "$sandbox/bin" "$XDG_DATA_HOME/applications"
+        # kopypast-input through KWin's fake input protocol. KWin normally
+        # offers it only to clients whose desktop file asks for it; this
+        # compositor exists only for the test, so those checks are off.
+        mkdir -p "$sandbox/bin"
         protocol=/usr/share/plasma-wayland-protocols/fake-input.xml
         wayland-scanner client-header "$protocol" "$sandbox/bin/fake-input-client-protocol.h"
         wayland-scanner private-code "$protocol" "$sandbox/bin/fake-input-protocol.c"
         cc -O2 -Wall -Werror -I"$sandbox/bin" -o "$sandbox/bin/kopypast-input" \
             "$root/integration/fake-input/kopypast-input.c" "$sandbox/bin/fake-input-protocol.c" -lwayland-client -lm
-        printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Kopypast test input' \
-            "Exec=$sandbox/bin/kopypast-input" 'NoDisplay=true' \
-            'X-KDE-Wayland-Interfaces=org_kde_kwin_fake_input' \
-            >"$XDG_DATA_HOME/applications/kopypast-input.desktop"
-        # KWin finds that desktop file through the KService cache.
-        sycoca=$(command -v kbuildsycoca6 || find /usr/lib -name kbuildsycoca6 -type f 2>/dev/null | head -n 1)
-        [[ -n "$sycoca" ]] || { echo "kbuildsycoca6 not found"; exit 1; }
-        "$sycoca" --noincremental >"$sandbox/sycoca.log" 2>&1
         export WAYLAND_DISPLAY=kopypast-panel
-        KWIN_COMPOSE=Q kwin_wayland --virtual --width "$width" --height "$height" \
+        KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 KWIN_COMPOSE=Q kwin_wayland --virtual --width "$width" --height "$height" \
             --socket "$WAYLAND_DISPLAY" --no-lockscreen >"$sandbox/kwin.log" 2>&1 &
         pids+=($!)
         for attempt in {1..60}; do

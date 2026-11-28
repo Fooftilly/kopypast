@@ -4,7 +4,8 @@
 //   kopypast-input mousemove X Y mousedown 1 sleep 0.2 mouseup 1 click 1
 // X and Y are global compositor coordinates. KWin only offers the protocol
 // to clients whose desktop file lists org_kde_kwin_fake_input in
-// X-KDE-Wayland-Interfaces (see panel-session.sh).
+// X-KDE-Wayland-Interfaces, or with KWIN_WAYLAND_NO_PERMISSION_CHECKS set,
+// as panel-session.sh does for its test compositor.
 #include "fake-input-client-protocol.h"
 
 #include <linux/input-event-codes.h>
