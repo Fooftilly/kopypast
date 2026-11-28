@@ -131,7 +131,7 @@ jobs:
           QT_QUICK_CONTROLS_STYLE: org.kde.desktop
           QT_QPA_PLATFORMTHEME: kde
         run: |
-          for test in integration/tst_fitteddialog.qml integration/tst_configsnippets.qml; do
+          for test in integration/tst_fitteddialog.qml integration/tst_configsnippets.qml integration/tst_templatefields.qml; do
             xvfb-run -a dbus-run-session -- /usr/lib/qt6/bin/qmltestrunner -input "$test"
           done
 
