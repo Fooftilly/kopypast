@@ -97,7 +97,9 @@ Item {
             verify(source.begin())
             source.finish(source.Drag.drop())
             compare(scene.receivedText, "Hello")
-            compare(droppedSpy.count, 1)
+            // Reported after the drag has unwound, not from inside it.
+            compare(droppedSpy.count, 0)
+            tryCompare(droppedSpy, "count", 1)
             compare(droppedSpy.signalArguments[0][0], "a")
             verify(!source.dragging)
         }
@@ -107,6 +109,7 @@ Item {
             scene.dropAction = Qt.IgnoreAction
             verify(source.begin())
             source.finish(source.Drag.drop())
+            wait(50)
             compare(droppedSpy.count, 0)
             verify(!source.dragging)
         }
