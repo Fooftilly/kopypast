@@ -57,6 +57,22 @@ Item {
             return item
         }
 
+        // Clicks only reach a control that is laid out inside the dialog.
+        function clickInside(item) {
+            const box = function(target) {
+                const p = target.mapToItem(fixture, 0, 0)
+                return { x: Math.round(p.x), y: Math.round(p.y), w: Math.round(target.width), h: Math.round(target.height) }
+            }
+            tryVerify(function() {
+                const b = box(item), d = box(dialog.contentItem)
+                return b.w > 0 && b.h > 0 && b.x >= d.x && b.y >= d.y
+                    && b.x + b.w <= d.x + d.w && b.y + b.h <= d.y + d.h
+            }, 3000, item.objectName + " " + JSON.stringify(box(item))
+                + " outside content " + JSON.stringify(box(dialog.contentItem))
+                + " dialog " + JSON.stringify(box(dialog.background || dialog.contentItem)))
+            mouseClick(item)
+        }
+
         function titles() {
             return store.snippets.map(function(record) { return record.title })
         }
@@ -76,7 +92,7 @@ Item {
             compare(dialog.selected.snippets, 1)
             const restore = control(dialog.contentItem, "restoreSnapshotButton")
             verify(restore.enabled)
-            mouseClick(restore)
+            clickInside(restore)
             const confirmation = control(fixture, "restoreConfirmation")
             tryCompare(confirmation, "opened", true)
             confirmation.accept()
@@ -89,7 +105,7 @@ Item {
             compare(newest.status, "ok")
             verify(newest.text.indexOf("Mistake") >= 0)
 
-            mouseClick(control(dialog.contentItem, "clearHistoryButton"))
+            clickInside(control(dialog.contentItem, "clearHistoryButton"))
             const clear = control(fixture, "clearConfirmation")
             tryCompare(clear, "opened", true)
             clear.accept()
