@@ -125,8 +125,8 @@ seed=$(jq -cn --argjson s "$snippet" '[range(20) as $i | $s + {id: ("s" + ($i|to
 # drag itself follows real input.
 SEED="$seed" perl -0pi -e '
     s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n    }\n/m;
-    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
-    s/^            snippetModel\.recordUse\(snippetId\)\n(            if \(isPanel)/            snippetModel.recordUse(snippetId)\n            console.warn("KOPYPAST_DROP_USED " + snippetId)\n$1/m;
+    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height); const first = snippetList.filteredModel[0]; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? stored.usageCount : -1)) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
+    s/^            snippetModel\.recordUse\(snippetId\)\n(            if \(isPanel)/            const recorded = snippetModel.recordUse(snippetId)\n            console.warn("KOPYPAST_DROP_USED " + snippetId + " " + recorded)\n$1/m;
 ' "$ui/main.qml"
 perl -0pi -e '
     s/^(        started\(snippetId\)\n)/$1        console.warn("KOPYPAST_DRAG_STARTED")\n/m;
@@ -233,6 +233,27 @@ drag_to_receiver() {
     return 1
 }
 
+# The first snippet's use count in the model and in the saved settings, as
+# "id live stored", from the latest report.
+usage() {
+    grep -o 'KOPYPAST_USAGE [^ ]* -\?[0-9]* -\?[0-9]*' "$viewer_log" | tail -n 1 | cut -d' ' -f2-
+}
+
+# Wait until the reported use count equals the expected one in both places.
+wait_usage() {
+    local id=$1 expected=$2
+    for attempt in {1..20}; do
+        [[ "$(usage)" == "$id $expected $expected" ]] && return 0
+        sleep 0.5
+    done
+    echo "Use count is $(usage), expected $id $expected $expected"
+    return 1
+}
+
+wait_marker "$viewer" "$viewer_log" KOPYPAST_USAGE
+read -r first_id first_count first_stored < <(usage)
+[[ "$first_count" == "$first_stored" ]] || { echo "Saved use count differs: $(usage)"; exit 1; }
+
 # A refused drop transfers nothing and is not a use.
 start_receiver refuse
 drag_to_receiver "$sandbox/receiver-refuse.log"
@@ -246,6 +267,9 @@ if grep -Fq KOPYPAST_DROP_USED "$viewer_log"; then
     echo "A refused drop counted as a use"
     exit 1
 fi
+# Two more reports, so a late change to the count would show.
+sleep 2.5
+wait_usage "$first_id" "$first_count"
 stop_receiver
 
 # An accepted drop delivers the resolved text as text/plain and counts one use.
@@ -257,6 +281,8 @@ wait_marker "$viewer" "$viewer_log" KOPYPAST_DROP_USED
 grep -F KOPYPAST_DROP_ENTERED "$sandbox/receiver-accept.log" | grep -Fq '"text/plain"'
 grep -o 'KOPYPAST_DRAG_FINISHED [0-9]*' "$viewer_log" | tail -n 1 | grep -Fqx "KOPYPAST_DRAG_FINISHED 1"
 test "$(count_marker "$viewer_log" KOPYPAST_DROP_USED)" -eq 1
+grep -Fq "KOPYPAST_DROP_USED $first_id true" "$viewer_log"
+wait_usage "$first_id" $((first_count + 1))
 kill -0 "$viewer"
 stop_receiver
 echo "Popup drag and drop verified with $QT_QPA_PLATFORM"
