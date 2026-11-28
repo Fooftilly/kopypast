@@ -10,12 +10,15 @@
 // differ from "=", "∈" and the bare digit. Marks of other
 // scripts outside the diacritical blocks, such as Japanese voicing marks,
 // also stay. Letters with a built-in stroke do not decompose and are mapped
-// explicitly.
+// explicitly, as is Greek final sigma.
 var strokes = {
     "đ": "d", "Đ": "d", "ł": "l", "Ł": "l", "ø": "o", "Ø": "o",
-    "ħ": "h", "Ħ": "h", "ŧ": "t", "Ŧ": "t", "ı": "i"
+    "ħ": "h", "Ħ": "h", "ŧ": "t", "Ŧ": "t", "ı": "i",
+    // Lowercasing is not contextual in the Qt JS engine, so capital sigma
+    // always becomes σ. Fold final sigma to match.
+    "ς": "σ"
 }
-var strokePattern = /[đĐłŁøØħĦŧŦı]/g
+var strokePattern = /[đĐłŁøØħĦŧŦıς]/g
 
 // Any combining mark in the diacritical blocks, used to keep a base
 // character together with its marks.

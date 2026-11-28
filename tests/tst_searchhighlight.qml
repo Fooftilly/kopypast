@@ -44,6 +44,9 @@ TestCase {
         compare(highlighter.highlight("crème", "creme"), {
             text: "<b>crème</b>", highlighted: true
         })
+        compare(highlighter.highlight("ΟΔΟΣ δρόμος", "οδος δρομοσ"), {
+            text: "<b>ΟΔΟΣ</b> <b>δρόμος</b>", highlighted: true
+        })
         compare(highlighter.highlight("a = b ≠ c", "≠"), {
             text: "a = b <b>≠</b> c", highlighted: true
         })

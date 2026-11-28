@@ -61,6 +61,7 @@ TestCase {
             { id: "fr", title: "Crème brûlée", text: "dessert" },
             { id: "pl", title: "Łódź", text: "miasto", category: "Polska", tags: ["żółw"] },
             { id: "ja", title: "が", text: "kana" },
+            { id: "el", title: "ΟΔΟΣ", text: "δρόμος" },
             { id: "plain", title: "Perovic", text: "creme" }
         ]))
         compare(ids("djordje"), [])
@@ -71,6 +72,11 @@ TestCase {
         compare(ids("lodz"), ["pl"])
         compare(ids("zolw"), ["pl"])
         compare(ids("polska"), ["pl"])
+        // Capital and final sigma both match σ and ς.
+        compare(ids("οδος"), ["el"])
+        compare(ids("ΟΔΟΣ"), ["el"])
+        compare(ids("δρομοσ"), ["el"])
+        compare(ids("ΔΡΌΜΟΣ"), ["el"])
         // Japanese voicing marks are not accents.
         compare(ids("か"), [])
         compare(ids("が"), ["ja"])
