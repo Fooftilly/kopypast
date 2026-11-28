@@ -5,7 +5,7 @@ on:
     paths:
       - 'packaging/**'
       - 'native/**'
-      - 'package/metadata.json'
+      - 'package/**'
       - '.github/workflows/packaging.yml'
   workflow_dispatch:
 
