@@ -9,6 +9,7 @@
 ### Development
 
 - An advisory qmllint check for the widget and test QML (`tests/qmllint/run_qmllint.py`).
+- The native module tests also run with AddressSanitizer and UndefinedBehaviorSanitizer (`native/run-sanitizers.sh`).
 
 ## 2.0.0
 
