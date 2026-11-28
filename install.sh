@@ -559,6 +559,13 @@ restart_plasma() {
         # than sourcing the env file, which may hold anything.
         local current
         current=$(session_import_path)
+        # systemctl shell-escapes values with spaces or special characters
+        # ($'...'). Such a value cannot be read back safely without
+        # evaluating it, so leave the session alone and ask for a new login.
+        if [[ $current =~ [[:space:]\$\'\"\\] ]]; then
+            warn "this session's QML_IMPORT_PATH has characters that cannot be read back safely, so it is left unchanged. Log out and in again to load the module."
+            return 0
+        fi
         info "Adding $USER_QML_ROOT to QML_IMPORT_PATH of this session"
         run systemctl --user set-environment "QML_IMPORT_PATH=$USER_QML_ROOT${current:+:$current}"
     fi

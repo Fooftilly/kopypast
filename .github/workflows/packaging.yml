@@ -205,6 +205,15 @@ jobs:
           PATH=/tmp/fake-systemd:$PATH XDG_RUNTIME_DIR=/tmp ./install.sh install --yes --restart-plasma
           grep -Fx "QML_IMPORT_PATH=$HOME/.local/lib/qt6/qml:/opt/other" /tmp/fake-systemd/env
           grep -Fx plasma-plasmashell /tmp/fake-systemd/restarted
+          # A value systemctl escaped (here a path with a space) is not
+          # rewritten, and the script asks for a new login instead.
+          printf '%s\n' "QML_IMPORT_PATH=\$'/opt/My Modules'" > /tmp/fake-systemd/env
+          cp /tmp/fake-systemd/env /tmp/fake-systemd/env.before
+          : > /tmp/fake-systemd/restarted
+          PATH=/tmp/fake-systemd:$PATH XDG_RUNTIME_DIR=/tmp ./install.sh install --yes --restart-plasma 2>&1 | tee /tmp/restart.log
+          cmp /tmp/fake-systemd/env /tmp/fake-systemd/env.before
+          test ! -s /tmp/fake-systemd/restarted
+          grep -F 'Log out and in again' /tmp/restart.log
           ./install.sh uninstall --yes
           if kpackagetool6 -t Plasma/Applet -l | grep -Fx io.github.fooftilly.kopypast; then exit 1; fi
           test ! -e ~/.local/lib/qt6/qml/io
