@@ -69,8 +69,7 @@ TestCase {
         // The first search after loading folds every record; later
         // keystrokes reuse the folded text.
         result.cold_search = measure(function() {
-            store.searchFoldCache = Object.create(null)
-            store.searchFoldCacheSize = 0
+            store.clearSearchCache()
             const found = store.getFilteredSnippets(false, "12 snippet")
             if (found.length !== expectedMatches)
                 throw new Error("Unexpected cold search result")

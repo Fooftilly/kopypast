@@ -5,6 +5,7 @@
 import QtQuick
 import QtTest
 import "../package/contents/ui" as Local
+import "../package/contents/ui/snippetsearch.js" as SnippetSearch
 
 TestCase {
     name: "SnippetSearch"
@@ -152,13 +153,13 @@ TestCase {
     }
 
     function test_editDistance() {
-        verify(store.withinOneEdit("review", "review"))
-        verify(store.withinOneEdit("reveiw", "review"))
-        verify(store.withinOneEdit("reviw", "review"))
-        verify(store.withinOneEdit("reviews", "review"))
-        verify(store.withinOneEdit("rexiew", "review"))
-        verify(!store.withinOneEdit("rveiwe", "review"))
-        verify(!store.withinOneEdit("revi", "review"))
+        verify(SnippetSearch.withinOneEdit("review", "review"))
+        verify(SnippetSearch.withinOneEdit("reveiw", "review"))
+        verify(SnippetSearch.withinOneEdit("reviw", "review"))
+        verify(SnippetSearch.withinOneEdit("reviews", "review"))
+        verify(SnippetSearch.withinOneEdit("rexiew", "review"))
+        verify(!SnippetSearch.withinOneEdit("rveiwe", "review"))
+        verify(!SnippetSearch.withinOneEdit("revi", "review"))
     }
 
     function test_fuzzyIsOptional() {
@@ -201,8 +202,8 @@ TestCase {
         compare(fuzzyIds("reveiwi"), ["r"])
         compare(fuzzyIds("rvw"), [])
         // A supplementary character is one character, not two.
-        verify(store.withinOneEdit("𠮷野家東京", "野家東京"))
-        verify(store.withinOneEdit("野家東京", "野𠮷東京"))
+        verify(SnippetSearch.withinOneEdit("𠮷野家東京", "野家東京"))
+        verify(SnippetSearch.withinOneEdit("野家東京", "野𠮷東京"))
         compare(fuzzyIds("𠮷野家東京"), ["k"])
     }
 }

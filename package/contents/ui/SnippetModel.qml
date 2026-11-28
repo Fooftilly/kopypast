@@ -4,7 +4,8 @@
 */
 
 import QtQuick
-import "searchfold.js" as SearchFold
+import "snippetsearch.js" as SnippetSearch
+import "snippetsort.js" as SnippetSort
 
 Item {
     id: snippetModel
@@ -378,199 +379,30 @@ Item {
         return changed && updateModel(updated)
     }
 
+    // Sorting and search are query-only helpers. This model stays the only
+    // owner of records; the helpers receive them and return new arrays.
     function getSortedSnippets(sortMode) {
-        return sortRecords(snippets, sortMode)
+        return SnippetSort.sortRecords(snippets, sortMode)
     }
 
-    function sortRecords(records, sortMode) {
-        // 0 manual, 1 usage, 2 recent use, 3 recently created, 4 alphabetical.
-        // Favorites remain first in every mode. Unknown dates sort last.
-        var mode = Number(sortMode)
-        var favorites = []
-        var others = []
-        for (var i = 0; i < records.length; i++) {
-            var record = { item: records[i], index: i }
-            if (mode === 4)
-                record.titleKey = record.item.title.normalize("NFC").toLocaleLowerCase()
-            if (record.item.favorite)
-                favorites.push(record)
-            else
-                others.push(record)
-        }
+    // Folded search text, reused across keystrokes. Lookups are validated
+    // against each record's current fields, so it never needs invalidation.
+    property var searchCache: SnippetSearch.createCache()
 
-        function compareDates(a, b) {
-            if (a === b)
-                return 0
-            if (a === null)
-                return 1
-            if (b === null)
-                return -1
-            return b - a
-        }
-
-        function compareRecords(a, b) {
-            var result = 0
-            switch (mode) {
-            case 1:
-                result = b.item.usageCount - a.item.usageCount
-                break
-            case 2:
-                result = compareDates(a.item.lastUsedAt, b.item.lastUsedAt)
-                break
-            case 3:
-                result = compareDates(a.item.createdAt, b.item.createdAt)
-                break
-            case 4:
-                result = a.titleKey.localeCompare(b.titleKey)
-                break
-            }
-            return result || a.index - b.index
-        }
-
-        if (mode >= 1 && mode <= 4) {
-            favorites.sort(compareRecords)
-            others.sort(compareRecords)
-        }
-        return favorites.concat(others).map(function(record) { return record.item })
-    }
-
-    // Some Qt versions split strings into UTF-16 units in Array.from.
-    function codePoints(text) {
-        var result = []
-        for (var i = 0; i < text.length; i++) {
-            var point = text.codePointAt(i)
-            result.push(String.fromCodePoint(point))
-            if (point > 0xffff)
-                i++
-        }
-        return result
-    }
-
-    // Optimal string alignment distance, bounded at one edit: a single
-    // insertion, deletion, substitution or adjacent transposition. Compares
-    // code points, so a supplementary character counts as one character.
-    function withinOneEdit(left, right) {
-        var a = Array.isArray(left) ? left : codePoints(left)
-        var b = Array.isArray(right) ? right : codePoints(right)
-        var lengthDifference = a.length - b.length
-        if (lengthDifference > 1 || lengthDifference < -1)
-            return false
-        var i = 0
-        while (i < a.length && i < b.length && a[i] === b[i])
-            i++
-        function same(x, y) {
-            if (a.length - x !== b.length - y)
-                return false
-            for (; x < a.length; x++, y++) {
-                if (a[x] !== b[y])
-                    return false
-            }
-            return true
-        }
-        if (i === a.length && i === b.length)
-            return true
-        if (lengthDifference > 0)
-            return same(i + 1, i)
-        if (lengthDifference < 0)
-            return same(i, i + 1)
-        return same(i + 1, i + 1)
-            || (a[i] === b[i + 1] && a[i + 1] === b[i] && same(i + 2, i + 2))
-    }
-
-    // A query word of at least four characters tolerates one typo against a
-    // whole word, or against the start of a longer word while typing (a
-    // prefix one character shorter, equal or longer than the query).
-    function fuzzyWordMatch(word, tokens) {
-        var query = codePoints(word)
-        if (query.length < 4)
-            return false
-        return tokens.some(function(token) {
-            var characters = codePoints(token)
-            if (withinOneEdit(query, characters))
-                return true
-            for (var length = query.length - 1; length <= query.length + 1; length++) {
-                if (length < characters.length && withinOneEdit(query, characters.slice(0, length)))
-                    return true
-            }
-            return false
-        })
-    }
-
-    // Folded search fields by record ID, reused while the record's text is
-    // unchanged, so typing a query does not fold the whole library again.
-    // A plain object, because Map lookups are slow in the Qt 6 JS engine.
-    property var searchFoldCache: Object.create(null)
-    property int searchFoldCacheSize: 0
-
-    function foldedFields(snippet, foldCache) {
-        var tagKey = JSON.stringify(snippet.tags)
-        var entry = foldCache[snippet.id]
-        if (!entry || entry.sourceTitle !== snippet.title || entry.sourceText !== snippet.text
-                || entry.sourceCategory !== snippet.category || entry.sourceTags !== tagKey) {
-            entry = {
-                sourceTitle: snippet.title,
-                sourceText: snippet.text,
-                sourceCategory: snippet.category,
-                sourceTags: tagKey,
-                title: SearchFold.fold(snippet.title),
-                body: SearchFold.fold(snippet.text),
-                category: SearchFold.fold(snippet.category),
-                tags: snippet.tags.map(function(tag) { return SearchFold.fold(tag) })
-            }
-            if (!(snippet.id in foldCache))
-                searchFoldCacheSize++
-            foldCache[snippet.id] = entry
-        }
-        return entry
+    function clearSearchCache() {
+        searchCache = SnippetSearch.createCache()
     }
 
     function getFilteredSnippets(sortMode, query, fuzzy = false) {
-        var search = SearchFold.fold(query.trim())
-        if (!search)
+        var words = SnippetSearch.queryWords(query)
+        if (words.length === 0)
             return getSortedSnippets(sortMode)
-
-        // All words must match, in any order, across title, body and metadata,
-        // ignoring case, equivalent Unicode spellings and accents.
-        var words = search.split(/\s+/)
-        // Drop entries of removed records once the cache outgrows the library.
-        if (searchFoldCacheSize > 2 * snippets.length + 16) {
-            searchFoldCache = Object.create(null)
-            searchFoldCacheSize = 0
-        }
-        var foldCache = searchFoldCache
-        var exact = []
-        var approximate = []
-        snippets.forEach(function(snippet) {
-            var folded = foldedFields(snippet, foldCache)
-            var title = folded.title
-            var body = folded.body
-            var category = folded.category
-            var tags = folded.tags
-            var tokens = null
-            var approximated = false
-            var matched = words.every(function(word) {
-                if (title.includes(word) || body.includes(word) || category.includes(word)
-                        || tags.some(function(tag) { return tag.includes(word) }))
-                    return true
-                if (!fuzzy)
-                    return false
-                // Tokenize lazily: most records match exactly or not at all.
-                // Split on whitespace and ASCII, Latin-1 and general
-                // punctuation; Unicode property escapes are not portable
-                // across the Qt versions Plasma 6 ships.
-                if (tokens === null)
-                    tokens = [title, body, category].concat(tags).join(" ")
-                        .split(/[\s!-\/:-@\[-`{-~\u00a0-\u00bf\u2000-\u206f\u3000-\u303f]+/).filter(function(token) { return token !== "" })
-                approximated = fuzzyWordMatch(word, tokens)
-                return approximated
-            })
-            if (matched)
-                (approximated ? approximate : exact).push(snippet)
-        })
+        var found = SnippetSearch.filter(snippets, words, fuzzy, searchCache)
         // Filtering preserves manual order, which is the tie-breaker in
         // every sort mode. Sort only records that can actually be shown.
         // Exact matches rank before typo-tolerant ones.
-        return sortRecords(exact, sortMode).concat(sortRecords(approximate, sortMode))
+        return SnippetSort.sortRecords(found.exact, sortMode)
+            .concat(SnippetSort.sortRecords(found.approximate, sortMode))
     }
 
     function restoreBackup(content, maxSnippets, preserveIdentity = false) {
