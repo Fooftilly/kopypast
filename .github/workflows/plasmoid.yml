@@ -117,6 +117,22 @@ jobs:
           test -f /usr/share/plasma/plasmoids/org.kde.desktopcontainment/metadata.json
           xvfb-run -a dbus-run-session -- bash integration/smoke.sh
 
+      # Plasma sessions use the KDE desktop style, whose sizes and margins
+      # differ from Fusion. Run the layout-sensitive tests with it too.
+      - name: Install the KDE desktop style
+        run: pacman -S --noconfirm --needed qqc2-desktop-style breeze plasma-integration
+
+      - name: Layout tests with the KDE desktop style
+        env:
+          QT_QPA_PLATFORM: xcb
+          QT_QUICK_BACKEND: software
+          QT_QUICK_CONTROLS_STYLE: org.kde.desktop
+          QT_QPA_PLATFORMTHEME: kde
+        run: |
+          for test in integration/tst_fitteddialog.qml integration/tst_configsnippets.qml; do
+            xvfb-run -a dbus-run-session -- /usr/lib/qt6/bin/qmltestrunner -input "$test"
+          done
+
   plasma-wayland:
     name: Plasma Wayland runtime smoke tests
     runs-on: ubuntu-latest

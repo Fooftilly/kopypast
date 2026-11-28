@@ -219,6 +219,45 @@ Item {
             compare(page.cfg_snippets, localSnippets)
         }
 
+        // Every visible line of a row stays inside that row.
+        function test_rowsFitTheirText() {
+            const page = loader.item
+            page.cfg_snippets = JSON.stringify([
+                {id:"a", title:"Grouped", text:"body", category:"Work", tags:["git", "review"]},
+                {id:"b", title:"Plain", text:"body"},
+                {id:"c", title:"Tagged", text:"body", tags:["only"]}
+            ])
+            const list = findChild(page, "settingsSnippetList")
+            tryCompare(list, "count", 3)
+            for (let index = 0; index < 3; ++index) {
+                const row = list.itemAtIndex(index)
+                verify(row !== null)
+                waitForItemPolished(row)
+                const labels = []
+                collectLabels(row, labels)
+                verify(labels.length >= 2)
+                for (const label of labels) {
+                    const p = label.mapToItem(row, 0, 0)
+                    verify(p.y >= -0.5 && p.y + label.height <= row.height + 0.5,
+                           "row " + index + " line '" + label.text + "' spans " + p.y + "–"
+                           + (p.y + label.height) + " in a row of height " + row.height)
+                }
+            }
+            page.cfg_snippets = localSnippets
+        }
+
+        function collectLabels(item, labels) {
+            for (const child of item.children) {
+                if (!child.visible)
+                    continue
+                if (child instanceof Label && child.text !== "")
+                    labels.push(child)
+                collectLabels(child, labels)
+            }
+            if (item.contentItem && item.contentItem !== item && item.children.indexOf(item.contentItem) < 0)
+                collectLabels(item.contentItem, labels)
+        }
+
         function test_unavailableLibraryBlocksWrites() {
             const page = loader.item
             page.listBackend = null

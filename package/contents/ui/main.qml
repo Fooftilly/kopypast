@@ -520,6 +520,8 @@ PlasmoidItem {
                                 Accessible.name: modelData.title
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
+                                // Keep text readable on the selection colour.
+                                color: snippetDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                             }
 
                             Label {
@@ -530,6 +532,7 @@ PlasmoidItem {
                                 Accessible.name: modelData.text
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
+                                color: snippetDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                                 opacity: 0.7
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 visible: !plasmoid.configuration.showOnlyTitles
