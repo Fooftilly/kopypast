@@ -7,6 +7,7 @@ on:
       - 'benchmarks/**'
       - '.github/workflows/benchmark.yml'
       - 'package/contents/ui/SnippetModel.qml'
+      - 'package/contents/ui/searchfold.js'
 
 permissions:
   contents: read
@@ -36,7 +37,7 @@ jobs:
           set -euo pipefail
           /usr/lib/qt6/bin/qmltestrunner -input benchmarks 2>&1 | tee benchmark.log
           grep 'KOPYPAST_BENCHMARK {' benchmark.log | sed 's/^.*KOPYPAST_BENCHMARK //' > benchmark.jsonl
-          test "$(wc -l < benchmark.jsonl)" -eq 3
+          test "$(wc -l < benchmark.jsonl)" -eq 4
           {
             echo '### Snippet model measurements'
             echo 'Median and p95 elapsed milliseconds; shared runner, no performance pass threshold.'

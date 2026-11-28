@@ -35,6 +35,33 @@ TestCase {
         compare(highlighter.highlight("Čaša C\u030cAS\u030cA", "čAŠa"), {
             text: "<b>Čaša</b> <b>ČAŠA</b>", highlighted: true
         })
+        compare(highlighter.highlight("Čaša C\u030cAS\u030cA", "casa"), {
+            text: "<b>Čaša</b> <b>ČAŠA</b>", highlighted: true
+        })
+        compare(highlighter.highlight("Đorđe Perović & Łódź", "perovic lodz dorde"), {
+            text: "<b>Đorđe</b> <b>Perović</b> &amp; <b>Łódź</b>", highlighted: true
+        })
+        compare(highlighter.highlight("crème", "creme"), {
+            text: "<b>crème</b>", highlighted: true
+        })
+        compare(highlighter.highlight("ΟΔΟΣ δρόμος", "οδος δρομοσ"), {
+            text: "<b>ΟΔΟΣ</b> <b>δρόμος</b>", highlighted: true
+        })
+        compare(highlighter.highlight("a = b ≠ c", "≠"), {
+            text: "a = b <b>≠</b> c", highlighted: true
+        })
+        compare(highlighter.highlight("a = b ≠ c", "="), {
+            text: "a <b>=</b> b ≠ c", highlighted: true
+        })
+        compare(highlighter.highlight("x ∈ S ∉ T ≤ ≰", "∉ ≰"), {
+            text: "x ∈ S <b>∉</b> T ≤ <b>≰</b>", highlighted: true
+        })
+        compare(highlighter.highlight("0.3 0.3\u0305", "0.3\u0305"), {
+            text: "0.3 <b>0.3\u0305</b>", highlighted: true
+        })
+        compare(highlighter.highlight("1 1\u20e3", "1\u20e3"), {
+            text: "1 <b>1\u20e3</b>", highlighted: true
+        })
         compare(highlighter.highlight("review", "rev review"), {
             text: "<b>review</b>", highlighted: true
         })

@@ -58,7 +58,7 @@ Drag a snippet from the popup into another application to drop its text there, f
 
 ## Search
 
-Search matches every word you type, in any order, against snippet titles, text, categories and tags. Case and equivalent Unicode spellings are ignored; accents are not. Results keep the selected sort order, with favorites first.
+Search matches every word you type, in any order, against snippet titles, text, categories and tags. Case, accents and equivalent Unicode spellings are ignored, so `casa` finds `Čaša` and `lodz` finds `Łódź`. Results keep the selected sort order, with favorites first.
 
 Enable **General → Tolerate typos in search** to also show snippets where a word of four or more letters differs by one letter, a missing or extra letter, or two swapped letters, including while you are still typing a longer word. These approximate matches appear after all exact matches and are not highlighted.
 
