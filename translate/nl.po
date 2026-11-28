@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-04-15 12:00+0300\n"
+"POT-Creation-Date: 2026-11-28 13:57+0000\n"
 "PO-Revision-Date: 2026-04-18 10:52+0200\n"
 "Last-Translator: Heimen Stoffels <vistausss@fastmail.com>\n"
 "Language-Team: \n"
@@ -35,12 +35,32 @@ msgid "Restore Snippets"
 msgstr "Reservekopie herstellen"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Backup contains no snippets"
-msgstr "De reservekopie bevat geen knipsels"
+msgid "Unsupported backup version"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Invalid backup format"
+msgstr "Ongeldig reservekopieformaat"
+
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Invalid snippet configuration"
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Invalid snippet format"
 msgstr "Ongeldig knipselformaat"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Backup conflicts with an existing snippet. No snippets were restored."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Could not save restored snippets. No snippets were restored."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Backup contains no snippets"
+msgstr "De reservekopie bevat geen knipsels"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "All snippets are duplicates"
@@ -70,8 +90,48 @@ msgstr[0] "Er is %1 knipsel hersteld"
 msgstr[1] "Er zijn %1 knipsels hersteld"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Invalid backup format"
-msgstr "Ongeldig reservekopieformaat"
+msgid "Backup file exceeds the 16 MiB size limit"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Backup file contains invalid Unicode text"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Select a local regular file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Could not read or write the backup file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Backup file saved"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Save backup file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Open backup file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "JSON files (*.json)"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "All files (*)"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Replace existing backup?"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The selected file already exists. Replace its contents?"
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Copy and save the contents below to back up your snippets:"
@@ -80,6 +140,14 @@ msgstr "Kopieer onderstaande inhoud en bewaar die in een bestand:"
 #: package/contents/ui/BackupDialog.qml
 msgid "Paste the backup contents below to restore your snippets:"
 msgstr "Plak de inhoud van de reservekopie om je knipsels te herstellen:"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Save to file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Open file"
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup Contents"
@@ -92,6 +160,307 @@ msgstr "Kopiëren"
 #: package/contents/ui/BackupDialog.qml package/contents/ui/SnippetDialog.qml
 msgid "Paste"
 msgstr "Plakken"
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid ""
+"Shared libraries need the optional native module. Install it, or stop "
+"sharing in the settings."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid "The shared library file was not found."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid "A shared library with this name already exists. Join it instead."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid ""
+"Use 1–64 lowercase letters, digits, hyphens or underscores, starting with a "
+"letter or digit."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid ""
+"Another widget changed this library first. Refresh to load the latest "
+"snippets; your change was not saved."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid "Another widget is saving this library. Try again."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid ""
+"The shared library file is damaged. Changes are blocked; restore it from a "
+"backup."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid "The shared library file is too large."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid "The shared library could not be read or saved."
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Manage categories and tags"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Categories"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Tags"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Group type"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Existing group"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "New name"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid ""
+"Changes affect all snippets with the selected name. Removing a group keeps "
+"its snippets. Apply the widget settings to save."
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid ""
+"Changes affect all snippets with the selected name. Removing a group keeps "
+"its snippets. Changes are saved to the shared library immediately."
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Rename"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Remove"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Remove group?"
+msgstr ""
+
+#: package/contents/ui/MetadataDialog.qml
+msgid "Remove \"%1\" from all snippets?"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid ""
+"This widget's snippet data is invalid. Back it up and repair it before "
+"sharing."
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Snippets: shared library “%1”"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Snippets: this widget only"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Share…"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Use one snippet library in several widgets"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Requires the optional native module"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Stop sharing"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid ""
+"Apply the settings to make this widget use the shared library. This widget's "
+"own snippets are kept and return when you stop sharing."
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Share Snippets"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid ""
+"Widgets that use the same library name show and edit the same snippets. "
+"Libraries are stored in your user data folder as plain-text backup files."
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Library name, for example work"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Create from these snippets"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Join existing"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml package/contents/ui/configSnippets.qml
+#: package/contents/ui/main.qml
+msgid "Add Snippet"
+msgstr "Knipsel toevoegen"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Edit Snippet"
+msgstr "Knipsel bewerken"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Save"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Cancel"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid ""
+"This snippet changed or was removed while editing. Copy your draft if "
+"needed, then cancel and reopen the snippet."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid ""
+"The widget switched to another snippet library while this editor was open. "
+"Copy your draft if needed, then cancel."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Reload library, keep draft"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid ""
+"Could not save the snippet. Your draft is still open. Resolve the storage "
+"problem and try again, or cancel."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Snippet Title"
+msgstr "Knipseltitel"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Category (optional)"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Tags (comma-separated, optional)"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Snippet Text"
+msgstr "Knipseltekst"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Back to editing"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Preview resolved text"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Available Variables"
+msgstr "Beschikbare variabelen"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current date in local format"
+msgstr "huidige datum in lokale opmaak"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current time in local format"
+msgstr "huidig tijdstip in lokale opmaak"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current date and time"
+msgstr "huidige datum en tijd"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "date in YYYY-MM-DD format"
+msgstr "datum in JJJJ-MM-DD-opmaak"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "time in HH:mm:ss format"
+msgstr "tijd in UU:mm:ss-opmaak"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "time in HH-mm-ss format"
+msgstr "tijd in UU-mm-ss-opmaak"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "full ISO date and time"
+msgstr "volledige datum en tijd (ISO)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current year (4 digits)"
+msgstr "huidig jaartal (4 cijfers)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current month (01-12)"
+msgstr "huidige maand (01-12)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current day (01-31)"
+msgstr "huidige dag (01-31)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current hour (00-23)"
+msgstr "huidig uur (00-23)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current hour (01-12)"
+msgstr "huidig uur (01-12)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current minute (00-59)"
+msgstr "huidige minuten (00-59)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "current second (00-59)"
+msgstr "huidige seconden (00-59)"
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "AM/PM marker"
+msgstr "AM/PM-aanduiding"
+
+#: package/contents/ui/SnippetRow.qml
+msgid "Favorite"
+msgstr ""
+
+#: package/contents/ui/SnippetRow.qml
+msgid "Manage snippet"
+msgstr ""
+
+#: package/contents/ui/SnippetRow.qml
+msgid "New!"
+msgstr "Nieuw!"
+
+#: package/contents/ui/TemplateFieldsDialog.qml
+msgid "Fill template fields"
+msgstr ""
+
+#: package/contents/ui/TemplateFieldsDialog.qml
+msgid "Resolved text"
+msgstr ""
 
 #: package/contents/ui/configGeneral.qml
 msgid "Appearance"
@@ -195,12 +564,43 @@ msgid "Delay auto-close after copying a snippet"
 msgstr "Wachttijd alvorens te sluiten na kopiëren van een knipsel"
 
 #: package/contents/ui/configGeneral.qml
-msgid "Sort by usage"
-msgstr "Sorteren op gebruik"
+msgid "Close when another window gets focus"
+msgstr ""
 
 #: package/contents/ui/configGeneral.qml
-msgid "Arrange snippets by how often they are used"
-msgstr "Sorteer knipsels op hoe vaak ze gebruikt worden"
+msgid ""
+"Turn off to keep the popup open when focus moves away, for example when "
+"focus follows the mouse. It still closes after copying, with Escape, or with "
+"its shortcut."
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Sort snippets:"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Manual order"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Most used"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Recently used"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Recently created"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Alphabetical"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid "Favorites always appear first"
+msgstr ""
 
 #: package/contents/ui/configGeneral.qml
 msgid "Keyboard navigation"
@@ -221,6 +621,16 @@ msgid "Clear the search field after a snippet is copied"
 msgstr "Wis het zoekvak nadat je een knipsel hebt gekopieerd"
 
 #: package/contents/ui/configGeneral.qml
+msgid "Tolerate typos in search"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
+msgid ""
+"Also show snippets that differ by one letter from words of four or more "
+"letters, after exact matches"
+msgstr ""
+
+#: package/contents/ui/configGeneral.qml
 msgid "Variable processing"
 msgstr "Variabelen verwerken"
 
@@ -228,7 +638,7 @@ msgstr "Variabelen verwerken"
 msgid "Handle available variables in the snippet text"
 msgstr "Behandel variabelen in de knipseltekst"
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "(copy)"
 msgstr "(kopie)"
 
@@ -245,6 +655,22 @@ msgid "Undo"
 msgstr "Ongedaan maken"
 
 #: package/contents/ui/configSnippets.qml
+msgid ""
+"Showing the shared library “%1”. Changes here are saved to it immediately "
+"and appear in every widget that uses it."
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
+msgid "Refresh"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
+msgid ""
+"Change not saved: local snippet storage is too large. Reduce the data or "
+"back up the snippets."
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
 msgid "No snippets added"
 msgstr "Er zijn nog geen knipsels"
 
@@ -253,10 +679,22 @@ msgid "Add your first snippet using the button below"
 msgstr "Voeg een knipsel toe door op onderstaande knop te drukken"
 
 #: package/contents/ui/configSnippets.qml
+msgid "Back up the original data before resetting the configuration."
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Remove from favorites"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Add to favorites"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Edit"
 msgstr "Bewerken"
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Duplicate"
 msgstr "Klonen"
 
@@ -264,13 +702,17 @@ msgstr "Klonen"
 msgid "Maximum limit reached"
 msgstr "Maximumaantal bereikt"
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Delete"
 msgstr "Verwĳderen"
 
-#: package/contents/ui/configSnippets.qml package/contents/ui/SnippetDialog.qml
-msgid "Add Snippet"
-msgstr "Knipsel toevoegen"
+#: package/contents/ui/configSnippets.qml
+msgid "Reset invalid data"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Manage groups"
+msgstr ""
 
 #: package/contents/ui/configSnippets.qml
 msgid "Backup"
@@ -280,9 +722,58 @@ msgstr "Reservekopie maken"
 msgid "Restore"
 msgstr "Herstellen"
 
+#: package/contents/ui/configSnippets.qml
+msgid "Reset invalid snippet data?"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid ""
+"This clears the stored snippet data when you apply the settings. Copy the "
+"original data using Backup before continuing."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "All tags"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Untagged"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "All categories"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Uncategorized"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Delete snippet?"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
+"This snippet changed in another widget. Delete the updated snippet? You can "
+"undo the deletion from the toolbar."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
+"Delete the selected snippet? You can undo the deletion from the toolbar."
+msgstr ""
+
 #: package/contents/ui/main.qml
 msgid "Search for snippets..."
 msgstr "Zoeken naar knipsels..."
+
+#: package/contents/ui/main.qml
+msgid "Filter by category"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Filter by tag"
+msgstr ""
 
 #: package/contents/ui/main.qml
 msgid "No snippets available"
@@ -297,12 +788,14 @@ msgid "No matching snippets"
 msgstr "Er zijn geen zoekresultaten"
 
 #: package/contents/ui/main.qml
-msgid "Try a different search term"
-msgstr "Probeer een andere zoekopdracht"
+msgid "Try a different search term, category or tag"
+msgstr ""
 
 #: package/contents/ui/main.qml
-msgid "New!"
-msgstr "Nieuw!"
+msgid "%1 snippet in “%2”"
+msgid_plural "%1 snippets in “%2”"
+msgstr[0] ""
+msgstr[1] ""
 
 #: package/contents/ui/main.qml
 msgid "%1 snippet"
@@ -315,6 +808,10 @@ msgid "Copied!"
 msgstr "Gekopieerd!"
 
 #: package/contents/ui/main.qml
+msgid "Undo deletion"
+msgstr ""
+
+#: package/contents/ui/main.qml
 msgid "Configure"
 msgstr "Instellen"
 
@@ -322,78 +819,11 @@ msgstr "Instellen"
 msgid "Keep Open"
 msgstr "Altijd bovenaan"
 
-#: package/contents/ui/SnippetDialog.qml
-msgid "Edit Snippet"
-msgstr "Knipsel bewerken"
+#~ msgid "Sort by usage"
+#~ msgstr "Sorteren op gebruik"
 
-#: package/contents/ui/SnippetDialog.qml
-msgid "Snippet Title"
-msgstr "Knipseltitel"
+#~ msgid "Arrange snippets by how often they are used"
+#~ msgstr "Sorteer knipsels op hoe vaak ze gebruikt worden"
 
-#: package/contents/ui/SnippetDialog.qml
-msgid "Snippet Text"
-msgstr "Knipseltekst"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "Available Variables"
-msgstr "Beschikbare variabelen"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current date in local format"
-msgstr "huidige datum in lokale opmaak"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current time in local format"
-msgstr "huidig tijdstip in lokale opmaak"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current date and time"
-msgstr "huidige datum en tijd"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "date in YYYY-MM-DD format"
-msgstr "datum in JJJJ-MM-DD-opmaak"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "time in HH:mm:ss format"
-msgstr "tijd in UU:mm:ss-opmaak"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "time in HH-mm-ss format"
-msgstr "tijd in UU-mm-ss-opmaak"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "full ISO date and time"
-msgstr "volledige datum en tijd (ISO)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current year (4 digits)"
-msgstr "huidig jaartal (4 cijfers)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current month (01-12)"
-msgstr "huidige maand (01-12)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current day (01-31)"
-msgstr "huidige dag (01-31)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current hour (00-23)"
-msgstr "huidig uur (00-23)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current hour (01-12)"
-msgstr "huidig uur (01-12)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current minute (00-59)"
-msgstr "huidige minuten (00-59)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current second (00-59)"
-msgstr "huidige seconden (00-59)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "AM/PM marker"
-msgstr "AM/PM-aanduiding"
+#~ msgid "Try a different search term"
+#~ msgstr "Probeer een andere zoekopdracht"

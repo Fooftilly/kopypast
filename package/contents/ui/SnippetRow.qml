@@ -16,7 +16,8 @@ Kirigami.SwipeListItem {
 
     property var snippet: ({ id: "", title: "", text: "", favorite: false, isNew: false })
     property string searchQuery: ""
-    // highlight(text, query) returning { text, highlighted }, such as SearchHighlighter.
+    // highlight(text, query, limit, fills) returning { text, highlighted }
+    // and displayLimit(width), such as SearchHighlighter.
     property var highlighter: null
     property bool showPreview: true
     property bool showNewBadge: false
@@ -30,9 +31,19 @@ Kirigami.SwipeListItem {
     signal dragStarted()
     signal dropped(string snippetId)
 
-    function displayText(text) {
-        return highlighter ? highlighter.highlight(text, searchQuery) : { text: text, highlighted: false }
+    function displayText(text, metrics) {
+        // Labels show one elided line: process only the text that can be
+        // seen at this width. Accessible names keep the full text.
+        if (!highlighter)
+            return { text: text, highlighted: false }
+        // Bold text is wider, so measuring the regular font errs towards
+        // showing the whole text.
+        return highlighter.highlight(text, searchQuery, highlighter.displayLimit(width),
+            function(shown) { return metrics.advanceWidth(shown) >= row.width })
     }
+
+    FontMetrics { id: titleMetrics; font: titleLabel.font }
+    FontMetrics { id: previewMetrics; font: previewLabel.font }
 
     implicitHeight: Kirigami.Units.iconSizes.large + Kirigami.Units.smallSpacing
     highlighted: selected
@@ -45,9 +56,10 @@ Kirigami.SwipeListItem {
             Layout.fillWidth: true
 
             Label {
+                id: titleLabel
                 objectName: "snippetTitle"
                 Layout.fillWidth: true
-                readonly property var displayText: row.displayText(row.snippet.title)
+                readonly property var displayText: row.displayText(row.snippet.title, titleMetrics)
                 text: displayText.text
                 textFormat: displayText.highlighted ? Text.StyledText : Text.PlainText
                 Accessible.name: row.snippet.title
@@ -58,9 +70,10 @@ Kirigami.SwipeListItem {
             }
 
             Label {
+                id: previewLabel
                 objectName: "snippetPreview"
                 Layout.fillWidth: true
-                readonly property var displayText: row.displayText(row.snippet.text)
+                readonly property var displayText: row.displayText(row.snippet.text, previewMetrics)
                 text: displayText.text
                 textFormat: displayText.highlighted ? Text.StyledText : Text.PlainText
                 Accessible.name: row.snippet.text
