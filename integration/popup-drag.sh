@@ -125,7 +125,7 @@ seed=$(jq -cn --argjson s "$snippet" '[range(20) as $i | $s + {id: ("s" + ($i|to
 # drag itself follows real input.
 SEED="$seed" perl -0pi -e '
     s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n    }\n/m;
-    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height); const first = snippetList.filteredModel[0]; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? stored.usageCount : -1)) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
+    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height); const first = snippetList.filteredModel[0]; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? (stored.usageCount === undefined ? 0 : stored.usageCount) : -1)) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
     s/^            snippetModel\.recordUse\(snippetId\)\n(            if \(isPanel)/            const recorded = snippetModel.recordUse(snippetId)\n            console.warn("KOPYPAST_DROP_USED " + snippetId + " " + recorded)\n$1/m;
 ' "$ui/main.qml"
 perl -0pi -e '
@@ -234,7 +234,8 @@ drag_to_receiver() {
 }
 
 # The first snippet's use count in the model and in the saved settings, as
-# "id live stored", from the latest report.
+# "id live stored", from the latest report. The saved format leaves out a
+# count of 0.
 usage() {
     grep -o 'KOPYPAST_USAGE [^ ]* -\?[0-9]* -\?[0-9]*' "$viewer_log" | tail -n 1 | cut -d' ' -f2-
 }
