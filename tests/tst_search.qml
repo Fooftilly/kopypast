@@ -47,9 +47,76 @@ TestCase {
     function test_unicodeAndLiteralText() {
         compare(ids("čAŠa"), ["d", "e"])
         compare(ids("C\u030cAS\u030cA"), ["d", "e"])
-        compare(ids("casa"), [])
+        // Accents are ignored in both directions.
+        compare(ids("casa"), ["d", "e"])
+        compare(ids("CASA"), ["d", "e"])
+        compare(ids("čaša"), ["d", "e"])
         compare(ids("日本語 <b> $1"), ["d"])
         compare(ids(".*"), [])
+    }
+
+    function test_accentsIgnored() {
+        store.loadFromConfig(JSON.stringify([
+            { id: "sr", title: "Đorđe Perović", text: "Beograd" },
+            { id: "fr", title: "Crème brûlée", text: "dessert" },
+            { id: "pl", title: "Łódź", text: "miasto", category: "Polska", tags: ["żółw"] },
+            { id: "ja", title: "が", text: "kana" },
+            { id: "el", title: "ΟΔΟΣ", text: "δρόμος" },
+            { id: "plain", title: "Perovic", text: "creme" }
+        ]))
+        compare(ids("djordje"), [])
+        compare(ids("dorde perovic"), ["sr"])
+        compare(ids("perović"), ["sr", "plain"])
+        compare(ids("creme brulee"), ["fr"])
+        compare(ids("crème"), ["fr", "plain"])
+        compare(ids("lodz"), ["pl"])
+        compare(ids("zolw"), ["pl"])
+        compare(ids("polska"), ["pl"])
+        // Capital and final sigma both match σ and ς.
+        compare(ids("οδος"), ["el"])
+        compare(ids("ΟΔΟΣ"), ["el"])
+        compare(ids("δρομοσ"), ["el"])
+        compare(ids("ΔΡΌΜΟΣ"), ["el"])
+        // Japanese voicing marks are not accents.
+        compare(ids("か"), [])
+        compare(ids("が"), ["ja"])
+    }
+
+    function test_foldCacheFollowsEdits() {
+        compare(ids("casa"), ["d", "e"])
+        store.loadFromConfig(JSON.stringify([
+            { id: "d", title: "Kuća", text: "dom", tags: ["Šuma"] },
+            { id: "e", title: "C\u030cAS\u030cA", text: "decomposed Unicode" }
+        ]))
+        compare(ids("casa"), ["e"])
+        compare(ids("kuca"), ["d"])
+        compare(ids("suma"), ["d"])
+        store.loadFromConfig(JSON.stringify([
+            { id: "d", title: "Kuća", text: "dom", tags: ["Polje"] }
+        ]))
+        compare(ids("suma"), [])
+        compare(ids("polje"), ["d"])
+        compare(ids("casa"), [])
+    }
+
+    function test_symbolMarksKept() {
+        store.loadFromConfig(JSON.stringify([
+            { id: "eq", title: "a = b", text: "x ∈ S, x ≤ y, 1" },
+            { id: "ne", title: "a ≠ b", text: "x ∉ S, x ≰ y, 1\u20e3" },
+            { id: "rec", title: "Recurring", text: "1/3 is 0.3\u0305" },
+            { id: "dec", title: "Decimal", text: "0.3 exactly" }
+        ]))
+        compare(ids("0.3\u0305"), ["rec"])
+        compare(ids("0.3"), ["rec", "dec"])
+        compare(ids("0.3\u0305 1/3"), ["rec"])
+        compare(ids("≠"), ["ne"])
+        compare(ids("="), ["eq"])
+        compare(ids("∉"), ["ne"])
+        compare(ids("∈"), ["eq"])
+        compare(ids("≰"), ["ne"])
+        compare(ids("≤"), ["eq"])
+        compare(ids("1\u20e3"), ["ne"])
+        compare(store.getFilteredSnippets(0, "≠", true).map(function(item) { return item.id }), ["ne"])
     }
 
     function test_selectiveSortMatchesFullSort() {

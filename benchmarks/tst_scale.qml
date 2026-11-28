@@ -28,8 +28,12 @@ TestCase {
 
     function test_scale_data() {
         return [100, 1000, 10000].map(function(size) {
-            return {tag: String(size), size: size}
-        })
+            return {tag: String(size), size: size, repeat: 4}
+        }).concat([
+            // The supported 100 snippets with long, accented bodies, about
+            // as much text as 1,000 short ones and within the local budget.
+            {tag: "100-long", size: 100, repeat: 40}
+        ])
     }
 
     function test_scale(data) {
@@ -39,14 +43,14 @@ TestCase {
             records.push({
                 id: "benchmark-" + i,
                 title: "Snippet " + i,
-                text: body.repeat(4) + "\nIdentifier: " + i,
+                text: body.repeat(data.repeat) + "\nIdentifier: " + i,
                 usageCount: i % 17,
                 isNew: false,
                 favorite: i % 20 === 0
             })
         }
         const raw = JSON.stringify(records)
-        const result = {records: data.size, utf16_code_units: raw.length}
+        const result = {fixture: data.tag, records: data.size, utf16_code_units: raw.length}
         result.load = measure(function() {
             store.loadFromConfig("[]")
             store.loadFromConfig(raw)
@@ -62,6 +66,15 @@ TestCase {
             if (found.length !== expectedMatches)
                 throw new Error("Unexpected search result")
         }, 15)
+        // The first search after loading folds every record; later
+        // keystrokes reuse the folded text.
+        result.cold_search = measure(function() {
+            store.searchFoldCache = Object.create(null)
+            store.searchFoldCacheSize = 0
+            const found = store.getFilteredSnippets(false, "12 snippet")
+            if (found.length !== expectedMatches)
+                throw new Error("Unexpected cold search result")
+        }, 9)
         result.selective_alphabetical_search = measure(function() {
             const found = store.getFilteredSnippets(4, "12 snippet")
             if (found.length !== expectedMatches)
