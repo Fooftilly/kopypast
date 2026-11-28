@@ -30,7 +30,7 @@ QtObject {
     // Overridable clock for tests.
     property var now: function() { return Date.now() }
 
-    property QtObject format: BackupFormat {}
+    readonly property BackupFormat format: BackupFormat {}
 
     // The last valid records seen for libraryKey, and when a snapshot of
     // this library was last saved.
