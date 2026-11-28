@@ -35,12 +35,24 @@ jobs:
           test -n "$widget" && test "$widget" = "$module"
           echo "VERSION=$widget" >> "$GITHUB_ENV"
 
+      - name: Verify the pinned release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          id -u builder >/dev/null 2>&1 || useradd -m builder
+          release=/home/builder/release
+          install -d -o builder "$release"
+          # The PKGBUILD as users run it: its tag and checksum, unchanged.
+          install -o builder -m 644 packaging/arch/PKGBUILD "$release/PKGBUILD"
+          cd "$release"
+          sudo -u builder makepkg --verifysource --noconfirm
+
       - name: Build the package from this checkout
         shell: bash
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          useradd -m builder
+          id -u builder >/dev/null 2>&1 || useradd -m builder
           build=/home/builder/build
           install -d -o builder "$build"
           # The PKGBUILD's release tarball, replaced by this checkout.

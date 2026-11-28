@@ -18,6 +18,8 @@ cd packaging/arch
 makepkg -si
 ```
 
+Until the next release, the PKGBUILD builds the published 2.0.0 release. That release does not have `ModuleInfo` or automatic backup history yet. The next release updates `pkgver` and `sha256sums`, and then the package installs them too.
+
 - Widget: `/usr/share/plasma/plasmoids/io.github.fooftilly.kopypast`
 - Module: `/usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio`
 
@@ -25,7 +27,7 @@ makepkg -si
 
 A per-user copy installed earlier with `kpackagetool6` takes precedence over the packaged widget. Remove it with `kpackagetool6 -t Plasma/Applet -r io.github.fooftilly.kopypast` to use the package. Neither step touches your snippets or settings: they are stored in `~/.config/plasma-org.kde.plasma.desktop-appletsrc`, shared libraries in `~/.local/share/io.github.fooftilly.kopypast/libraries/` and backup history in `~/.local/share/io.github.fooftilly.kopypast/history/`.
 
-The *Arch package* CI job builds this PKGBUILD from the checked-out source, then checks a clean install, an upgrade, module discovery from the system QML path and removal in a throwaway container, and that existing widget data stays unchanged.
+The *Arch package* CI job first runs `makepkg --verifysource` on the unchanged PKGBUILD, which downloads the pinned release archive and checks its checksum. It then builds the PKGBUILD from the checked-out source, which is what the next release will contain, and checks a clean install, an upgrade, module discovery from the system QML path and removal in a throwaway container, and that existing widget data stays unchanged.
 
 ## Other distributions
 

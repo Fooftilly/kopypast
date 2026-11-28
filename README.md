@@ -31,6 +31,8 @@ cd packaging/arch
 makepkg -si
 ```
 
+Until the next release, it installs the published 2.0.0 release, which does not have automatic backup history or `ModuleInfo` yet.
+
 To build only the module on Arch, install `base-devel`, `cmake`, `ninja` and `qt6-declarative` first:
 
 ```sh
