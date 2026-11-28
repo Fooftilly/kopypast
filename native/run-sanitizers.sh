@@ -9,6 +9,9 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 build="${1:-$root/build/native-sanitize}"
+mkdir -p "$build"
+# The QML tests run from another directory, so paths must be absolute.
+build="$(cd "$build" && pwd)"
 prefix="$build/install"
 runner="${QMLTESTRUNNER:-/usr/lib/qt6/bin/qmltestrunner}"
 
