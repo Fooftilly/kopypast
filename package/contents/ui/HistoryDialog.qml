@@ -38,6 +38,8 @@ Local.FittedDialog {
 
     Local.BackupFormat { id: backupFormat }
     Local.AutoBackup { id: policySource }
+    // The retention limits, the same as automatic snapshots use.
+    property var policy: policySource.policy
 
     function reload() {
         entries = available ? history.list(libraryKey) : []
@@ -78,17 +80,17 @@ Local.FittedDialog {
             notificationRequested(statusMessage(decoded.status === "ok" ? "invalid-format" : decoded.status), 5000)
             return false
         }
-        // Reject a snapshot the store would refuse before saving the current
-        // state, which may prune older snapshots.
+        // Reject a snapshot the store would refuse before writing anything.
         var prepared = store.prepareBackupReplacement(decoded.content, maximumSnippets)
         if (prepared.status !== "ok") {
             notificationRequested(statusMessage(prepared.status), 5000)
             return false
         }
-        // Keep the current state recoverable before replacing it.
+        // Keep the current state recoverable before replacing it. Nothing is
+        // pruned until the commit below succeeds, so a failed restore loses
+        // no snapshot.
         if (store.configurationValid && store.count > 0) {
-            // Pruning must not remove the target if the commit below fails.
-            var options = Object.assign({ keep: selected.id }, policySource.policy)
+            var options = Object.assign({}, policy, { prune: false })
             var saved = history.save(libraryKey, backupFormat.encode(store.snippets), options)
             if (saved.status !== "ok" && saved.status !== "unchanged") {
                 notificationRequested(statusMessage("write-failed"), 5000)
@@ -101,6 +103,8 @@ Local.FittedDialog {
             reload()
             return false
         }
+        // Best effort: the restore already succeeded, and the next save prunes too.
+        history.prune(libraryKey, policy)
         notificationRequested(i18np("Restored %1 snippet from the history", "Restored %1 snippets from the history", result.count), 3000)
         reload()
         return true

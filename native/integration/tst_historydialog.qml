@@ -192,6 +192,40 @@ Item {
             notices.clear()
         }
 
+        function test_failedRestoreKeepsEverySnapshot() {
+            compare(history.clear("local-integration").status, "ok")
+            const policy = { maxCount: 20, maxAgeDays: 30, maxBytes: 5 * 1024 * 1024 }
+            for (let n = 0; n < 5; n++) {
+                if (n > 0)
+                    wait(2)
+                compare(history.save("local-integration",
+                                     format.encode([{ id: "s", title: "State " + n, text: "body" }]), policy).status, "ok")
+            }
+            const before = history.list("local-integration").map(function(entry) { return entry.id })
+            // A byte budget that every snapshot but the newest exceeds.
+            dialog.policy = { maxCount: 20, maxAgeDays: 30, maxBytes: 1 }
+            store.loadFromConfig(JSON.stringify([{ id: "a", title: "Current", text: "body" }]))
+            dialog.reload()
+            dialog.selectedIndex = 4
+            store.beforeCommit = function() { return false }
+            verify(!dialog.restoreSelected())
+            store.beforeCommit = null
+            compare(titles(), ["Current"])
+            // Every earlier snapshot survives, next to the new one.
+            const after = history.list("local-integration").map(function(entry) { return entry.id })
+            compare(after.length, before.length + 1)
+            for (const id of before)
+                verify(after.indexOf(id) >= 0, id + " missing from " + JSON.stringify(after))
+            // A successful restore prunes afterwards, with the same limits.
+            dialog.reload()
+            dialog.selectedIndex = dialog.entries.length - 1
+            verify(dialog.restoreSelected())
+            compare(titles(), ["State 0"])
+            compare(history.list("local-integration").length, 1)
+            dialog.policy = Qt.binding(function() { return policy })
+            notices.clear()
+        }
+
         function test_withoutNativeModule() {
             compare(history.clear("local-integration").status, "ok")
             store.loadFromConfig(JSON.stringify([{ id: "a", title: "Kept", text: "body" }]))

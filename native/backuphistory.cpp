@@ -99,7 +99,7 @@ bool privateDirectory(const QString &path)
         && QFile::setPermissions(path, Permissions);
 }
 
-void prune(const QString &directory, const QVariantMap &policy, qint64 now)
+void pruneDirectory(const QString &directory, const QVariantMap &policy, qint64 now)
 {
     const auto maxCount = policy.value(QStringLiteral("maxCount"), 20).toLongLong();
     const auto maxAgeDays = policy.value(QStringLiteral("maxAgeDays"), 30).toLongLong();
@@ -183,8 +183,24 @@ QVariantMap BackupHistory::save(const QString &key, const QString &content, cons
     auto written = io.write(QUrl::fromLocalFile(path), content, false);
     if (written.value(QStringLiteral("status")).toString() != QStringLiteral("ok"))
         return written;
-    prune(directory, policy, now);
+    if (policy.value(QStringLiteral("prune"), true).toBool())
+        pruneDirectory(directory, policy, now);
     return {{QStringLiteral("status"), QStringLiteral("ok")}, {QStringLiteral("id"), id}};
+}
+
+QVariantMap BackupHistory::prune(const QString &key, const QVariantMap &policy) const
+{
+    const auto directory = historyPath(key);
+    if (directory.isEmpty())
+        return result(QStringLiteral("invalid-name"));
+    if (!QFileInfo(directory).isDir())
+        return result(QStringLiteral("ok"));
+    QLockFile lock(QDir(directory).filePath(QStringLiteral(".lock")));
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(500))
+        return lockFailure(lock);
+    pruneDirectory(directory, policy, QDateTime::currentMSecsSinceEpoch());
+    return result(QStringLiteral("ok"));
 }
 
 QVariantList BackupHistory::list(const QString &key) const

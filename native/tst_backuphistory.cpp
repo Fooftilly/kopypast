@@ -163,6 +163,33 @@ private slots:
         QVERIFY(!ids(key).contains(oldest));
     }
 
+    void deferredPruningKeepsEverySnapshot()
+    {
+        const auto key = QStringLiteral("local-deferred");
+        QStringList before;
+        for (const auto &title : {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}) {
+            before.append(history.save(key, content(title), policy).value(QStringLiteral("id")).toString());
+            QTest::qWait(2);
+        }
+        QCOMPARE(ids(key).size(), 3);
+        // Every older snapshot is past this byte budget.
+        auto tight = policy;
+        tight.insert(QStringLiteral("maxBytes"), 1);
+        auto deferred = tight;
+        deferred.insert(QStringLiteral("prune"), false);
+        const auto saved = history.save(key, content(QStringLiteral("D")), deferred);
+        QCOMPARE(status(saved), QStringLiteral("ok"));
+        const auto kept = ids(key);
+        QCOMPARE(kept.size(), 4);
+        for (const auto &id : before)
+            QVERIFY2(kept.contains(id), qPrintable(id));
+        // prune() applies the same limits later; the newest always stays.
+        QCOMPARE(status(history.prune(key, tight)), QStringLiteral("ok"));
+        QCOMPARE(ids(key), QStringList{saved.value(QStringLiteral("id")).toString()});
+        QCOMPARE(status(history.prune(QStringLiteral("../escape"), tight)), QStringLiteral("invalid-name"));
+        QCOMPARE(status(history.prune(QStringLiteral("local-missing"), tight)), QStringLiteral("ok"));
+    }
+
     void privatePermissions()
     {
         const auto key = QStringLiteral("local-private");
