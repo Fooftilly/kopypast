@@ -183,6 +183,8 @@ PlasmoidItem {
         pinned: plasmoid.configuration.isPinned
         panel: root.isPanel
         delay: closeDelayValues[Math.max(0, Math.min(closeDelayValues.length - 1, plasmoid.configuration.closeAfterCopy))]
+        // Configuration keys are dynamic properties that qmllint cannot see.
+        closeWhenAway: !plasmoid.configuration.closeOnFocusLoss // qmllint disable missing-property
         onCloseRequested: root.expanded = false
     }
 
@@ -428,6 +430,27 @@ PlasmoidItem {
         Layout.maximumHeight: isPanel ? Kirigami.Units.gridUnit * 42 : root.height
 
         Keys.forwardTo: [snippetList]
+
+        // Tells the close controller when the popup was left for another
+        // window, for closing with focus loss turned off.
+        HoverHandler {
+            id: popupHover
+        }
+        Binding {
+            target: closeController
+            property: "pointerInside"
+            value: popupHover.hovered
+        }
+        Binding {
+            target: closeController
+            property: "windowActive"
+            value: popupContent.Window.active
+        }
+        Binding {
+            target: closeController
+            property: "holding"
+            value: templateDialog.visible || popupContent.managing || snippetActions.dragging
+        }
         focus: !plasmoid.configuration.showSearchField || !searchField.enabled
 
         Kirigami.InlineMessage {
@@ -587,6 +610,7 @@ PlasmoidItem {
                         actionsMenu.popup()
                     }
                     onDragStarted: snippetActions.dragStarted()
+                    onDragEnded: snippetActions.dragEnded()
                     onDropped: function(snippetId) { snippetActions.finishDrop(snippetId) }
                 }
             }

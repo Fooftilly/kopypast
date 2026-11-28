@@ -29,6 +29,7 @@ Kirigami.SwipeListItem {
     signal activated(var snippet)
     signal manageRequested(string snippetId)
     signal dragStarted()
+    signal dragEnded()
     signal dropped(string snippetId)
 
     function displayText(text, metrics) {
@@ -133,6 +134,7 @@ Kirigami.SwipeListItem {
         snippetId: row.snippet.id
         resolveText: row.resolveDragText
         onStarted: row.dragStarted()
+        onEnded: row.dragEnded()
         onDropped: function(snippetId) { row.dropped(snippetId) }
     }
 }

@@ -71,7 +71,7 @@ The shortcut toggles the popup. With the search bar enabled, opening the popup f
 
 If several instances are installed, assign a different shortcut to each instance. Test from another application to confirm that Plasma grants focus to the popup.
 
-A panel popup closes when another window gets focus. If that happens too easily, for example with focus following the mouse, turn off **General → Close when another window gets focus**. The popup then stays open until you copy a snippet, press Escape or use its shortcut. The pin button keeps it open even after copying.
+A panel popup closes when another window gets focus. If that happens too easily, for example with focus following the mouse, turn off **General → Close when another window gets focus**. The popup then stays open while you use it. With focus following the mouse, a click into another window cannot be seen by the widget, so instead the popup closes once the pointer has been outside it for about 1.5 seconds while another window has focus. An open dialog, menu or drag keeps it open. It also closes when you copy a snippet, press Escape or use its shortcut. The pin button keeps it open even after copying.
 
 ## Drag and drop
 

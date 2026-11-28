@@ -56,6 +56,7 @@ Item {
 
     SignalSpy { id: closedSpy; target: closeController; signalName: "closeRequested" }
     SignalSpy { id: startedSpy; target: source; signalName: "started" }
+    SignalSpy { id: endedSpy; target: source; signalName: "ended" }
     SignalSpy { id: draggingSpy; target: source; signalName: "draggingChanged" }
 
     TestCase {
@@ -71,6 +72,7 @@ Item {
             droppedSpy.clear()
             draggingSpy.clear()
             startedSpy.clear()
+            endedSpy.clear()
             closedSpy.clear()
         }
 
@@ -82,6 +84,7 @@ Item {
             source.Drag.cancel()
             source.finish(Qt.IgnoreAction)
             compare(droppedSpy.count, 0)
+            compare(endedSpy.count, 1)
             compare(source.draggedText, "")
         }
 
@@ -111,6 +114,7 @@ Item {
             source.finish(source.Drag.drop())
             wait(50)
             compare(droppedSpy.count, 0)
+            compare(endedSpy.count, 1)
             verify(!source.dragging)
         }
 

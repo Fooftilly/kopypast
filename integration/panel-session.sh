@@ -135,7 +135,7 @@ ui="$XDG_DATA_HOME/plasma/plasmoids/$namespace/contents/ui"
 SEED="$seed" CONTROL="$control" perl -0pi -e '
     s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n    }\n    onExpandedChanged: console.warn("KOPYPAST_EXPANDED " + expanded)\n    Timer { running: true; repeat: true; interval: 300; property string last: "{}"; onTriggered: { const request = new XMLHttpRequest(); request.onreadystatechange = function() { if (request.readyState !== XMLHttpRequest.DONE) return; const text = request.responseText.trim(); if (!text || text === last) return; last = text; const settings = JSON.parse(text); for (const key in settings) plasmoid.configuration[key] = settings[key]; console.warn("KOPYPAST_CONTROL " + text) }; request.open("GET", "file:\/\/$ENV{CONTROL}"); request.send() } }\n/m;
     s/^    compactRepresentation: Item \{\n/    compactRepresentation: Item {\n        id: probeCompact\n        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const p = probeCompact.mapToGlobal(probeCompact.width \/ 2, probeCompact.height \/ 2); console.warn("KOPYPAST_PANEL_ICON " + Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(probeCompact.width) + " " + Math.round(probeCompact.height)) } }\n/m;
-    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 500; onTriggered: { const d = snippetList.itemAtIndex(0); if (root.expanded && d) { const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); const w = d.Window.window; console.warn("KOPYPAST_ROW " + Math.round(s.x) + " " + Math.round(s.y) + " " + w.x + " " + w.y + " " + w.width + " " + w.height); console.warn("KOPYPAST_POPUP_ACTIVE " + w.active) } const first = snippetList.records[0]; if (!first) return; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? (stored.usageCount === undefined ? 0 : stored.usageCount) : -1)) } }\n/m;
+    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 500; onTriggered: { const d = snippetList.itemAtIndex(0); if (root.expanded && d) { const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); const w = d.Window.window; console.warn("KOPYPAST_ROW " + Math.round(s.x) + " " + Math.round(s.y) + " " + w.x + " " + w.y + " " + w.width + " " + w.height); console.warn("KOPYPAST_POPUP_ACTIVE " + w.active); console.warn("KOPYPAST_AWAY inside=" + closeController.pointerInside + " active=" + closeController.windowActive + " holding=" + closeController.holding + " enabled=" + closeController.closeWhenAway) } const first = snippetList.records[0]; if (!first) return; const live = snippetModel.snippets[snippetModel.indexOfId(first.id)]; const stored = JSON.parse(plasmoid.configuration.snippets).find(function(x) { return x.id === first.id }); console.warn("KOPYPAST_USAGE " + first.id + " " + live.usageCount + " " + (stored ? (stored.usageCount === undefined ? 0 : stored.usageCount) : -1)) } }\n/m;
     s/^                    onDropped: function\(snippetId\) \{ snippetActions\.finishDrop\(snippetId\) \}\n/                    onDropped: function(snippetId) { const recorded = snippetActions.finishDrop(snippetId); console.warn("KOPYPAST_DROP_USED " + snippetId + " " + recorded) }\n/m;
 ' "$ui/main.qml"
 perl -0pi -e '
@@ -145,6 +145,10 @@ perl -0pi -e '
 for probe in KOPYPAST_EXPANDED KOPYPAST_CONTROL KOPYPAST_PANEL_ICON KOPYPAST_ROW KOPYPAST_POPUP_ACTIVE KOPYPAST_DROP_USED; do
     grep -Fq "$probe" "$ui/main.qml" || { echo "Probe $probe not inserted"; exit 1; }
 done
+# A longer away delay leaves time for the test's own steps: the pointer
+# returning in time must not depend on how fast the receiver reported focus.
+perl -0pi -e 's/^    property int awayDelay: 1500\n/    property int awayDelay: 3000\n/m' "$ui/PopupCloseController.qml"
+grep -Fq "property int awayDelay: 3000" "$ui/PopupCloseController.qml"
 grep -Fq KOPYPAST_DRAG_STARTED "$ui/SnippetDragSource.qml"
 grep -Fq KOPYPAST_DRAG_FINISHED "$ui/SnippetDragSource.qml"
 
@@ -347,11 +351,13 @@ echo "PASS accepted drop from the panel popup"
 stop_receiver
 
 # 3. A refused drop transfers nothing, is not a use and schedules no close.
-# Focus-loss closing is off here so only the drop decides.
+# Focus-loss closing is off here so only the drop decides. The pointer goes
+# back into the popup at once, before closing on staying away can start.
 settings '{"closeOnFocusLoss":false,"isPinned":false}'
 start_receiver refuse
 open_popup
 drag_to_receiver "$sandbox/receiver-refuse.log"
+pointer mousemove "$row_x" "$row_y"
 grep -Fq KOPYPAST_DROP_REFUSED "$sandbox/receiver-refuse.log"
 if grep -Fq KOPYPAST_DROP_RECEIVED "$sandbox/receiver-refuse.log"; then
     echo "A refused drag delivered its text"
@@ -366,8 +372,9 @@ click "$icon_x" "$icon_y"
 wait_expanded false
 stop_receiver
 
-# 4. Focus loss: clicking another window closes the popup only when the
-# setting is on and the popup is not pinned.
+# 4. Focus loss: clicking another window closes the popup at once when the
+# setting is on, and once the pointer has stayed away when it is off. A
+# pinned popup stays open.
 start_receiver accept
 settings '{"closeOnFocusLoss":true,"isPinned":false}'
 open_popup
@@ -378,10 +385,21 @@ echo "PASS focus loss closes the popup"
 settings '{"closeOnFocusLoss":false,"isPinned":false}'
 open_popup
 click_outside accept
+pointer mousemove "$row_x" "$row_y"
 hold_expanded true
-click "$icon_x" "$icon_y"
-wait_expanded false
-echo "PASS focus loss keeps the popup with closing off"
+echo "PASS focus loss keeps the popup with closing off while the pointer returns"
+# The receiver keeps focus while the pointer visits the popup, so leaving
+# again needs no new focus change.
+[[ "$(popup_active)" == false ]] || { echo "The popup became active again"; exit 1; }
+[[ "$(grep -o 'KOPYPAST_RECEIVER_ACTIVE [a-z]*' "$sandbox/receiver-accept.log" | tail -n 1)" == "KOPYPAST_RECEIVER_ACTIVE true" ]] \
+    || { echo "The receiver lost focus while the pointer was in the popup"; exit 1; }
+pointer mousemove "$target_x" 150
+for attempt in {1..40}; do
+    [[ "$(expanded)" == false ]] && break
+    sleep 0.25
+done
+[[ "$(expanded)" == false ]] || { echo "The popup did not close"; grep -o 'KOPYPAST_AWAY .*' "$shell_log" | tail -n 3; exit 1; }
+echo "PASS closing off closes the popup once the pointer stays away"
 
 settings '{"closeOnFocusLoss":true,"isPinned":true}'
 open_popup
