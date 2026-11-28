@@ -1,6 +1,13 @@
 #!/bin/bash
 set -euo pipefail
 
+# --extract-only FILE writes the template extracted from the current QML to
+# FILE and changes nothing else; tests/check_catalog_sync.py uses it.
+extract_only=""
+if [ "${1:-}" = "--extract-only" ]; then
+    extract_only=$(realpath -m -- "${2:?--extract-only needs a file}")
+fi
+
 cd "$(dirname "$0")/.."
 
 namespace="io.github.fooftilly.kopypast"
@@ -23,6 +30,11 @@ xgettext --from-code=UTF-8 \
          --keyword=ki18np:1,2 \
          --keyword=ki18ncp:1c,2,3 \
          package/contents/**/*.qml
+
+if [ -n "$extract_only" ]; then
+    cp "$staging/kopypast.pot" "$extract_only"
+    exit 0
+fi
 
 echo "Merging the template into translation files..."
 shopt -s nullglob

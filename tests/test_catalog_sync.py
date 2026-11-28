@@ -2,6 +2,7 @@
 from contextlib import redirect_stderr
 import io
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
@@ -24,7 +25,7 @@ class CatalogSync(unittest.TestCase):
             translation.save(str(Path(directory) / "xx.po"))
             errors = io.StringIO()
             with redirect_stderr(errors):
-                result = check_catalog_sync.main(directory)
+                result = check_catalog_sync.main(directory, fresh=False)
             return result, errors.getvalue()
 
     def test_in_sync_with_untranslated_and_obsolete(self):
@@ -62,3 +63,31 @@ class CatalogSync(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_source_string_changed_without_updating_catalogs(self):
+        # A new i18n() string with untouched POT and PO files must fail.
+        script = Path(check_catalog_sync.__file__).resolve().parents[1] / "translate" / "update-pot.sh"
+        with tempfile.TemporaryDirectory() as root:
+            translate = Path(root) / "translate"
+            translate.mkdir()
+            shutil.copy2(script, translate / "update-pot.sh")
+            ui = Path(root) / "package" / "contents" / "ui"
+            ui.mkdir(parents=True)
+            main_qml = ui / "main.qml"
+            main_qml.write_text('import QtQuick\nItem { property string a: i18n("Hello") }\n',
+                                encoding="utf-8")
+            template = catalog(polib.POEntry(msgid="Hello"))
+            template.save(str(translate / "kopypast.pot"))
+            catalog(polib.POEntry(msgid="Hello", msgstr="Hallo")).save(str(translate / "xx.po"))
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                self.assertEqual(check_catalog_sync.main(str(translate)), 0, errors.getvalue())
+            main_qml.write_text('import QtQuick\nItem { property string a: i18n("Hello")\n'
+                                '    property string b: i18n("New message") }\n', encoding="utf-8")
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                self.assertEqual(check_catalog_sync.main(str(translate)), 1)
+            self.assertIn("missing source string 'New message'", errors.getvalue())
+            self.assertIn("update-pot.sh", errors.getvalue())
+            # The check changes nothing.
+            self.assertEqual(polib.pofile(str(translate / "kopypast.pot"))[0].msgid, "Hello")
