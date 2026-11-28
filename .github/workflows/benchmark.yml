@@ -8,6 +8,8 @@ on:
       - '.github/workflows/benchmark.yml'
       - 'package/contents/ui/SnippetModel.qml'
       - 'package/contents/ui/searchfold.js'
+      - 'package/contents/ui/snippetsearch.js'
+      - 'package/contents/ui/snippetsort.js'
 
 permissions:
   contents: read
