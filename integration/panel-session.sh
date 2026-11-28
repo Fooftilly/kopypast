@@ -384,7 +384,12 @@ click_outside accept
 pointer mousemove "$row_x" "$row_y"
 hold_expanded true
 echo "PASS focus loss keeps the popup with closing off while the pointer returns"
-click_outside accept
+# The receiver keeps focus while the pointer visits the popup, so leaving
+# again needs no new focus change.
+[[ "$(popup_active)" == false ]] || { echo "The popup became active again"; exit 1; }
+[[ "$(grep -o 'KOPYPAST_RECEIVER_ACTIVE [a-z]*' "$sandbox/receiver-accept.log" | tail -n 1)" == "KOPYPAST_RECEIVER_ACTIVE true" ]] \
+    || { echo "The receiver lost focus while the pointer was in the popup"; exit 1; }
+pointer mousemove "$target_x" 150
 wait_expanded false
 echo "PASS closing off closes the popup once the pointer stays away"
 
