@@ -211,35 +211,21 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash integration/popup-drag.sh
 
   # The widget in a real Plasma panel: plasmashell under KWin, unlike the
-  # planar plasmoidviewer jobs above.
-  panel-session:
-    name: Plasma panel session (${{ matrix.platform }})
+  # planar plasmoidviewer jobs above. Plasma 6.8 and later have no X11
+  # session, so X11 runs on Debian 13 (Plasma 6.3) and Wayland on Arch.
+  panel-session-wayland:
+    name: Plasma panel session (wayland)
     runs-on: ubuntu-latest
     container: archlinux:base
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [xcb, wayland]
     steps:
       - name: Install Plasma, KWin and test dependencies
         run: |
           pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
-          # KWin's X11 session moves to its own package in newer releases.
-          if [ "${{ matrix.platform }}" = xcb ] && ! command -v kwin_x11 >/dev/null; then
-            pacman -Fy >/dev/null
-            provider=$(pacman -Fq usr/bin/kwin_x11 | head -n 1)
-            echo "kwin_x11 is in: ${provider:-no package}"
-            pacman -Ss '^kwin' || true
-            test -n "$provider"
-            pacman -S --noconfirm --needed "${provider##*/}"
-          fi
           # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
           # container's bounding set, so executing it fails with EPERM. A
           # plain copy, found first in PATH, runs without it.
           install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
-          command -v kwin_wayland
-          [ "${{ matrix.platform }}" != xcb ] || command -v kwin_x11
 
       - uses: actions/checkout@v4
         with:
@@ -250,6 +236,36 @@ jobs:
 
       - name: Drag, click and focus in a panel popup
         env:
-          QT_QPA_PLATFORM: ${{ matrix.platform }}
+          QT_QPA_PLATFORM: wayland
+          QT_QUICK_BACKEND: software
+        run: xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh
+
+  panel-session-x11:
+    name: Plasma panel session (xcb, Debian 13)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 25
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install Plasma, KWin and test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git jq perl dbus dbus-x11 \
+            plasma-workspace plasma-desktop kwin-x11 kpackagetool6 qml-qt6 qt6-qpa-plugins \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-org-kde-kirigami \
+            libgl1-mesa-dri fonts-dejavu-core xvfb xauth xdotool
+          command -v kwin_x11 plasmashell kpackagetool6 /usr/lib/qt6/bin/qml
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record versions
+        run: dpkg-query -W -f='${Package} ${Version}\n' plasma-workspace plasma-desktop libplasma6 kwin-x11 qt6-base-dev qml-qt6 2>/dev/null || true
+
+      - name: Drag, click and focus in a panel popup
+        env:
+          QT_QPA_PLATFORM: xcb
           QT_QUICK_BACKEND: software
         run: xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh
