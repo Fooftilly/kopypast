@@ -62,18 +62,11 @@ jobs:
         run: |
           pacman -S --noconfirm --needed kglobalacceld
           pacman -Q kglobalaccel kglobalacceld
-          # Plasma starts the daemon through systemd, so it has no D-Bus
-          # activation file.
-          pacman -Ql kglobalacceld | awk '$2 !~ /\/$/ && $2 !~ /\/share\// { print $2 }'
-          daemon=""
-          while read -r _ file; do
-              if [[ -f "$file" && -x "$file" && $(basename "$file") == kglobalacceld* ]]; then
-                  daemon=$file
-                  break
-              fi
-          done < <(pacman -Ql kglobalacceld)
-          test -n "$daemon"
-          echo "Daemon: $daemon"
+          # Since Plasma 6.x the service is a library that KWin loads, so
+          # build a small host for it.
+          cmake -S native/integration/kglobalacceld-host -B build/kglobalacceld-host -G Ninja
+          cmake --build build/kglobalacceld-host
+          daemon="$PWD/build/kglobalacceld-host/kglobalacceld-host"
           # The test starts, stops and restarts the daemon itself.
           KOPYPAST_TEST_KGLOBALACCEL=1 KOPYPAST_KGLOBALACCELD="$daemon" \
             KOPYPAST_TEST_QML_PATH="$PWD/build/native/qml" QT_QPA_PLATFORM=xcb \
