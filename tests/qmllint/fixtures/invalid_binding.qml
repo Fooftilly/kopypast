@@ -15,6 +15,7 @@ Item {
         colour: "red"
     }
 
-    // unresolved-type: there is no such type.
+    // import: there is no such type (qmllint reports unknown types under
+    // its import category).
     NoSuchType {}
 }
