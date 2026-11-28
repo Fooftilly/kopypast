@@ -5,7 +5,9 @@
 cmake_minimum_required(VERSION 3.21)
 project(KopypastKGlobalAccelDHost LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui DBus Widgets)
+# Its package configuration does not look up the libraries it links to.
+find_package(KF6 REQUIRED COMPONENTS GlobalAccel Config CoreAddons Crash DBusAddons WindowSystem)
 find_package(KGlobalAccelD REQUIRED)
 add_executable(kglobalacceld-host main.cpp)
 if(TARGET K::KGlobalAccelD)
