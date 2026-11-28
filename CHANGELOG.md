@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI now also tests Debian 13 (Plasma 6.3, Qt 6.8) on X11 and Wayland, and builds the native module against Qt 6.5. [docs/compatibility.md](docs/compatibility.md) lists the tested versions.
 - Typing in the search field stays fast with long snippets. Previews now highlight and lay out only the text that fits in the row; search and copying still use the whole snippet.
 
 ## 2.0.0
