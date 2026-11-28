@@ -32,7 +32,8 @@ QtObject {
 
     // A snippet with named fields needs their values first.
     signal templateRequested(string snippetId, string text, var names)
-    // The text reached the clipboard and the use was counted.
+    // The text reached the clipboard. The copy stands even if the store
+    // could not save the usage count, for example a read-only library.
     signal copied(string snippetId)
     // The popup stays open, so it should show that the copy happened.
     signal copyConfirmed()
