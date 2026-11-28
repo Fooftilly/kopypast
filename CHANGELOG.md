@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Typing in the search field stays fast with long snippets. Previews now highlight and lay out only the text that fits in the row; search and copying still use the whole snippet.
+
 ## 2.0.0
 
 First release of the maintained fork. It installs as a separate widget, `io.github.fooftilly.kopypast`, next to the original Kopypast 1.0.6. To bring your snippets over, use **Snippets → Backup** in the original widget and **Snippets → Restore** in this one.
