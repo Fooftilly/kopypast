@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Known-bad Qt code for checking that Clazy runs and reports. It is never
 // compiled into the module or its tests. Each block must trigger the check
-// named in its comment; native/run-clazy.sh --self-test verifies that.
+// named in its comment; native/run-clazy.sh checks that before analysing.
 #include <QHash>
 #include <QObject>
 #include <QString>
