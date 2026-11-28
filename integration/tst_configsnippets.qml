@@ -286,6 +286,57 @@ Item {
             page.cfg_snippets = localSnippets
         }
 
+        // Dragging a row by its handle moves it once, on drop, and the
+        // dragged row keeps its own size and returns to the list.
+        function test_dragReordersRows() {
+            const page = loader.item
+            page.cfg_snippets = JSON.stringify([
+                {id:"a", title:"First", text:"body"},
+                {id:"b", title:"Second", text:"body"},
+                {id:"c", title:"Third", text:"body"},
+                {id:"d", title:"Fourth", text:"body"}
+            ])
+            const list = findChild(page, "settingsSnippetList")
+            tryCompare(list, "count", 4)
+            const rowHeight = list.itemAtIndex(2).height
+            const dragged = findChild(list.itemAtIndex(2), "settingsSnippetRow")
+            const handle = findChild(list.itemAtIndex(2), "reorderHandle")
+            verify(dragged !== null && handle !== null)
+            waitForItemPolished(handle)
+            const start = handle.mapToItem(list, handle.width / 2, handle.height / 2)
+            const target = list.itemAtIndex(0).mapToItem(list, 0, list.itemAtIndex(0).height / 2).y
+            mousePress(list, start.x, start.y)
+            for (let y = start.y; y >= target; y -= 4) {
+                mouseMove(list, start.x, y)
+                // The row being dragged keeps its height and stays alive.
+                compare(dragged.height, rowHeight)
+                compare(page.snippetModel.snippets.map(function(s) { return s.id }), ["a", "b", "c", "d"])
+            }
+            mouseMove(list, start.x, target)
+            mouseRelease(list, start.x, target)
+            tryVerify(function() { return page.snippetModel.snippets.map(function(s) { return s.id }).join() === "c,a,b,d" }, 2000,
+                      "order " + page.snippetModel.snippets.map(function(s) { return s.id }).join())
+            // Every row is back in the list at its own height, in order.
+            for (let index = 0; index < 4; ++index) {
+                const row = list.itemAtIndex(index)
+                verify(row !== null)
+                const content = findChild(row, "settingsSnippetRow")
+                tryVerify(function() { return content.parent === row && Math.abs(content.y) < 0.5 }, 2000,
+                          "row " + index + " content at " + content.y + " in " + content.parent)
+                compare(content.height, row.height)
+            }
+            // Dropping a row where it started changes nothing.
+            const again = findChild(list.itemAtIndex(1), "reorderHandle")
+            const from = again.mapToItem(list, again.width / 2, again.height / 2)
+            mousePress(list, from.x, from.y)
+            mouseMove(list, from.x, from.y - 4)
+            mouseMove(list, from.x, from.y)
+            mouseRelease(list, from.x, from.y)
+            wait(50)
+            compare(page.snippetModel.snippets.map(function(s) { return s.id }), ["c", "a", "b", "d"])
+            page.cfg_snippets = localSnippets
+        }
+
         // The share dialog's own buttons must stay above its Cancel footer,
         // and the whole dialog inside the settings page.
         function test_shareDialogFitsItsContent() {
