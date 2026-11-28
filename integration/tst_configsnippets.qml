@@ -235,18 +235,6 @@ Item {
                 waitForItemPolished(row)
                 const labels = []
                 collectLabels(row, labels)
-                const delegate = row.children[0]
-                const content = delegate.contentItem
-                let diag = "delegate implicitHeight=" + delegate.implicitHeight + " height=" + delegate.height
-                    + " padding=" + delegate.topPadding + "/" + delegate.bottomPadding
-                    + " content implicitHeight=" + content.implicitHeight + " height=" + content.height + " y=" + content.y
-                for (let c = 0; c < content.children.length; ++c) {
-                    const child = content.children[c]
-                    diag += " | child" + c + " y=" + child.y + " h=" + child.height + " ih=" + child.implicitHeight
-                }
-                for (const label of labels)
-                    diag += " | '" + label.text + "' y=" + label.y + " h=" + label.height + " ih=" + label.implicitHeight
-                console.warn("KOPYPAST_ROW_DIAG " + index + " " + diag)
                 verify(labels.length >= 2)
                 for (const label of labels) {
                     const p = label.mapToItem(row, 0, 0)
