@@ -37,6 +37,9 @@ case "$QT_QPA_PLATFORM" in
         # No window manager runs, so windows keep the positions they ask
         # for: the popup at the origin and the receiver to its right.
         export XDG_SESSION_TYPE=x11
+        # Qt's XInput 2 handling ignores the pointer events xdotool sends
+        # through XTEST in Plasma's windows; core events carry them.
+        export QT_XCB_NO_XI2=1
         ;;
     wayland)
         export XDG_SESSION_TYPE=wayland
@@ -258,11 +261,8 @@ stop_receiver
 start_receiver accept
 drag_to_receiver "$sandbox/receiver-accept.log"
 wait_marker "$receiver" "$sandbox/receiver-accept.log" KOPYPAST_DROP_TEXT_OK
-sleep 2
-if ! kill -0 "$viewer" 2>/dev/null; then
-    wait "$viewer" && status=0 || status=$?
-    echo "The widget exited with status $status after the accepted drop"
-fi
+# The use is recorded after the drag has returned and the settings are saved.
+wait_marker "$viewer" "$viewer_log" KOPYPAST_DROP_USED
 grep -F KOPYPAST_DROP_ENTERED "$sandbox/receiver-accept.log" | grep -Fq '"text/plain"'
 grep -o 'KOPYPAST_DRAG_FINISHED [0-9]*' "$viewer_log" | tail -n 1 | grep -Fqx "KOPYPAST_DRAG_FINISHED 1"
 test "$(count_marker "$viewer_log" KOPYPAST_DROP_USED)" -eq 1

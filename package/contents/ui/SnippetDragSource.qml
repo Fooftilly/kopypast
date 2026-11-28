@@ -47,14 +47,10 @@ Item {
     function finish(dropAction) {
         var id = snippetId
         draggedText = ""
-        // dragFinished passes a Qt::DropAction, which need not be a plain
-        // JavaScript number, so compare by value.
-        var action = Number(dropAction)
-        // Report the drop once the drag has fully unwound. A handler that
-        // records the use rebuilds the list, which destroys this row; doing
-        // that while the system drag is still returning froze the widget in
-        // the live drag test.
-        if (action === Qt.CopyAction || action === Qt.MoveAction)
+        // Report the drop once the drag has fully returned. Recording the
+        // use rebuilds the list and destroys this row, which should not
+        // happen while the drag attached object is still finishing.
+        if (dropAction === Qt.CopyAction || dropAction === Qt.MoveAction)
             Qt.callLater(function() { source.dropped(id) })
     }
 
