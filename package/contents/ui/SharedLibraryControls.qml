@@ -97,20 +97,22 @@ ColumnLayout {
         text: controls.errorText
     }
 
-    Dialog {
+    FittedDialog {
         id: shareDialog
         objectName: "shareLibraryDialog"
         parent: controls.dialogParent
-        anchors.centerIn: parent
-        width: Math.min(parent.width, Kirigami.Units.gridUnit * 26)
+        preferredWidth: Kirigami.Units.gridUnit * 26
         modal: true
         title: i18n("Share Snippets")
         standardButtons: Dialog.Cancel
 
         onOpened: nameField.forceActiveFocus()
 
+        // Give the layout a fixed width instead of filling the content item.
+        // Its implicitHeight then counts the wrapped lines, so the dialog
+        // grows to fit them instead of pushing the buttons under Cancel.
         ColumnLayout {
-            anchors.fill: parent
+            width: shareDialog.availableWidth
 
             Label {
                 Layout.fillWidth: true
