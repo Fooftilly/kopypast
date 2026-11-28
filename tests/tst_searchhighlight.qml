@@ -124,6 +124,40 @@ TestCase {
         compare(highlighter.clip(emoji, 512), "x".repeat(511) + "\u2764\ufe0f")
     }
 
+    function test_cutThatWouldNotFillTheLabelIsDropped() {
+        // Hebrew and Arabic points are not in zeroWidth() and count as
+        // visible, yet take no space. A measured cut that is narrower than
+        // the label keeps the whole text.
+        const pixels = function(text) { return text.replace(/[^\x20-\x7e]/g, "").length * 7 }
+        const fills = function(text) { return pixels(text) >= 420 }
+        for (const mark of ["\u05b0", "\u0652"]) {
+            const text = "a" + mark.repeat(600) + "review"
+            verify(highlighter.clip(text, 512).length < text.length)
+            const result = highlighter.highlight(text, "review", 512, fills)
+            compare(result.highlighted, true)
+            verify(result.text.endsWith("<b>review</b>"))
+            compare(highlighter.highlight(text, "", 512, fills), { text: text, highlighted: false })
+            // Without a measurement the count alone decides.
+            compare(highlighter.highlight(text, "review", 512).highlighted, false)
+        }
+        // Ordinary long text still fills the label and stays cut.
+        const long = "word ".repeat(2000)
+        const cut = highlighter.highlight(long, "word", 512, fills)
+        verify(cut.text.endsWith("\u2026"))
+        // 512 characters plus the bold tags, far from all 10,000.
+        verify(cut.text.length < 2000)
+    }
+
+    function test_ellipsisFollowsTheComposedText() {
+        // Decomposed Hangul composes to half as many characters, so the
+        // shown text is not cut and gets no ellipsis.
+        const text = "\u1100\u1161".repeat(300) + " review"
+        verify(highlighter.clip(text, 512).length < text.length)
+        const result = highlighter.highlight(text, "review", 512)
+        compare(result.highlighted, true)
+        verify(result.text.endsWith("<b>review</b>"))
+    }
+
     function test_limitedMatchAcrossTheCut() {
         // A word cut at the limit lies past the elision and is not styled.
         const text = "a".repeat(508) + " review"

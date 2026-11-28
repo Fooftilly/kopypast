@@ -99,6 +99,15 @@ Item {
             compare(manageSpy.count, 1)
         }
 
+        function test_marksWithoutWidthDoNotHideText() {
+            // Hebrew points take no space; the measured fallback shows the
+            // word after them.
+            const body = "a" + "\u05b0".repeat(600) + "review"
+            row.snippet = { id: "c", title: "Points", text: body, favorite: false, isNew: false }
+            row.searchQuery = "review"
+            verify(child("snippetPreview").text.endsWith("<b>review</b>"))
+        }
+
         function test_longTextIsClippedForDisplayOnly() {
             const body = "Inspect the pull request\n".repeat(400)
             row.snippet = { id: "b", title: "Long", text: body, favorite: false, isNew: false }

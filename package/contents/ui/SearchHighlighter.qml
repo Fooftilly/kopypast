@@ -59,18 +59,30 @@ QtObject {
     // query words in bold. With a limit, only the visible start of the text
     // is processed and returned, followed by an ellipsis when it was cut.
     // Search and copying always use the full text.
-    function highlight(value, query, limit) {
+    //
+    // Counting characters cannot bound the width of every script: marks
+    // missing from zeroWidth(), such as Hebrew points, take no space either.
+    // fills(text), when given, says whether text fills the label; a cut
+    // that would not fill it is dropped and the whole text is shown.
+    function highlight(value, query, limit, fills) {
         var words = SearchFold.fold(query.trim()).split(/\s+/).filter(function(word) {
             return word !== ""
         })
         var shown = clip(value, limit)
+        if (shown.length < value.length && typeof fills === "function" && !fills(shown)) {
+            limit = undefined
+            shown = value
+        }
         var suffix = shown.length < value.length ? "\u2026" : ""
         if (words.length === 0)
             return { text: shown + suffix, highlighted: false }
 
         // Match in folded text, so case, equivalent Unicode spellings and
         // accents are ignored as in search, then mark the original characters.
-        var display = clip(value.normalize("NFC"), limit)
+        var normalized = value.normalize("NFC")
+        var display = clip(normalized, limit)
+        // The cut is decided on the composed text shown here.
+        var displaySuffix = display.length < normalized.length ? "\u2026" : ""
         var folded = SearchFold.foldWithSource(display)
         var marked = []
         var any = false
@@ -98,6 +110,6 @@ QtObject {
             }
         }
         // Only generated bold tags may reach the styled-text renderer.
-        return { text: parts.join("") + suffix, highlighted: true }
+        return { text: parts.join("") + displaySuffix, highlighted: true }
     }
 }
