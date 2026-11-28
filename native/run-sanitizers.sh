@@ -52,9 +52,9 @@ trap 'rm -rf "$data"' EXIT
 cd "$data"
 tests=(tst_clipboardwriter.qml tst_sharedlibrarysession.qml)
 if [ -d /usr/lib/qt6/qml/org/kde/kirigami ]; then
-    tests=(tst_backupfiledialog.qml "${tests[@]}")
+    tests=(tst_backupfiledialog.qml tst_historydialog.qml "${tests[@]}")
 else
-    echo "Kirigami is not installed: skipping tst_backupfiledialog.qml" >&2
+    echo "Kirigami is not installed: skipping tst_backupfiledialog.qml and tst_historydialog.qml" >&2
 fi
 for test in "${tests[@]}"; do
     echo "== $test"
