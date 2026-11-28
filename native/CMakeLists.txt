@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.21)
 # Keep in step with package/metadata.json; CI checks that they match.
-project(KopypastFileIO VERSION 2.0.0 LANGUAGES CXX)
+project(KopypastFileIO VERSION 2.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml)
-qt_standard_project_setup()
+# REQUIRES 6.5 turns on the Qt policies up to 6.5, such as QTP0001 (QML
+# modules under :/qt/qml/), and keeps CMake from warning about them.
+qt_standard_project_setup(REQUIRES 6.5)
 
 # Opt-in AddressSanitizer and UndefinedBehaviorSanitizer build for tests.
 # Never use it for packages: the module then needs the sanitizer runtimes.

@@ -1,12 +1,20 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
 
 - A global shortcut copies the last used snippet again without opening the popup. Set it in **General → Shortcuts** or in System Settings. Snippets with fields open the popup to fill them in. Needs the native module built with `kglobalaccel`.
 - Optional automatic backup history: with the native module, Kopypast can save a snapshot before you change snippets, at most every 10 minutes, and restore it from **Snippets → History**. Off by default.
 - CI now also tests Debian 13 (Plasma 6.3, Qt 6.8) on X11 and Wayland, and builds the native module against Qt 6.5. [docs/compatibility.md](docs/compatibility.md) lists the tested versions.
 - CI now tests the widget in a real Plasma panel on X11 and Wayland: opening it from the panel, dragging snippets into another application, refused drops and closing on focus loss. [docs/panel-testing.md](docs/panel-testing.md) also has a checklist for a real desktop session.
+- With **Close when another window gets focus** turned off, the popup now closes once it has lost focus and the pointer has stayed outside it for 1.5 seconds. Moving back in sooner, an open dialog or menu, a snippet drag or pinning keeps it open. This covers focus follows mouse, where a click into another window could not close the popup.
 - Typing in the search field stays fast with long snippets. Previews now highlight and lay out only the text that fits in the row; search and copying still use the whole snippet.
+
+### Fixes
+
+- The template fields dialog shows its fields and preview with the Plasma desktop style, instead of leaving them outside the dialog. Pressing Enter in a field copies, like OK.
+- Dragging to reorder snippets in **Settings → Snippets** no longer makes rows collapse and jump.
+- The History dialog and General settings link to the native module instructions.
+- The native module now builds without the CMake warning about Qt policy QTP0001.
 
 ### Development
 
