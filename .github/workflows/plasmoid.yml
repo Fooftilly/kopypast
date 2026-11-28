@@ -209,3 +209,31 @@ jobs:
           QT_QPA_PLATFORM: wayland
           QT_QUICK_BACKEND: software
         run: xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash integration/popup-drag.sh
+
+  # The widget in a real Plasma panel: plasmashell under KWin, unlike the
+  # planar plasmoidviewer jobs above.
+  panel-session:
+    name: Plasma panel session (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [xcb, wayland]
+    steps:
+      - name: Install Plasma, KWin and test dependencies
+        run: pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin kwin-x11 qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record versions
+        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin kwin-x11 qt6-base qt6-declarative
+
+      - name: Drag, click and focus in a panel popup
+        env:
+          QT_QPA_PLATFORM: ${{ matrix.platform }}
+          QT_QUICK_BACKEND: software
+        run: xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh

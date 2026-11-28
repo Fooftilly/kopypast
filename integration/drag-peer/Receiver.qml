@@ -3,12 +3,15 @@
 // Usage: qml Receiver.qml -- accept|refuse
 // On X11, where no window manager runs, it sits right of the popup. Under
 // Weston the compositor places it and popup-drag.sh reads its position.
+// With "maximized", KWin sizes it for panel-session.sh.
 import QtQuick
 import QtQuick.Window
 
 Window {
     id: window
     readonly property bool accepting: Qt.application.arguments.indexOf("accept") >= 0
+    // panel-session.sh lets the window manager size it to the free screen.
+    readonly property bool maximized: Qt.application.arguments.indexOf("maximized") >= 0
     // The snippet seeded by popup-drag.sh, with {YEAR} resolved when the
     // drag starts.
     readonly property string expected: "    Kopypast drag and drop " + new Date().getFullYear()
@@ -21,7 +24,7 @@ Window {
     y: 100
     width: 400
     height: 300
-    visible: true
+    visibility: maximized ? Window.Maximized : Window.Windowed
 
     Timer {
         running: !window.reported
