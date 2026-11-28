@@ -66,5 +66,5 @@ jobs:
           # activation file: start it in this private session first.
           daemon=$(pacman -Ql kglobalacceld | awk '$2 ~ /\/kglobalacceld$/ { print $2 }')
           test -x "$daemon"
-          KOPYPAST_TEST_KGLOBALACCEL=1 QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- \
+          KOPYPAST_TEST_KGLOBALACCEL=1 KOPYPAST_TEST_QML_PATH="$PWD/build/native/qml" QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- \
             bash -c '"$1" & build/native/tst_globalshortcut' _ "$daemon"

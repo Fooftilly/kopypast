@@ -276,6 +276,8 @@ PlasmoidItem {
                 return
             var snippetId = root.pendingTemplateId
             root.pendingTemplateId = ""
+            // An open dialog or menu keeps the popup; the request is
+            // dropped rather than opening the fields dialog later.
             if (templateDialog.visible || managing)
                 return
             var snippet = snippetModel.get(snippetModel.indexOfId(snippetId))
