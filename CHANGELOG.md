@@ -1,0 +1,53 @@
+# Changelog
+
+## 2.0.0
+
+First release of the maintained fork. It installs as a separate widget, `io.github.fooftilly.kopypast`, next to the original Kopypast 1.0.6. To bring your snippets over, use **Snippets → Backup** in the original widget and **Snippets → Restore** in this one.
+
+### Shared snippet libraries
+
+- Several widgets, for example one panel widget per screen, can share one snippet library. Open **Configure Kopypast → Snippets → Share…** to create a library from your snippets or join an existing one. Each widget keeps its own snippets and gets them back when you stop sharing.
+- Widgets that share a library update when another widget changes it.
+- You can edit, back up and restore the selected shared library from the settings page.
+- Shared libraries need the optional native module (see the README).
+
+### Organizing and finding snippets
+
+- Favorites, categories and tags, with bulk rename and remove for categories and tags.
+- Filter the popup by category or tag.
+- Search matches several words in any order and highlights matches in previews. It ignores case, accents and equivalent Unicode spellings, so `casa` finds `Čaša` and `lodz` finds `Łódź`. Marks that change meaning, such as in `≠` or `0.3̅`, still count.
+- Optional typo-tolerant search.
+- Sort by recent use, creation date or name.
+
+### Templates
+
+- Snippets can contain placeholders that ask for values when you copy them.
+- Preview resolved template variables before copying.
+
+### Popup
+
+- Add, edit and remove snippets directly from the popup.
+- Drag a snippet from the popup into another application.
+- New setting: keep the popup open when another window gets focus, or close it.
+- Keyboard-first activation, so you can open the popup with a shortcut and pick a snippet without the mouse.
+- Copy uses the public Qt clipboard API when the native module is installed.
+
+### Backup and restore
+
+- New versioned backup format that keeps distinct snippets on restore.
+- Direct JSON file import and export with the optional native module. Saving over an existing file asks for confirmation.
+
+### Fixes
+
+- Your snippet draft stays open when a save is rejected or the snippet changed elsewhere, instead of being lost.
+- Snippets that are too large for KConfig are rejected instead of being silently truncated.
+- Invalid stored snippet configuration no longer breaks the widget.
+- Popup selection, copy behavior and close timers work reliably.
+- The snippet editor stays inside the popup, the selected snippet is readable, and settings rows fit their text.
+- The Share Snippets dialog lays out correctly.
+- About credits the original author, Vladimir Kosolapov, and the fork maintainer.
+
+### Known limitations
+
+- The library is still limited to 100 snippets (#32).
+- Without the native module, copying falls back to a private Kirigami clipboard helper (#20).
