@@ -50,7 +50,11 @@ Run this on a real Plasma session, Wayland first, plus X11 where the release
 still offers it. Use real applications as receivers: Kate (a text editor) and
 Konsole (a terminal). Add Kopypast to a panel, not the desktop.
 
-Record the environment first:
+Record the environment first. The native module is the optional compiled
+part that adds file backups, shared libraries and backup history; see
+[Optional file backups](../README.md#optional-file-backups) and
+[packaging/README.md](../packaging/README.md) for what it does and how to
+install it.
 
 ```
 Distribution:

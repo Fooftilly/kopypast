@@ -420,12 +420,13 @@ SimpleKCM {
                 Label {
                     text: generalPage.backupHistoryAvailable
                         ? i18n("Before you change snippets, save a snapshot at most every 10 minutes. Keeps up to 20 snapshots, 30 days and 5 MiB per library, unencrypted in your home folder and readable only by you. Restore them from Snippets → History.")
-                        : i18n("Needs the optional native module (see the README).")
+                        : i18n("Needs the <a href=\"%1\">optional native module</a>.", "https://github.com/Fooftilly/kopypast#optional-file-backups")
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                     leftPadding: autoBackup.indicator.width + autoBackup.spacing
+                    onLinkActivated: function(link) { Qt.openUrlExternally(link) }
                 }
             }
         }

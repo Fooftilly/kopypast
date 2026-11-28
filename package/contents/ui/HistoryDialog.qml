@@ -128,8 +128,9 @@ Local.FittedDialog {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
+            onLinkActivated: function(link) { Qt.openUrlExternally(link) }
             text: !dialog.history
-                ? i18n("Backup history needs the optional native module (see the README).")
+                ? i18n("Backup history needs the <a href=\"%1\">optional native module</a>.", "https://github.com/Fooftilly/kopypast#optional-file-backups")
                 : dialog.libraryName !== ""
                     ? i18n("Automatic snapshots of the shared library “%1”.", dialog.libraryName)
                     : i18n("Automatic snapshots of this widget's snippets.")
