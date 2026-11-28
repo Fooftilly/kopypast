@@ -211,61 +211,49 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash integration/popup-drag.sh
 
   # The widget in a real Plasma panel: plasmashell under KWin, unlike the
-  # planar plasmoidviewer jobs above. Plasma 6.8 and later have no X11
-  # session, so X11 runs on Debian 13 (Plasma 6.3) and Wayland on Arch.
-  panel-session-wayland:
-    name: Plasma panel session (wayland)
-    runs-on: ubuntu-latest
-    container: archlinux:base
-    timeout-minutes: 25
-    steps:
-      - name: Install Plasma, KWin and test dependencies
-        run: |
-          pacman -Syu --noconfirm --needed git gcc plasma-desktop plasma-workspace kwin kactivitymanagerd wayland plasma-wayland-protocols qt6-declarative qt6-wayland mesa ttf-dejavu jq dbus perl
-          # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
-          # container's bounding set, so executing it fails with EPERM. A
-          # plain copy, found first in PATH, runs without it.
-          install -m 755 /usr/bin/kwin_wayland /usr/local/bin/kwin_wayland
-
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Record versions
-        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin kactivitymanagerd qt6-base qt6-declarative
-
-      - name: Drag, click and focus in a panel popup
-        env:
-          QT_QPA_PLATFORM: wayland
-          QT_QUICK_BACKEND: software
-        run: dbus-run-session -- bash integration/panel-session.sh
-
-  panel-session-x11:
-    name: Plasma panel session (xcb, Debian 13)
+  # planar plasmoidviewer jobs above. Both run on Debian 13 (Plasma 6.3):
+  # Plasma 6.8 has no X11 session, and its KWin needs a GPU render device
+  # that CI does not have. docs/panel-testing.md covers current Plasma.
+  panel-session:
+    name: Plasma panel session (${{ matrix.platform }}, Debian 13)
     runs-on: ubuntu-latest
     container: debian:trixie
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [xcb, wayland]
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Install Plasma, KWin and test dependencies
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git jq perl dbus dbus-x11 \
-            plasma-workspace plasma-desktop kwin-x11 kactivitymanagerd kpackagetool6 qml-qt6 qt6-qpa-plugins \
+          apt-get install -y --no-install-recommends ca-certificates git jq perl dbus dbus-x11 gcc libc6-dev \
+            plasma-workspace plasma-desktop kwin-x11 kwin-wayland kactivitymanagerd kpackagetool6 \
+            qml-qt6 qt6-qpa-plugins qt6-wayland libwayland-dev plasma-wayland-protocols \
             qml6-module-qtquick qml6-module-qtquick-window qml6-module-org-kde-kirigami \
             libgl1-mesa-dri fonts-dejavu-core xvfb xauth xdotool
-          command -v kwin_x11 plasmashell kpackagetool6 /usr/lib/qt6/bin/qml
+          # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
+          # container's bounding set, so executing it fails with EPERM. A
+          # plain copy, found first in PATH, runs without it.
+          install -m 755 "$(command -v kwin_wayland)" /usr/local/bin/kwin_wayland
+          command -v kwin_x11 kwin_wayland plasmashell kpackagetool6 wayland-scanner /usr/lib/qt6/bin/qml
 
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Record versions
-        run: dpkg-query -W -f='${Package} ${Version}\n' plasma-workspace plasma-desktop libplasma6 kwin-x11 qt6-base-dev qml-qt6 2>/dev/null || true
+        run: dpkg-query -W -f='${Package} ${Version}\n' plasma-workspace plasma-desktop libplasma6 kwin-x11 kwin-wayland qml-qt6
 
       - name: Drag, click and focus in a panel popup
         env:
-          QT_QPA_PLATFORM: xcb
+          QT_QPA_PLATFORM: ${{ matrix.platform }}
           QT_QUICK_BACKEND: software
-        run: xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh
+        run: |
+          if [ "$QT_QPA_PLATFORM" = xcb ]; then
+            xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh
+          else
+            dbus-run-session -- bash integration/panel-session.sh
+          fi
