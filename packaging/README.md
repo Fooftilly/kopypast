@@ -24,7 +24,7 @@ Always install the widget and the module from the same release. The CMake projec
 | `--shortcut auto\|on\|off` | Passed to `KOPYPAST_GLOBAL_SHORTCUT` |
 | `--tests` | Builds and runs the module's tests before installing |
 
-`--module` defaults to the scope of `--widget`. Run the script as your normal user; it uses sudo only for the system-wide steps, and refuses to run per-user steps as root.
+`--module` defaults to the scope of `--widget`, so `--widget none` alone installs only the module, for your user. Run the script as your normal user; it uses sudo only for the system-wide steps, and refuses to run per-user steps as root.
 
 It handles the conflicts described below. Before installing the Arch package it offers to remove a per-user widget or module, which would take precedence over the package, and it must remove a widget or module installed by hand under `/usr`, because pacman refuses to overwrite those files. It removes them only after the package has been built, so a failed download, build or test leaves them working. While the package is installed it refuses system-wide installs by hand, and it warns when a per-user copy shadows a system one.
 

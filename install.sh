@@ -71,7 +71,8 @@ Install options:
                               no root) or for all users, or not at all.
   --module user|system|none   Install the optional native module into your
                               home folder (no root), for the whole system,
-                              or not at all. Default: same as --widget.
+                              or not at all. Default: same as --widget, or
+                              user with --widget none (installs the module only).
   --arch                      Build and install the Arch Linux package
                               (widget and module, system-wide, via pacman).
   --from-checkout             With --arch: package this checkout instead of
