@@ -115,6 +115,25 @@ Item {
             dialog.close()
         }
 
+        function test_readOnlyLibraryCannotBeRestored() {
+            compare(history.clear("local-integration").status, "ok")
+            store.loadFromConfig(JSON.stringify([{ id: "a", title: "Original", text: "body" }]))
+            autoBackup.reset()
+            verify(store.set(0, { title: "Changed", text: "body" }))
+            compare(history.list("local-integration").length, 1)
+            dialog.writable = false
+            dialog.open()
+            tryCompare(dialog, "opened", true)
+            verify(!control(dialog.contentItem, "restoreSnapshotButton").enabled)
+            // Nothing is saved or replaced, even when called directly.
+            verify(!dialog.restoreSelected())
+            compare(history.list("local-integration").length, 1)
+            compare(titles(), ["Changed"])
+            dialog.close()
+            tryCompare(dialog, "visible", false)
+            dialog.writable = true
+        }
+
         function test_withoutNativeModule() {
             compare(history.clear("local-integration").status, "ok")
             store.loadFromConfig(JSON.stringify([{ id: "a", title: "Kept", text: "body" }]))

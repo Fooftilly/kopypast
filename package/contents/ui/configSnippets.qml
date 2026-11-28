@@ -448,6 +448,7 @@ SimpleKCM {
         libraryKey: HistoryKey.forLibrary(libraryRouter.selectedLibrary, plasmoid.configuration.backupHistoryKey)
         libraryName: libraryRouter.selectedLibrary
         enabledInSettings: plasmoid.configuration.autoBackup
+        writable: snippetsPage.storeWritable
         preferredWidth: Math.min(snippetsPage.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
         preferredHeight: Math.min(snippetsPage.height - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 26)
         onNotificationRequested: function(message, timeout) {

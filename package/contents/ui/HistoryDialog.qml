@@ -22,6 +22,9 @@ Local.FittedDialog {
     property string libraryKey: ""
     property string libraryName: ""
     property bool enabledInSettings: false
+    // False while the shown library cannot be changed, such as a shared
+    // library that is read-only or being replaced.
+    property bool writable: true
     signal notificationRequested(string message, int timeout)
 
     readonly property bool available: history !== null && libraryKey !== ""
@@ -67,7 +70,7 @@ Local.FittedDialog {
 
     // Validates the complete snapshot before changing anything.
     function restoreSelected() {
-        if (!available || !selected || !selected.valid)
+        if (!available || !writable || !selected || !selected.valid)
             return false
         var read = history.read(libraryKey, selected.id)
         var decoded = read.status === "ok" ? backupFormat.decode(read.text) : { status: "invalid-format" }
@@ -178,7 +181,8 @@ Local.FittedDialog {
                 objectName: "restoreSnapshotButton"
                 icon.name: "document-revert"
                 text: i18n("Restore…")
-                enabled: dialog.selected !== null && dialog.selected.valid && dialog.store.configurationValid
+                enabled: dialog.writable && dialog.selected !== null && dialog.selected.valid
+                    && dialog.store.configurationValid
                 onClicked: restoreConfirmation.open()
             }
         }
