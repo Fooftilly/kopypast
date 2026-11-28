@@ -441,6 +441,18 @@ msgstr ""
 msgid "AM/PM marker"
 msgstr ""
 
+#: package/contents/ui/SnippetRow.qml
+msgid "Favorite"
+msgstr ""
+
+#: package/contents/ui/SnippetRow.qml
+msgid "Manage snippet"
+msgstr ""
+
+#: package/contents/ui/SnippetRow.qml
+msgid "New!"
+msgstr ""
+
 #: package/contents/ui/TemplateFieldsDialog.qml
 msgid "Fill template fields"
 msgstr ""
@@ -773,18 +785,6 @@ msgstr ""
 
 #: package/contents/ui/main.qml
 msgid "Try a different search term, category or tag"
-msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Favorite"
-msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Manage snippet"
-msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "New!"
 msgstr ""
 
 #: package/contents/ui/main.qml
