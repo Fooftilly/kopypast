@@ -75,13 +75,13 @@ TestCase {
     }
 
     function test_limitOnlyAffectsDisplay() {
-        const long = "x".repeat(600) + " review"
+        const longText = "x".repeat(600) + " review"
         // Without a limit nothing changes.
-        compare(highlighter.highlight(long, "review").text, "x".repeat(600) + " <b>review</b>")
+        compare(highlighter.highlight(longText, "review").text, "x".repeat(600) + " <b>review</b>")
         // A match past the visible start is not shown, so nothing is styled.
-        compare(highlighter.highlight(long, "review", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
-        compare(highlighter.highlight(long, "", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
-        compare(highlighter.highlight("review " + long, "review", 512), {
+        compare(highlighter.highlight(longText, "review", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
+        compare(highlighter.highlight(longText, "", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
+        compare(highlighter.highlight("review " + longText, "review", 512), {
             text: "<b>review</b> " + "x".repeat(505) + "\u2026", highlighted: true
         })
         // Short text is untouched and gets no ellipsis.
@@ -108,7 +108,7 @@ TestCase {
     }
 
     function test_zeroWidthCharactersDoNotCount() {
-        // Text after a long run of zero-width characters can still be seen.
+        // Text after a longText run of zero-width characters can still be seen.
         for (const filler of ["\u200b", "\u200d", "\ufe0f", "\u0301", "\u2060", "\n", "\udb40\udc20"]) {
             const text = filler.repeat(600) + "review"
             compare(highlighter.clip(text, 512), text)
@@ -140,9 +140,9 @@ TestCase {
             // Without a measurement the count alone decides.
             compare(highlighter.highlight(text, "review", 512).highlighted, false)
         }
-        // Ordinary long text still fills the label and stays cut.
-        const long = "word ".repeat(2000)
-        const cut = highlighter.highlight(long, "word", 512, fills)
+        // Ordinary longText text still fills the label and stays cut.
+        const longText = "word ".repeat(2000)
+        const cut = highlighter.highlight(longText, "word", 512, fills)
         verify(cut.text.endsWith("\u2026"))
         // 512 characters plus the bold tags, far from all 10,000.
         verify(cut.text.length < 2000)
