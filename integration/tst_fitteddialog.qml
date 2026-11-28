@@ -66,7 +66,8 @@ Item {
             waitForItemPolished(editor.footer)
             verifyInsideWindow(editor.background, 18, "editor")
             verifyInsideWindow(findChild(editor.footer, "saveSnippetButton"), 18, "Save button")
-            const buttons = editor.footer.contentChildren
+            // The footer is a DialogButtonBox, typed Item on Dialog.
+            const buttons = editor.footer.contentChildren // qmllint disable missing-property
             verify(buttons.length >= 2)
             for (let i = 0; i < buttons.length; ++i)
                 verifyInsideWindow(buttons[i], 18, "footer button " + i)

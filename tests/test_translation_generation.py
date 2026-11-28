@@ -44,6 +44,7 @@ class TranslationGeneration(unittest.TestCase):
     def assert_outputs_unchanged(self):
         self.assertEqual(self.pot.read_text(encoding="utf-8"), "old template")
         self.assertEqual(self.mo.read_bytes(), b"old catalog")
+        self.assertEqual((self.translate / "aa.po").read_text(encoding="utf-8"), VALID_PO)
 
     def test_extraction_failure(self):
         tools = self.root / "tools"
@@ -57,12 +58,30 @@ class TranslationGeneration(unittest.TestCase):
         self.assertIn("extraction-failed", result.stderr)
         self.assert_outputs_unchanged()
 
-    def test_compilation_failure(self):
+    def test_merge_failure(self):
         # The valid catalog sorts first. A later failure must not replace it.
         (self.translate / "zz.po").write_text('msgid "unterminated\n', encoding="utf-8")
         result = self.run_generator()
         self.assertNotEqual(result.returncode, 0)
         self.assert_outputs_unchanged()
+
+    def test_compilation_failure(self):
+        # Every catalog merges; compiling the second one fails. msgfmt is
+        # wrapped so the failure is certain to come from the compile step.
+        (self.translate / "zz.po").write_text(VALID_PO, encoding="utf-8")
+        tools = self.root / "tools"
+        tools.mkdir()
+        msgfmt = tools / "msgfmt"
+        msgfmt.write_text(
+            '#!/bin/sh\ncase "$*" in *zz.mo*) echo compile-failed >&2; exit 1;; esac\n'
+            f'exec {shutil.which("msgfmt")} "$@"\n', encoding="utf-8")
+        msgfmt.chmod(0o755)
+        env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"])
+        result = self.run_generator(env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("compile-failed", result.stderr)
+        self.assert_outputs_unchanged()
+        self.assertEqual((self.translate / "zz.po").read_text(encoding="utf-8"), VALID_PO)
 
     def test_success(self):
         result = self.run_generator()
@@ -73,6 +92,21 @@ class TranslationGeneration(unittest.TestCase):
             ["msgunfmt", str(self.mo)], capture_output=True, text=True, check=True
         )
         self.assertIn('msgstr "Translated"', compiled.stdout)
+
+    def test_merge_leaves_new_strings_empty(self):
+        ui = self.root / "package" / "contents" / "ui" / "main.qml"
+        ui.write_text('import QtQuick\nItem { property string a: i18n("Hello"); '
+                      'property string b: i18n("Hello there") }\n', encoding="utf-8")
+        (self.translate / "aa.po").write_text(
+            VALID_PO + '\nmsgid "Goodbye"\nmsgstr "Removed"\n', encoding="utf-8")
+        result = self.run_generator()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        merged = (self.translate / "aa.po").read_text(encoding="utf-8")
+        self.assertIn('msgid "Hello"\nmsgstr "Translated"', merged)
+        # A similar new string gets no guessed translation.
+        self.assertIn('msgid "Hello there"\nmsgstr ""', merged)
+        self.assertNotIn("fuzzy", merged)
+        self.assertIn('#~ msgid "Goodbye"', merged)
 
 
 if __name__ == "__main__":
