@@ -120,6 +120,7 @@ perl -0pi -e '
     s/^(        started\(snippetId\)\n)/$1        console.warn("KOPYPAST_DRAG_STARTED")\n/m;
     s/^(    function finish\(dropAction\) \{\n)/$1        console.warn("KOPYPAST_DRAG_FINISHED " + dropAction + " " + typeof dropAction + " " + Number(dropAction) + " " + snippetId)\n/m;
     s/^(    signal dropped\(string snippetId\)\n)/$1    onDropped: function(id) { console.warn("KOPYPAST_DRAG_DROPPED " + id) }\n/m;
+    s/^(    signal dropped\(string snippetId\)\n)/$1    PointHandler { parent: source.parent; onActiveChanged: console.warn("KOPYPAST_ROW_POINT " + active + " " + source.snippetId) }\n/m;
 ' "$ui/SnippetDragSource.qml"
 for probe in KOPYPAST_DRAG_TARGET KOPYPAST_DRAG_READY KOPYPAST_DROP_USED; do
     grep -Fq "$probe" "$ui/main.qml"
@@ -147,6 +148,10 @@ else
     # On X11 the window's actual geometry is known to the client.
     source_x=$global_x
     source_y=$global_y
+    for window in $(DISPLAY="$output_display" xdotool search --pid "$viewer" 2>/dev/null); do
+        DISPLAY="$output_display" xdotool getwindowname "$window" || true
+        DISPLAY="$output_display" xdotool getwindowgeometry "$window" || true
+    done
     viewer_rect=($((global_x - local_x)) $((global_y - local_y)) 0 0)
 fi
 echo "Popup at ${viewer_rect[*]}, first snippet at $source_x $source_y"
