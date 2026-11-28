@@ -18,7 +18,7 @@ cd packaging/arch
 makepkg -si
 ```
 
-Until the next release, the PKGBUILD builds the published 2.0.0 release. That release does not have `ModuleInfo` or automatic backup history yet. The next release updates `pkgver` and `sha256sums`, and then the package installs them too.
+The PKGBUILD builds the published 2.1.0 release, with the global shortcut. Each release updates `pkgver` and `sha256sums` after its tag exists, because the checksum is that of the tag's archive.
 
 - Widget: `/usr/share/plasma/plasmoids/io.github.fooftilly.kopypast`
 - Module: `/usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio`
