@@ -39,6 +39,7 @@ export XDG_CACHE_HOME="$HOME/.cache"
 export XDG_RUNTIME_DIR="$sandbox/runtime"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"
+export LANG=C.UTF-8
 export QT_FORCE_STDERR_LOGGING=1
 export QT_LOGGING_RULES="*.warning=true;*.critical=true;qml.debug=true"
 # The probes below read their commands from a local file.
@@ -117,6 +118,11 @@ case "$QT_QPA_PLATFORM" in
         ;;
     *) exit 2 ;;
 esac
+
+# Services that D-Bus starts on demand, such as kactivitymanagerd, need the
+# session's display and directories.
+dbus-update-activation-environment HOME XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME XDG_RUNTIME_DIR \
+    XDG_SESSION_TYPE QT_QPA_PLATFORM QT_QUICK_BACKEND LANG ${DISPLAY:+DISPLAY} ${WAYLAND_DISPLAY:+WAYLAND_DISPLAY}
 
 namespace=$(jq -er '.KPlugin.Id' package/metadata.json)
 # {YEAR} is resolved when the drag starts; the receiver expects the result.
