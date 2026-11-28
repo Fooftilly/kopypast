@@ -143,15 +143,11 @@ PlasmoidItem {
         id: popupContent
 
         property var lastDeletion: null
-        // Incremented on every library switch. A template opened for one
-        // library must not copy or record use in another.
-        property int libraryGeneration: 0
-        property int templateGeneration: -1
         // An undo record belongs to the store it was removed from.
         Connections {
             target: libraryRouter
             function onSelectedLibraryChanged() {
-                popupContent.libraryGeneration++
+                snippetActions.libraryChanged()
                 popupContent.lastDeletion = null
                 if (templateDialog.visible)
                     templateDialog.reject()
@@ -198,61 +194,28 @@ PlasmoidItem {
                 Qt.callLater(focusOnOpen)
         }
 
-        function copySnippet(snippet) {
-            if (!snippet || templateDialog.visible || managing)
-                return
-
-            var names = variableHandler.placeholderNames(snippet.text)
-            if (names.length > 0) {
-                closeController.cancelPending()
-                templateGeneration = libraryGeneration
-                templateDialog.openTemplate(snippet.id, snippet.text, names)
-                return
+        // Copy and drag semantics, separate from the layout below.
+        Local.SnippetActions {
+            id: snippetActions
+            store: snippetModel
+            clipboard: clipboardWriter
+            variables: variableHandler
+            popupCloser: closeController
+            panel: root.isPanel
+            pinned: plasmoid.configuration.isPinned
+            clearSearchOnCopy: plasmoid.configuration.clearSearchOnCopy
+            busy: templateDialog.visible || popupContent.managing
+            onTemplateRequested: function(snippetId, text, names) {
+                templateDialog.openTemplate(snippetId, text, names)
             }
-
-            copyResolvedSnippet(snippet.id, variableHandler.processVariables(snippet.text))
-        }
-
-        function copyResolvedSnippet(snippetId, processedText) {
-            if (!snippetModel.configurationValid || snippetModel.indexOfId(snippetId) < 0)
-                return
-
-            // Count a use and close only after the text reached the clipboard.
-            if (!clipboardWriter.copyText(processedText)) {
-                console.warn("Kopypast: no clipboard helper is available")
-                return
-            }
-            snippetModel.recordUse(snippetId)
-
-            if (plasmoid.configuration.isPinned || !isPanel) {
+            onCopyConfirmed: {
                 root.isCopied = true
                 resetTimer.restart()
             }
-
-            if (isPanel && !plasmoid.configuration.isPinned) {
-                closeController.requestClose()
-            } else if (plasmoid.configuration.clearSearchOnCopy) {
+            onClearSearchRequested: {
                 searchField.clear()
                 root.searchQuery = ""
             }
-        }
-
-        // Text for dropping into another application. Template fields
-        // need the dialog, so such snippets are copied rather than dragged.
-        function dragText(snippet) {
-            if (!snippet || templateDialog.visible || managing || !snippetModel.configurationValid)
-                return null
-            if (variableHandler.placeholderNames(snippet.text).length > 0)
-                return null
-            return variableHandler.processVariables(snippet.text)
-        }
-
-        function finishDrop(snippetId) {
-            if (!snippetModel.configurationValid || snippetModel.indexOfId(snippetId) < 0)
-                return
-            snippetModel.recordUse(snippetId)
-            if (isPanel && !plasmoid.configuration.isPinned)
-                closeController.requestClose()
         }
 
         function showEditor(id) {
@@ -347,9 +310,7 @@ PlasmoidItem {
             preferredHeight: Math.min(implicitHeight, parent.height)
             processor: variableHandler
             onCopyRequested: function(snippetId, resolvedText) {
-                if (popupContent.templateGeneration !== popupContent.libraryGeneration)
-                    return
-                popupContent.copyResolvedSnippet(snippetId, resolvedText)
+                snippetActions.copyTemplateResult(snippetId, resolvedText)
             }
         }
 
@@ -458,43 +419,16 @@ PlasmoidItem {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            ListView {
+            Local.SnippetList {
                 id: snippetList
-                property var filteredModel: categoryFilter.applyTag(
+                records: categoryFilter.applyTag(
                     categoryFilter.apply(snippetModel.getFilteredSnippets(plasmoid.configuration.sortMode, root.searchQuery,
                             plasmoid.configuration.fuzzySearch),
                         popupContent.categoryKey), popupContent.tagKey)
-
-                model: filteredModel
-                clip: true
                 focus: plasmoid.configuration.useKbdNavigation && !searchField.enabled
-                keyNavigationEnabled: plasmoid.configuration.useKbdNavigation
-                currentIndex: -1
-
-                function resetSelection() {
-                    currentIndex = count > 0 ? 0 : -1
-                }
-
-                function selectRelative(direction) {
-                    if (count === 0) {
-                        currentIndex = -1
-                        return
-                    }
-                    currentIndex = currentIndex < 0 ? 0 : Math.max(0, Math.min(count - 1, currentIndex + direction))
-                    positionViewAtIndex(currentIndex, ListView.Contain)
-                }
-
-                function handleSelection() {
-                    if (!templateDialog.visible && !popupContent.managing && plasmoid.configuration.useKbdNavigation && currentIndex >= 0 && currentIndex < count)
-                        popupContent.copySnippet(filteredModel[currentIndex])
-                }
-
-                onCountChanged: resetSelection()
-                onModelChanged: resetSelection()
-                Component.onCompleted: resetSelection()
-                Keys.enabled: plasmoid.configuration.useKbdNavigation
-                Keys.onEnterPressed: handleSelection()
-                Keys.onReturnPressed: handleSelection()
+                keyboardNavigation: plasmoid.configuration.useKbdNavigation
+                canActivate: !templateDialog.visible && !popupContent.managing
+                onActivated: function(snippet) { snippetActions.copySnippet(snippet) }
 
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
@@ -517,98 +451,24 @@ PlasmoidItem {
                     explanation: i18n("Try a different search term, category or tag")
                 }
 
-                delegate: Kirigami.SwipeListItem {
-                    id: snippetDelegate
+                delegate: Local.SnippetRow {
                     width: ListView.view.width
-                    implicitHeight: Kirigami.Units.iconSizes.large + Kirigami.Units.smallSpacing
-                    highlighted: plasmoid.configuration.useKbdNavigation && ListView.isCurrentItem
-
-                    contentItem: RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Kirigami.Units.smallSpacing
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-
-                            Label {
-                                Layout.fillWidth: true
-                                readonly property var displayText: searchHighlighter.highlight(modelData.title, root.searchQuery)
-                                text: displayText.text
-                                textFormat: displayText.highlighted ? Text.StyledText : Text.PlainText
-                                Accessible.name: modelData.title
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                // Keep text readable on the selection colour.
-                                color: snippetDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                            }
-
-                            Label {
-                                Layout.fillWidth: true
-                                readonly property var displayText: searchHighlighter.highlight(modelData.text, root.searchQuery)
-                                text: displayText.text
-                                textFormat: displayText.highlighted ? Text.StyledText : Text.PlainText
-                                Accessible.name: modelData.text
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                                color: snippetDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-                                opacity: 0.7
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                                visible: !plasmoid.configuration.showOnlyTitles
-                            }
-                        }
-
-                        Kirigami.Icon {
-                            visible: modelData.favorite
-                            source: "rating"
-                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                            Accessible.name: i18n("Favorite")
-                        }
-
-                        ToolButton {
-                            icon.name: "overflow-menu"
-                            display: ToolButton.IconOnly
-                            Accessible.name: i18n("Manage snippet")
-                            ToolTip.text: Accessible.name
-                            ToolTip.visible: hovered
-                            enabled: root.storeWritable
-                            onClicked: {
-                                closeController.cancelPending()
-                                actionsMenu.snippetId = modelData.id
-                                actionsMenu.popup()
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.alignment: Qt.AlignVCenter
-                            Layout.rightMargin: Kirigami.Units.smallSpacing
-                            implicitWidth: badgeLabel.implicitWidth + Kirigami.Units.cornerRadius * 2
-                            implicitHeight: Math.round(Kirigami.Units.iconSizes.sizeForLabels * 1.3)
-                            radius: Kirigami.Units.cornerRadius
-                            color: Kirigami.Theme.positiveTextColor
-                            visible: plasmoid.configuration.showNewBadges && modelData.isNew
-
-                            Label {
-                                id: badgeLabel
-                                anchors.centerIn: parent
-                                text: i18n("New!")
-                                font.bold: true
-                                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-                            }
-                        }
+                    snippet: modelData
+                    searchQuery: root.searchQuery
+                    highlighter: searchHighlighter
+                    showPreview: !plasmoid.configuration.showOnlyTitles
+                    showNewBadge: plasmoid.configuration.showNewBadges
+                    selected: plasmoid.configuration.useKbdNavigation && ListView.isCurrentItem
+                    manageEnabled: root.storeWritable
+                    resolveDragText: function() { return snippetActions.dragText(modelData) }
+                    onActivated: function(snippet) { snippetActions.copySnippet(snippet) }
+                    onManageRequested: function(snippetId) {
+                        closeController.cancelPending()
+                        actionsMenu.snippetId = snippetId
+                        actionsMenu.popup()
                     }
-
-                    onClicked: popupContent.copySnippet(modelData)
-
-                    // Drag the row into another application to drop its text.
-                    Local.SnippetDragSource {
-                        snippetId: modelData.id
-                        resolveText: function() { return popupContent.dragText(modelData) }
-                        // A close still pending from an earlier copy must not
-                        // collapse the popup while the system drag runs.
-                        onStarted: closeController.cancelPending()
-                        onDropped: function(snippetId) { popupContent.finishDrop(snippetId) }
-                    }
+                    onDragStarted: snippetActions.dragStarted()
+                    onDropped: function(snippetId) { snippetActions.finishDrop(snippetId) }
                 }
             }
         }
@@ -632,8 +492,7 @@ PlasmoidItem {
                     }
                     if (plasmoid.configuration.isPinned)
                         return
-                    snippetList.currentIndex = -1
-                    snippetList.positionViewAtBeginning()
+                    snippetList.clearSelection()
                     if (plasmoid.configuration.clearSearchOnCopy) {
                         searchField.clear()
                         root.searchQuery = ""

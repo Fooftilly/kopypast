@@ -118,7 +118,7 @@ start_viewer() {
     SEED="$seed" perl -0pi -e '
         s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n        clipboardWriter.load();\n        console.warn("KOPYPAST_POPUP_BACKEND " + clipboardWriter.backendName)\n    }\n/m;
         s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Connections { target: templateDialog; function onOpened() { Qt.callLater(templateDialog.accept) } }\n        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_POPUP_TARGET " + Math.round(g.x) + " " + Math.round(g.y)) } } }\n        Timer { running: true; interval: 500; onTriggered: { popupContent.Window.window.showFullScreen(); plasmoid.configuration.useKbdNavigation = true; snippetList.currentIndex = 0; snippetList.forceActiveFocus(); console.warn("KOPYPAST_POPUP_READY") } }\n/m;
-        s/^(            snippetModel\.recordUse\(snippetId\)\n)/$1            console.warn("KOPYPAST_POPUP_COPIED")\n            const copiedWindow = popupContent.Window.window\n            Qt.callLater(function() { copiedWindow.hide(); console.warn("KOPYPAST_POPUP_HIDDEN") })\n/m;
+        s/^(            id: snippetActions\n)/$1            onCopied: { console.warn("KOPYPAST_POPUP_COPIED"); const copiedWindow = popupContent.Window.window; Qt.callLater(function() { copiedWindow.hide(); console.warn("KOPYPAST_POPUP_HIDDEN") }) }\n/m;
     ' "$main"
     grep -Fq KOPYPAST_POPUP_BACKEND "$main"
     grep -Fq KOPYPAST_POPUP_READY "$main"
