@@ -279,27 +279,24 @@ private slots:
         // A second action asking for the same key does not get it, and
         // says so instead of reporting the key as working.
         GlobalShortcut loser;
-        QSignalSpy loserActivated(&loser, &GlobalShortcut::activated);
         loser.setComponentName(component);
         loser.setComponentDisplayName(QStringLiteral("Kopypast test"));
         loser.setActionName(QStringLiteral("loser"));
         loser.setText(QStringLiteral("Second widget"));
         loser.setShortcut(QStringLiteral("Meta+Ctrl+F9"));
         QVERIFY(waitForRegistration(loser));
-        QTest::qWait(200);
-        qInfo() << "loser active" << loser.activeShortcut() << "held by"
-                << loser.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("loser"))
-                << "winner sees" << shortcut.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("daemon"));
         QTRY_COMPARE(loser.status(), QStringLiteral("conflict"));
+        // The service's own registry holds the key for the first action only.
+        const auto owners = KGlobalAccel::globalShortcutsByKey(QKeySequence(QStringLiteral("Meta+Ctrl+F9")));
+        QCOMPARE(owners.size(), 1);
+        QCOMPARE(owners.first().uniqueName(), QStringLiteral("daemon"));
+        QVERIFY(KGlobalAccel::self()->shortcut(actionOf(loser)).isEmpty());
         QCOMPARE(loser.shortcut(), QStringLiteral("Meta+Ctrl+F9"));
         QCOMPARE(loser.activeShortcut(), QString());
         QCOMPARE(loser.conflictFor(QStringLiteral("Meta+Ctrl+F9"), component, QStringLiteral("loser")),
                  QStringLiteral("Kopypast test: Copy the last used snippet again"));
         QCOMPARE(shortcut.status(), QStringLiteral("active"));
-        activated.clear();
-        QVERIFY(bus.call(press).type() != QDBusMessage::ErrorMessage);
-        QVERIFY(activated.wait(5000));
-        QCOMPARE(loserActivated.count(), 0);
+        QCOMPARE(shortcut.activeShortcut(), QStringLiteral("Meta+Ctrl+F9"));
 
         // Clearing the refused key ends the conflict, and says so.
         QSignalSpy loserState(&loser, &GlobalShortcut::stateChanged);

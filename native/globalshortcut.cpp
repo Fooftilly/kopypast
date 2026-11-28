@@ -99,10 +99,6 @@ QString GlobalShortcut::computeStatus() const
         return QStringLiteral("unavailable");
     if (m_activeShortcut != m_shortcut)
         return QStringLiteral("conflict");
-    // The service may keep the requested key for this action although
-    // another action, for example another widget's, already holds it.
-    if (!m_conflictingOwner.isEmpty())
-        return QStringLiteral("conflict");
     return QStringLiteral("active");
 }
 
@@ -228,7 +224,11 @@ void GlobalShortcut::applyShortcut()
     if (!m_action)
         return;
     QList<QKeySequence> keys;
-    if (!m_shortcut.isEmpty())
+    // The service lets several actions hold one key and gives a press to
+    // the oldest, so never ask for a key another action already holds.
+    // The configured key stays as the preference and shows as a conflict.
+    if (!m_shortcut.isEmpty()
+        && conflictFor(m_shortcut, m_componentName, m_actionName).isEmpty())
         keys.append(QKeySequence::fromString(m_shortcut, QKeySequence::PortableText));
     // The widget's configuration is the source of the key, so the stored
     // keys are replaced rather than loaded.
@@ -248,8 +248,6 @@ void GlobalShortcut::refreshState()
     const QString active = m_action && m_serviceAvailable
         ? firstKey(KGlobalAccel::self()->shortcut(m_action)) : QString();
     m_activeShortcut = active;
-    m_conflictingOwner = m_action && m_serviceAvailable && !m_shortcut.isEmpty()
-        ? conflictFor(m_shortcut, m_componentName, m_actionName) : QString();
     const QString current = computeStatus();
     if (current == m_status && active == m_reportedActive)
         return;
