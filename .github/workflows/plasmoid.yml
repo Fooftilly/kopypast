@@ -223,14 +223,21 @@ jobs:
         platform: [xcb, wayland]
     steps:
       - name: Install Plasma, KWin and test dependencies
-        run: pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin kwin-x11 qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
+        run: |
+          pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
+          # KWin's X11 session moves to its own package in newer releases.
+          if [ "${{ matrix.platform }}" = xcb ] && ! command -v kwin_x11 >/dev/null; then
+            pacman -S --noconfirm --needed kwin-x11
+          fi
+          command -v kwin_wayland
+          [ "${{ matrix.platform }}" != xcb ] || command -v kwin_x11
 
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Record versions
-        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin kwin-x11 qt6-base qt6-declarative
+        run: pacman -Q plasma-workspace plasma-desktop libplasma kwin qt6-base qt6-declarative
 
       - name: Drag, click and focus in a panel popup
         env:
