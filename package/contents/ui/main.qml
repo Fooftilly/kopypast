@@ -22,7 +22,9 @@ PlasmoidItem {
     property string searchQuery: ""
     readonly property bool isPanel: plasmoid.formFactor === 2 || plasmoid.formFactor === 3
     readonly property var closeDelayValues: [0, 700, 1000, 1500]
-    hideOnWindowDeactivate: !plasmoid.configuration.isPinned
+    // Pinning keeps the popup open in every case; turning off closing on
+    // focus loss only keeps it open when another window takes focus.
+    hideOnWindowDeactivate: !plasmoid.configuration.isPinned && plasmoid.configuration.closeOnFocusLoss
 
     // Optional native backend for an opt-in shared library. Without the
     // module, a saved shared selection stays blocked instead of silently

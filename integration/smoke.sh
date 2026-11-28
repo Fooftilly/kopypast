@@ -76,6 +76,10 @@ sed -i '/^    id: root$/a\    Component.onCompleted: console.warn("KOPYPAST_SMOK
 sed -i 's/^        Component\.onCompleted: Qt\.callLater(focusOnOpen)$/        Component.onCompleted: { Qt.callLater(focusOnOpen); console.warn("KOPYPAST_SMOKE_CONTENT_READY") }/' "$main"
 grep -Fq 'Component.onCompleted: console.warn("KOPYPAST_SMOKE_ROOT_READY")' "$main"
 grep -Fq 'console.warn("KOPYPAST_SMOKE_CONTENT_READY")' "$main"
+# Record whether the popup hides on focus loss for each relevant setting,
+# then restore the defaults.
+sed -i '/^    id: root$/a\    Timer { running: true; interval: 200; onTriggered: { const c = plasmoid.configuration; const states = []; for (const pinned of [false, true]) for (const close of [true, false]) { c.isPinned = pinned; c.closeOnFocusLoss = close; states.push(pinned + "/" + close + "=" + hideOnWindowDeactivate) } c.isPinned = false; c.closeOnFocusLoss = true; console.warn("KOPYPAST_SMOKE_FOCUS_LOSS " + states.join(" ")) } }' "$main"
+grep -Fq 'KOPYPAST_SMOKE_FOCUS_LOSS' "$main"
 
 # Qt built with journald support may send logs to a journal that is absent
 # in the container. Force all diagnostics into the captured stderr stream.
@@ -99,6 +103,16 @@ done
 if ! grep -Fq 'KOPYPAST_SMOKE_ROOT_READY' "$sandbox/viewer.log" ||
    ! grep -Fq 'KOPYPAST_SMOKE_CONTENT_READY' "$sandbox/viewer.log"; then
     echo "Plasma applet did not complete component creation (see viewer diagnostics below)"
+    exit 1
+fi
+expected_focus_loss="KOPYPAST_SMOKE_FOCUS_LOSS false/true=true false/false=false true/true=false true/false=false"
+for attempt in {1..10}; do
+    grep -Fq "KOPYPAST_SMOKE_FOCUS_LOSS" "$sandbox/viewer.log" && break
+    sleep 1
+done
+if ! grep -Fq "$expected_focus_loss" "$sandbox/viewer.log"; then
+    echo "Popup focus-loss setting not applied; expected: $expected_focus_loss"
+    grep -F "KOPYPAST_SMOKE_FOCUS_LOSS" "$sandbox/viewer.log" || true
     exit 1
 fi
 if grep -E 'QQmlComponent: Component is not ready|Error loading QML|Failed to load applet|Type .* unavailable|module ".*" is not installed|io\.github\.fooftilly\.kopypast/.*(ReferenceError|TypeError|SyntaxError|Cannot assign|Unable to assign)' "$sandbox/viewer.log"; then

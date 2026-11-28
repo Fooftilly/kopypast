@@ -42,6 +42,9 @@
         <entry name="closeAfterCopy" type="Int">
             <default>0</default>
         </entry>
+        <entry name="closeOnFocusLoss" type="Bool">
+            <default>true</default>
+        </entry>
         <!-- Legacy preference, read once when migrating existing instances. -->
         <entry name="sortByUsage" type="Bool">
             <default>false</default>
