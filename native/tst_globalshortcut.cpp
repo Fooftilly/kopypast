@@ -21,7 +21,7 @@ bool useDaemon()
     return qEnvironmentVariableIntValue("KOPYPAST_TEST_KGLOBALACCEL") == 1;
 }
 
-const QString component = QStringLiteral("kopypast-test");
+constexpr QLatin1String component("kopypast-test");
 
 QAction *actionOf(GlobalShortcut &shortcut)
 {
