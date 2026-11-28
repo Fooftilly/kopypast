@@ -46,10 +46,14 @@ GlobalShortcut::GlobalShortcut(QObject *parent)
 void GlobalShortcut::onServiceRegistered()
 {
     m_serviceAvailable = true;
+    m_recovering = true;
     // KGlobalAccel registers its actions again with the keys it last knew,
     // which are empty when it never reached the service. Ask for the
     // configured key once it is done.
-    QMetaObject::invokeMethod(this, &GlobalShortcut::applyShortcut, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this] {
+        m_recovering = false;
+        applyShortcut();
+    }, Qt::QueuedConnection);
     refreshState();
 }
 
@@ -253,9 +257,11 @@ void GlobalShortcut::onGlobalShortcutChanged(QAction *action, const QKeySequence
 {
     if (!m_action || action != m_action)
         return;
-    // Our own request: the service reports what it actually assigned,
-    // which is not a new preference of the user.
-    if (m_applying) {
+    // Our own request, or KGlobalAccel registering again with the keys the
+    // service had stored while it was away: the result of a registration,
+    // not a new preference of the user. The configured key is applied again
+    // once the service is back.
+    if (m_applying || m_recovering || !m_serviceAvailable) {
         refreshState();
         return;
     }

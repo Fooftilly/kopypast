@@ -31,7 +31,7 @@ cd packaging/arch
 makepkg -si
 ```
 
-Until the next release, it installs the published 2.0.0 release, which does not have automatic backup history or `ModuleInfo` yet.
+Until the next release, it installs the published 2.0.0 release, which does not have automatic backup history, `ModuleInfo` or the global shortcut yet.
 
 To build only the module on Arch, install `base-devel`, `cmake`, `ninja`, `qt6-declarative` and `kglobalaccel` first (`kglobalaccel` is only needed for the [global shortcut](#copy-the-last-snippet-again)):
 
@@ -55,7 +55,7 @@ Libraries are stored as versioned backup files in `~/.local/share/io.github.foof
 
 ## Copy the last snippet again
 
-With the optional native module built with KDE's `kglobalaccel` (the Arch package is), **Configure Kopypast → General → Shortcuts → Copy the last used snippet again** sets a system-wide key that copies the snippet you copied or dragged most recently, without opening the popup. It has no key by default. A snippet with fields opens the popup and asks for them first. If nothing was copied yet, the key opens the popup. The key also appears in **System Settings → Shortcuts** under Kopypast, and a change in either place shows in the other. Each widget has its own key. With a shared library, the last snippet any of its widgets used counts.
+With the optional native module built with KDE's `kglobalaccel` (the Arch package does this from the next release on; the pinned 2.0.0 release does not have the shortcut), **Configure Kopypast → General → Shortcuts → Copy the last used snippet again** sets a system-wide key that copies the snippet you copied or dragged most recently, without opening the popup. It has no key by default. A snippet with fields opens the popup and asks for them first. If nothing was copied yet, the key opens the popup. The key also appears in **System Settings → Shortcuts** under Kopypast, and a change in either place shows in the other. Each widget has its own key. With a shared library, the last snippet any of its widgets used counts.
 
 ## Automatic backup history
 

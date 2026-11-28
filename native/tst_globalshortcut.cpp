@@ -226,9 +226,16 @@ private slots:
         QCOMPARE(shortcut.activeShortcut(), QString());
         QCOMPARE(shortcut.shortcut(), QStringLiteral("Meta+Ctrl+F10"));
 
+        // The user picks another key while the service, which stored F10,
+        // is away. Registering again must not bring F10 back.
+        QSignalSpy shortcutSpy(&shortcut, &GlobalShortcut::shortcutChanged);
+        shortcut.setShortcut(QStringLiteral("Meta+Ctrl+F11"));
+        QCOMPARE(shortcutSpy.count(), 1);
         QVERIFY(startDaemon());
-        QTRY_COMPARE_WITH_TIMEOUT(shortcut.status(), QStringLiteral("active"), 10000);
-        QCOMPARE(shortcut.activeShortcut(), QStringLiteral("Meta+Ctrl+F10"));
+        QTRY_COMPARE_WITH_TIMEOUT(shortcut.activeShortcut(), QStringLiteral("Meta+Ctrl+F11"), 10000);
+        QCOMPARE(shortcut.status(), QStringLiteral("active"));
+        QCOMPARE(shortcut.shortcut(), QStringLiteral("Meta+Ctrl+F11"));
+        QCOMPARE(shortcutSpy.count(), 1);
         KGlobalAccel::self()->removeAllShortcuts(actionOf(shortcut));
     }
 

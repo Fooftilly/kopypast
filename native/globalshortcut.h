@@ -100,4 +100,6 @@ private:
     bool m_registrationScheduled = false;
     // Inside our own call to KGlobalAccel, whose echo is not a user change.
     bool m_applying = false;
+    // The service came back and the configured key is not applied yet.
+    bool m_recovering = false;
 };
