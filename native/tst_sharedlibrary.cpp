@@ -7,9 +7,11 @@
 #include <QQmlEngine>
 #include <QStandardPaths>
 #include <QTemporaryDir>
-#include <QtTest>
+#include <QSignalSpy>
+#include <QTest>
 
-class SharedLibraryTest : public QObject
+// QTEST_GUILESS_MAIN creates the test object on the stack, so it never has a parent.
+class SharedLibraryTest : public QObject // clazy:exclude=ctor-missing-parent-argument
 {
     Q_OBJECT
 private:

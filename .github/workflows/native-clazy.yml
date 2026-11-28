@@ -1,0 +1,49 @@
+name: Native Clazy analysis
+
+# Advisory: not a required check. native/run-clazy.sh exits 1 for findings
+# and 2 when the analysis itself failed; the summary says which.
+on:
+  pull_request:
+    paths:
+      - 'native/**'
+      - '.github/workflows/native-clazy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clazy:
+    name: Clazy analysis
+    runs-on: ubuntu-latest
+    # Current Arch on purpose, like the other Arch jobs: the module is built
+    # against the Qt that users have. Old Arch packages are not kept on the
+    # mirrors, so the exact toolchain of each run is recorded instead.
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Install Qt, Clang and Clazy
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja python clang clazy qt6-declarative
+      - name: Record the toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          versions=$(pacman -Q clang clazy qt6-base qt6-declarative cmake)
+          echo "$versions"
+          { echo '### Toolchain'; echo '```'; echo "$versions"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "To reproduce with these packages, use the Arch Linux Archive for the run's date." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run Clazy
+        shell: bash
+        run: |
+          set +e
+          bash native/run-clazy.sh build/native-clazy
+          status=$?
+          case "$status" in
+            0) echo "Clazy: no findings." >> "$GITHUB_STEP_SUMMARY" ;;
+            1) echo "Clazy: findings reported, see the annotations." >> "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "Clazy: the analysis failed to run (exit $status), see the log." >> "$GITHUB_STEP_SUMMARY" ;;
+          esac
+          exit "$status"
