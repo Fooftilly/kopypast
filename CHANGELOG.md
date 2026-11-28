@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Development
+
+- An advisory qmllint check for the widget and test QML (`tests/qmllint/run_qmllint.py`).
+
 ## 2.0.0
 
 First release of the maintained fork. It installs as a separate widget, `io.github.fooftilly.kopypast`, next to the original Kopypast 1.0.6. To bring your snippets over, use **Snippets → Backup** in the original widget and **Snippets → Restore** in this one.
