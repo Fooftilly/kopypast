@@ -16,8 +16,9 @@ compiled code.
 The Arch rows are the jobs in `.github/workflows/plasmoid.yml` and
 `native-fileio.yml`. The other rows are `.github/workflows/compatibility.yml`,
 which runs on every pull request and every Monday. Each Debian run writes the
-exact package versions to its job summary. The first passing run used
-libplasma 6.3.5, plasma-workspace 6.3.6, plasma-sdk 6.3.4 and Kirigami 6.13.0.
+exact package versions to its job summary. The first passing run, on
+2026-11-28, used libplasma 6.3.5, plasma-workspace 6.3.6, plasma-sdk 6.3.4,
+Kirigami 6.13.0, Qt 6.8.2 and Weston 14.0.2.
 
 Debian 13 is the oldest maintained distribution release that ships Plasma 6.
 No maintained distribution ships Plasma 6.0 to 6.2 any more, so those
@@ -26,8 +27,8 @@ that we know of, but nothing tests them. Report a problem on one of them and
 it will be fixed or the declared minimum raised.
 
 No maintained distribution ships Qt 6.5 to 6.7 with Plasma 6 either. The Qt 6.5
-job therefore builds the native module and runs its C++ and QML import tests
-against Qt's own 6.5 build, without Plasma.
+job therefore builds the native module against Qt's own 6.5.3 build and runs
+its `ctest` suite, without Plasma.
 
 ## What each environment checks
 
