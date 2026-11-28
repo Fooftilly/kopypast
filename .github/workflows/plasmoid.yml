@@ -58,6 +58,8 @@ jobs:
           done
           python -m unittest discover -s tests -p 'test_*.py'
           python tests/check_translations.py
+          python tests/check_catalog_sync.py
+          python translate/status.py >> "$GITHUB_STEP_SUMMARY"
           bash -n translate/update-pot.sh
           namespace=$(jq -er '.KPlugin.Id' package/metadata.json)
           for file in translate/*.po; do
@@ -207,3 +209,51 @@ jobs:
           QT_QPA_PLATFORM: wayland
           QT_QUICK_BACKEND: software
         run: xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash integration/popup-drag.sh
+
+  # The widget in a real Plasma panel: plasmashell under KWin, unlike the
+  # planar plasmoidviewer jobs above. Both run on Debian 13 (Plasma 6.3):
+  # Plasma 6.8 has no X11 session, and its KWin needs a GPU render device
+  # that CI does not have. docs/panel-testing.md covers current Plasma.
+  panel-session:
+    name: Plasma panel session (${{ matrix.platform }}, Debian 13)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [xcb, wayland]
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install Plasma, KWin and test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git jq perl dbus dbus-x11 gcc libc6-dev \
+            plasma-workspace plasma-desktop kwin-x11 kwin-wayland kactivitymanagerd kpackagetool6 \
+            qml-qt6 qt6-qpa-plugins qt6-wayland libwayland-dev plasma-wayland-protocols \
+            qml6-module-qtquick qml6-module-qtquick-window qml6-module-org-kde-kirigami \
+            libgl1-mesa-dri fonts-dejavu-core xvfb xauth xdotool
+          # kwin_wayland carries a file capability (CAP_SYS_NICE) outside the
+          # container's bounding set, so executing it fails with EPERM. A
+          # plain copy, found first in PATH, runs without it.
+          install -m 755 "$(command -v kwin_wayland)" /usr/local/bin/kwin_wayland
+          command -v kwin_x11 kwin_wayland plasmashell kpackagetool6 wayland-scanner /usr/lib/qt6/bin/qml
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Record versions
+        run: dpkg-query -W -f='${Package} ${Version}\n' plasma-workspace plasma-desktop libplasma6 kwin-x11 kwin-wayland qml-qt6
+
+      - name: Drag, click and focus in a panel popup
+        env:
+          QT_QPA_PLATFORM: ${{ matrix.platform }}
+          QT_QUICK_BACKEND: software
+        run: |
+          if [ "$QT_QPA_PLATFORM" = xcb ]; then
+            xvfb-run -a -s "-screen 0 1600x900x24" dbus-run-session -- bash integration/panel-session.sh
+          else
+            dbus-run-session -- bash integration/panel-session.sh
+          fi

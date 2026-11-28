@@ -24,7 +24,8 @@ PlasmoidItem {
     readonly property var closeDelayValues: [0, 700, 1000, 1500]
     // Pinning keeps the popup open in every case; turning off closing on
     // focus loss only keeps it open when another window takes focus.
-    hideOnWindowDeactivate: !plasmoid.configuration.isPinned && plasmoid.configuration.closeOnFocusLoss
+    // Configuration keys are dynamic properties that qmllint cannot see.
+    hideOnWindowDeactivate: !plasmoid.configuration.isPinned && plasmoid.configuration.closeOnFocusLoss // qmllint disable missing-property
 
     // Optional native backend for an opt-in shared library. Without the
     // module, a saved shared selection stays blocked instead of silently
