@@ -6,7 +6,7 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QTemporaryDir>
-#include <QtTest>
+#include <QTest>
 
 // QTEST_MAIN creates the test object on the stack, so it never has a parent.
 class BackupFileTest : public QObject // clazy:exclude=ctor-missing-parent-argument

@@ -5,7 +5,7 @@
 #include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlEngine>
-#include <QtTest>
+#include <QTest>
 
 // QTEST_MAIN creates the test object on the stack, so it never has a parent.
 class ClipboardTest : public QObject // clazy:exclude=ctor-missing-parent-argument
@@ -15,7 +15,7 @@ private slots:
     void copy_data()
     {
         QTest::addColumn<QString>("text");
-        QTest::newRow("empty") << QStringLiteral("");
+        QTest::newRow("empty") << QString();
         QTest::newRow("plain") << QStringLiteral("plain text");
         QTest::newRow("unicode") << QStringLiteral("čćž 日本語 😀");
         QTest::newRow("whitespace") << QStringLiteral("  line one\n\tline two\n\n");
