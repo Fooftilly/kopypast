@@ -9,8 +9,9 @@ import "../package/contents/ui" as Local
 
 Item {
     id: fixture
-    width: 640
-    height: 640
+    // As large as the applet popup in a panel.
+    width: 450
+    height: 620
 
     function i18n(text) { return text }
 
@@ -19,9 +20,25 @@ Item {
         id: editor
         parent: fixture
         anchors.centerIn: parent
-        width: 520
+        width: 430
         height: 500
         processor: handler
+    }
+
+    // Sized the way the applet popup sizes it (main.qml). The test window
+    // itself is as large as a panel popup, so FittedDialog fits it to that.
+    Local.TemplateFieldsDialog {
+        id: fitted
+        parent: fixture
+        preferredWidth: Math.min(parent.width, 18 * 28)
+        preferredHeight: Math.min(implicitHeight, parent.height)
+        processor: handler
+    }
+
+    SignalSpy {
+        id: fittedCopied
+        target: fitted
+        signalName: "copyRequested"
     }
 
     SignalSpy {
@@ -39,9 +56,11 @@ Item {
         }
 
         function cleanup() {
-            if (editor.visible)
-                editor.reject()
-            tryCompare(editor, "visible", false)
+            for (const dialog of [editor, fitted]) {
+                if (dialog.visible)
+                    dialog.reject()
+                tryCompare(dialog, "visible", false)
+            }
         }
 
         function openTemplate(id, text) {
@@ -78,6 +97,42 @@ Item {
             tryCompare(editor, "snippetId", "")
             compare(editor.fieldNames, [])
             compare(editor.values, {})
+        }
+
+        // Every control must have a size and lie inside the dialog's visible
+        // content, or the user types into a field they cannot see.
+        function verifyShown(item, label) {
+            verify(item !== null, label + " not found")
+            verify(item.visible, label + " is hidden")
+            // The layout settles a frame or two after the dialog opens.
+            tryVerify(function() { return item.width > fitted.contentItem.width / 2 && item.height > 0 }, 2000,
+                      label + " is " + item.width + "x" + item.height + " in " + fitted.contentItem.width)
+            const box = item.mapToItem(fitted.contentItem, 0, 0, item.width, item.height)
+            verify(box.x >= 0 && box.y >= 0 && box.x + box.width <= fitted.contentItem.width + 0.5
+                   && box.y + box.height <= fitted.contentItem.height + 0.5,
+                   label + " at " + JSON.stringify(box) + " outside " + fitted.contentItem.width + "x" + fitted.contentItem.height)
+        }
+
+        function test_fieldsAreShownInThePopup() {
+            compare(fitted.hostWindow.width, 450)
+            compare(fitted.hostWindow.height, 620)
+            fitted.openTemplate("f", "Hello {{NAME}}", ["NAME"])
+            tryCompare(fitted, "opened", true)
+            const field = findChild(fitted.contentItem, "templateField_NAME")
+            const preview = findChild(fitted.contentItem, "resolvedTemplatePreview")
+            verifyShown(field, "NAME field")
+            verifyShown(preview, "Resolved text")
+            tryCompare(field, "activeFocus", true)
+            keyClick("N")
+            keyClick("i")
+            tryCompare(field, "text", "Ni")
+            compare(preview.text, "Hello Ni")
+            // Enter in the field copies, like OK.
+            fittedCopied.clear()
+            keyClick(Qt.Key_Return)
+            tryCompare(fittedCopied, "count", 1)
+            compare(fittedCopied.signalArguments[0][1], "Hello Ni")
+            tryCompare(fitted, "visible", false)
         }
 
         function test_cancelAndReopen() {

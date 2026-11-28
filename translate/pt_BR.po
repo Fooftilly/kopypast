@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 15:42+0000\n"
+"POT-Creation-Date: 2026-11-28 18:14+0000\n"
 "PO-Revision-Date: 2026-09-20 23:34-0300\n"
 "Last-Translator: Cristiano Fraga G. Nunes <cfgnunes@gmail.com>\n"
 "Language-Team: Brazilian Portuguese <LL@li.org>\n"
@@ -212,7 +212,7 @@ msgid "Could not delete every snapshot."
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
-msgid "Backup history needs the optional native module (see the README)."
+msgid "Backup history needs the <a href=\"%1\">optional native module</a>."
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
@@ -764,7 +764,7 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml
-msgid "Needs the optional native module (see the README)."
+msgid "Needs the <a href=\"%1\">optional native module</a>."
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
