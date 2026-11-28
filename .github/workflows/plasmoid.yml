@@ -227,7 +227,12 @@ jobs:
           pacman -Syu --noconfirm --needed git plasma-desktop plasma-workspace kwin qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth xdotool jq dbus perl
           # KWin's X11 session moves to its own package in newer releases.
           if [ "${{ matrix.platform }}" = xcb ] && ! command -v kwin_x11 >/dev/null; then
-            pacman -S --noconfirm --needed kwin-x11
+            pacman -Fy >/dev/null
+            provider=$(pacman -Fq usr/bin/kwin_x11 | head -n 1)
+            echo "kwin_x11 is in: ${provider:-no package}"
+            pacman -Ss '^kwin' || true
+            test -n "$provider"
+            pacman -S --noconfirm --needed "${provider##*/}"
           fi
           command -v kwin_wayland
           [ "${{ matrix.platform }}" != xcb ] || command -v kwin_x11
