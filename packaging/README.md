@@ -39,6 +39,8 @@ Install the widget with `kpackagetool6` as described in the main README. To buil
 | Fedora | `gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel` |
 | openSUSE | `gcc-c++ cmake ninja qt6-base-devel qt6-declarative-devel` |
 
+For the [global shortcut](../README.md#copy-the-last-snippet-again), also install the KGlobalAccel development package (`libkf6globalaccel-dev` on Debian and Ubuntu, `kf6-kglobalaccel-devel` on Fedora and openSUSE). CMake builds the shortcut when it finds the library; pass `-DKOPYPAST_GLOBAL_SHORTCUT=ON` to stop with an error instead when it is missing, or `OFF` to leave it out.
+
 Then build and install for the whole system:
 
 ```sh

@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install Qt, Clang and Clazy
-        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja python clang clazy qt6-declarative
+        run: pacman -Syu --noconfirm --needed git base-devel cmake ninja python clang clazy qt6-declarative kglobalaccel
       - name: Record the toolchain
         shell: bash
         run: |

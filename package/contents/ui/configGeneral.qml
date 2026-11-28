@@ -8,6 +8,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kcmutils
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrols as KQuickControls
 
 SimpleKCM {
     id: generalPage
@@ -27,6 +28,7 @@ SimpleKCM {
     property alias cfg_fuzzySearch: fuzzySearch.checked
     property alias cfg_handleVariables: handleVariables.checked
     property alias cfg_autoBackup: autoBackup.checked
+    property string cfg_recopyShortcut: ""
 
     // Automatic backups store files and need the optional native module.
     readonly property bool backupHistoryAvailable: {
@@ -40,6 +42,25 @@ SimpleKCM {
             return false
         }
     }
+
+    // The global shortcut needs the native module built with KGlobalAccel.
+    // The unregistered probe also looks up which action holds a key.
+    readonly property var globalShortcutProbe: {
+        try {
+            return Qt.createQmlObject(
+                "import io.github.fooftilly.kopypast.fileio 1.0; GlobalShortcut {}",
+                generalPage, "OptionalGlobalShortcutProbe")
+        } catch (error) {
+            return null
+        }
+    }
+    readonly property bool globalShortcutAvailable: globalShortcutProbe !== null
+    // Matches the action main.qml registers for this widget.
+    readonly property string recopyActionName: "recopy-last-snippet-"
+        + (plasmoid.containment ? plasmoid.containment.id : 0) + "-" + plasmoid.id
+    readonly property string recopyConflict: globalShortcutAvailable && cfg_recopyShortcut !== ""
+        ? globalShortcutProbe.conflictFor(cfg_recopyShortcut, "io.github.fooftilly.kopypast", recopyActionName)
+        : ""
 
     readonly property bool isPanel: plasmoid.formFactor === 2 || plasmoid.formFactor === 3
 
@@ -392,6 +413,61 @@ SimpleKCM {
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7
                     leftPadding: handleVariables.indicator.width + handleVariables.spacing
+                }
+            }
+
+            Item { implicitHeight: Kirigami.Units.largeSpacing }
+
+            ColumnLayout {
+                Kirigami.FormData.isSection: true
+
+                Kirigami.Heading {
+                    text: i18n("Shortcuts")
+                    level: 2
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                }
+            }
+
+            ColumnLayout {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+
+                RowLayout {
+                    Label {
+                        text: i18n("Copy the last used snippet again:")
+                    }
+
+                    KQuickControls.KeySequenceItem {
+                        id: recopyShortcut
+                        objectName: "recopyShortcut"
+                        enabled: generalPage.globalShortcutAvailable
+                        // QML converts the stored text to a key sequence, as
+                        // Plasma's own shortcut page does; qmllint cannot see that.
+                        keySequence: generalPage.cfg_recopyShortcut // qmllint disable incompatible-type
+                        onCaptureFinished: {
+                            if (keySequence !== generalPage.cfg_recopyShortcut)
+                                generalPage.cfg_recopyShortcut = keySequence
+                        }
+                    }
+                }
+
+                Label {
+                    objectName: "recopyShortcutConflict"
+                    visible: generalPage.recopyConflict !== ""
+                    text: i18n("This key is already used by “%1”, so it will not copy the last snippet. Choose another key or change that shortcut in System Settings.", generalPage.recopyConflict)
+                    textFormat: Text.PlainText
+                    color: Kirigami.Theme.negativeTextColor
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Label {
+                    text: generalPage.globalShortcutAvailable
+                        ? i18n("Copies the snippet you copied or dragged most recently, without opening the popup. A snippet with fields opens the popup to fill them in. You can also change this key in System Settings → Shortcuts.")
+                        : i18n("Needs the optional native module built with KDE global shortcut support (see the README).")
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
             }
 

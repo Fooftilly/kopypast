@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Install build and runtime dependencies
-        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative kirigami libplasma plasma-workspace kcmutils namcap sudo
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative kglobalaccel kirigami libplasma plasma-workspace kcmutils namcap sudo
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

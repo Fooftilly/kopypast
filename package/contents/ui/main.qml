@@ -84,6 +84,66 @@ PlasmoidItem {
         }
     }
 
+    // A system-wide shortcut that copies the most recently used snippet
+    // again without opening the popup. It needs the native module built
+    // with KGlobalAccel; the key is set in General settings or in System
+    // Settings → Shortcuts, and both stay in step.
+    property var recopyShortcut: null
+    // A snippet with fields that the popup should ask for once it is shown.
+    property string pendingTemplateId: ""
+
+    Local.LastSnippetCopier {
+        id: lastSnippetCopier
+        store: root.snippetModel
+        clipboard: clipboardWriter
+        variables: variableHandler
+        onCopied: {
+            root.isCopied = true
+            resetTimer.restart()
+        }
+        onTemplateRequested: function(snippetId) {
+            root.pendingTemplateId = snippetId
+            root.expanded = true
+        }
+        // Nothing was copied yet, so let the user pick a snippet.
+        onNothingToCopy: root.expanded = true
+        Component.onCompleted: {
+            try {
+                root.recopyShortcut = Qt.createQmlObject(
+                    "import io.github.fooftilly.kopypast.fileio 1.0; GlobalShortcut {}",
+                    lastSnippetCopier, "OptionalGlobalShortcut")
+            } catch (error) {
+                root.recopyShortcut = null
+                return
+            }
+            root.recopyShortcut.componentName = "io.github.fooftilly.kopypast"
+            root.recopyShortcut.componentDisplayName = Qt.binding(function() { return Plasmoid.title })
+            root.recopyShortcut.text = Qt.binding(function() {
+                return i18n("Copy the last used snippet again")
+            })
+            // Plasma keeps an applet's ID unique within its containment.
+            root.recopyShortcut.actionName = Qt.binding(function() {
+                return "recopy-last-snippet-" + (Plasmoid.containment ? Plasmoid.containment.id : 0)
+                    + "-" + Plasmoid.id
+            })
+            root.recopyShortcut.shortcut = Qt.binding(function() {
+                return plasmoid.configuration.recopyShortcut // qmllint disable missing-property
+            })
+        }
+    }
+
+    Connections {
+        target: root.recopyShortcut
+        function onActivated() {
+            lastSnippetCopier.trigger()
+        }
+        // Changed in System Settings → Shortcuts.
+        function onShortcutChanged() {
+            if (root.recopyShortcut.shortcut !== plasmoid.configuration.recopyShortcut) // qmllint disable missing-property
+                plasmoid.configuration.recopyShortcut = root.recopyShortcut.shortcut // qmllint disable missing-property
+        }
+    }
+
     // The store the popup shows: local snippets, or the selected library.
     readonly property var snippetModel: libraryRouter.activeStore
     readonly property bool storeWritable: libraryRouter.writable
@@ -210,11 +270,34 @@ PlasmoidItem {
                 snippetList.forceActiveFocus()
         }
 
+        // The global shortcut asked for a snippet with fields.
+        function openPendingTemplate() {
+            if (root.pendingTemplateId === "" || (root.isPanel && !root.expanded))
+                return
+            var snippetId = root.pendingTemplateId
+            root.pendingTemplateId = ""
+            // An open dialog or menu keeps the popup; the request is
+            // dropped rather than opening the fields dialog later.
+            if (templateDialog.visible || managing)
+                return
+            var snippet = snippetModel.get(snippetModel.indexOfId(snippetId))
+            if (snippet)
+                snippetActions.copySnippet(snippet)
+        }
+
         // The full representation may be created lazily, after expanded changes.
         Component.onCompleted: Qt.callLater(focusOnOpen)
         onVisibleChanged: {
             if (visible)
                 Qt.callLater(focusOnOpen)
+        }
+        Connections {
+            target: root
+            function onPendingTemplateIdChanged() {
+                Qt.callLater(popupContent.openPendingTemplate)
+            }
+            // Created by the expansion that the shortcut asked for.
+            Component.onCompleted: Qt.callLater(popupContent.openPendingTemplate)
         }
 
         // Copy and drag semantics, separate from the layout below.
@@ -365,6 +448,19 @@ PlasmoidItem {
             ]
         }
 
+        // The service gave the configured key to another action.
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "recopyShortcutConflict"
+            visible: root.recopyShortcut !== null && root.recopyShortcut.status === "conflict"
+            type: Kirigami.MessageType.Warning
+            text: visible
+                ? i18n("Another action already uses %1, so it does not copy the last snippet. Choose another key in the settings.",
+                    root.recopyShortcut.shortcut)
+                : ""
+        }
+
         Label {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
@@ -502,6 +598,7 @@ PlasmoidItem {
                 if (root.expanded) {
                     snippetList.resetSelection()
                     Qt.callLater(popupContent.focusOnOpen)
+                    Qt.callLater(popupContent.openPendingTemplate)
                 } else {
                     if (root.isPanel) {
                         if (templateDialog.visible)

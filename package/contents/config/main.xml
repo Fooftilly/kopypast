@@ -76,5 +76,9 @@
         <entry name="isPinned" type="Bool">
             <default>false</default>
         </entry>
+        <!-- QKeySequence portable text; empty means no key. Needs the native module. -->
+        <entry name="recopyShortcut" type="String">
+            <default></default>
+        </entry>
     </group>
 </kcfg>
