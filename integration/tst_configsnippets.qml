@@ -246,6 +246,36 @@ Item {
             page.cfg_snippets = localSnippets
         }
 
+        // The share dialog's own buttons must stay above its Cancel footer,
+        // and the whole dialog inside the settings page.
+        function test_shareDialogFitsItsContent() {
+            const page = loader.item
+            page.sharedLibraryBackend = fake
+            const button = findChild(page, "shareLibraryButton")
+            tryVerify(function() { return button.visible && button.enabled })
+            mouseClick(button)
+            const dialog = findChild(page, "shareLibraryDialog")
+            tryVerify(function() { return dialog.opened })
+            const footer = dialog.footer
+            verify(footer !== null)
+            const footerTop = footer.mapToItem(page, 0, 0).y
+            for (const name of ["libraryNameField", "createLibraryButton", "joinLibraryButton"]) {
+                const item = findChild(page, name)
+                waitForItemPolished(item)
+                const bottom = item.mapToItem(page, 0, item.height).y
+                verify(bottom <= footerTop + 0.5,
+                       name + " ends at " + bottom + " below the footer top " + footerTop
+                       + " (dialog height " + dialog.height + ", implicit " + dialog.implicitHeight
+                       + ", content implicit " + dialog.implicitContentHeight + ")")
+            }
+            const frame = dialog.background
+            const top = frame.mapToItem(page, 0, 0).y
+            const bottom = frame.mapToItem(page, 0, frame.height).y
+            verify(top >= -0.5 && bottom <= page.height + 0.5,
+                   "dialog spans " + top + "–" + bottom + " in a page of height " + page.height)
+            dialog.close()
+        }
+
         function collectLabels(item, labels) {
             for (const child of item.children) {
                 if (!child.visible)
