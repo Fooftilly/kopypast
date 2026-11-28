@@ -347,11 +347,13 @@ echo "PASS accepted drop from the panel popup"
 stop_receiver
 
 # 3. A refused drop transfers nothing, is not a use and schedules no close.
-# Focus-loss closing is off here so only the drop decides.
+# Focus-loss closing is off here so only the drop decides. The pointer goes
+# back into the popup at once, before closing on staying away can start.
 settings '{"closeOnFocusLoss":false,"isPinned":false}'
 start_receiver refuse
 open_popup
 drag_to_receiver "$sandbox/receiver-refuse.log"
+pointer mousemove "$row_x" "$row_y"
 grep -Fq KOPYPAST_DROP_REFUSED "$sandbox/receiver-refuse.log"
 if grep -Fq KOPYPAST_DROP_RECEIVED "$sandbox/receiver-refuse.log"; then
     echo "A refused drag delivered its text"
@@ -366,8 +368,9 @@ click "$icon_x" "$icon_y"
 wait_expanded false
 stop_receiver
 
-# 4. Focus loss: clicking another window closes the popup only when the
-# setting is on and the popup is not pinned.
+# 4. Focus loss: clicking another window closes the popup at once when the
+# setting is on, and once the pointer has stayed away when it is off. A
+# pinned popup stays open.
 start_receiver accept
 settings '{"closeOnFocusLoss":true,"isPinned":false}'
 open_popup
@@ -378,10 +381,12 @@ echo "PASS focus loss closes the popup"
 settings '{"closeOnFocusLoss":false,"isPinned":false}'
 open_popup
 click_outside accept
+pointer mousemove "$row_x" "$row_y"
 hold_expanded true
-click "$icon_x" "$icon_y"
+echo "PASS focus loss keeps the popup with closing off while the pointer returns"
+click_outside accept
 wait_expanded false
-echo "PASS focus loss keeps the popup with closing off"
+echo "PASS closing off closes the popup once the pointer stays away"
 
 settings '{"closeOnFocusLoss":true,"isPinned":true}'
 open_popup
