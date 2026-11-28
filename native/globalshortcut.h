@@ -50,7 +50,7 @@ public:
     void setShortcut(const QString &shortcut);
     bool registered() const { return !m_action.isNull(); }
     QString activeShortcut() const { return m_activeShortcut; }
-    QString status() const;
+    QString status() const { return m_status; }
 
     // The other global shortcut that already uses `shortcut`, as
     // "Component: Action", or an empty string when the key is free or is
@@ -82,6 +82,9 @@ private:
     void unregisterAction();
     void applyShortcut();
     void refreshState();
+    QString computeStatus() const;
+    void onServiceRegistered();
+    void onServiceUnregistered();
     void onGlobalShortcutChanged(QAction *action, const QKeySequence &sequence);
 
     QString m_componentName;
@@ -90,6 +93,8 @@ private:
     QString m_text;
     QString m_shortcut;
     QString m_activeShortcut;
+    QString m_reportedActive;
+    QString m_status = QStringLiteral("inactive");
     bool m_serviceAvailable = false;
     QPointer<QAction> m_action;
     bool m_registrationScheduled = false;

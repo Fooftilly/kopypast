@@ -6,14 +6,57 @@
 #include <QAction>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
+#include <QDBusServiceWatcher>
 #include <QKeySequence>
 #include <QMetaObject>
+
+namespace {
+QString firstKey(const QList<QKeySequence> &keys)
+{
+    for (const QKeySequence &key : keys) {
+        if (!key.isEmpty())
+            return key.toString(QKeySequence::PortableText);
+    }
+    return {};
+}
+
+bool serviceRegistered()
+{
+    const QDBusConnection bus = QDBusConnection::sessionBus();
+    return bus.isConnected() && bus.interface()
+        && bus.interface()->isServiceRegistered(QStringLiteral("org.kde.kglobalaccel")).value();
+}
+}
 
 GlobalShortcut::GlobalShortcut(QObject *parent)
     : QObject(parent)
 {
     connect(KGlobalAccel::self(), &KGlobalAccel::globalShortcutChanged, this,
             &GlobalShortcut::onGlobalShortcutChanged);
+    // Follow the service across restarts, for example when Plasma restarts
+    // it or it starts after the widget.
+    auto *watcher = new QDBusServiceWatcher(QStringLiteral("org.kde.kglobalaccel"),
+        QDBusConnection::sessionBus(),
+        QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration, this);
+    connect(watcher, &QDBusServiceWatcher::serviceRegistered, this, &GlobalShortcut::onServiceRegistered);
+    connect(watcher, &QDBusServiceWatcher::serviceUnregistered, this, &GlobalShortcut::onServiceUnregistered);
+    m_serviceAvailable = serviceRegistered();
+}
+
+void GlobalShortcut::onServiceRegistered()
+{
+    m_serviceAvailable = true;
+    // KGlobalAccel registers its actions again with the keys it last knew,
+    // which are empty when it never reached the service. Ask for the
+    // configured key once it is done.
+    QMetaObject::invokeMethod(this, &GlobalShortcut::applyShortcut, Qt::QueuedConnection);
+    refreshState();
+}
+
+void GlobalShortcut::onServiceUnregistered()
+{
+    m_serviceAvailable = false;
+    refreshState();
 }
 
 GlobalShortcut::~GlobalShortcut()
@@ -43,25 +86,8 @@ QString GlobalShortcut::normalized(const QString &shortcut)
     return {};
 }
 
-namespace {
-QString firstKey(const QList<QKeySequence> &keys)
-{
-    for (const QKeySequence &key : keys) {
-        if (!key.isEmpty())
-            return key.toString(QKeySequence::PortableText);
-    }
-    return {};
-}
 
-bool serviceRegistered()
-{
-    const QDBusConnection bus = QDBusConnection::sessionBus();
-    return bus.isConnected() && bus.interface()
-        && bus.interface()->isServiceRegistered(QStringLiteral("org.kde.kglobalaccel")).value();
-}
-}
-
-QString GlobalShortcut::status() const
+QString GlobalShortcut::computeStatus() const
 {
     if (!m_action)
         return QStringLiteral("inactive");
@@ -177,7 +203,7 @@ void GlobalShortcut::registerAction()
     m_applying = false;
     applyShortcut();
     Q_EMIT registeredChanged();
-    Q_EMIT stateChanged();
+    refreshState();
 }
 
 void GlobalShortcut::unregisterAction()
@@ -185,9 +211,8 @@ void GlobalShortcut::unregisterAction()
     if (!m_action)
         return;
     delete m_action.data();
-    m_activeShortcut.clear();
     Q_EMIT registeredChanged();
-    Q_EMIT stateChanged();
+    refreshState();
 }
 
 void GlobalShortcut::applyShortcut()
@@ -208,12 +233,19 @@ void GlobalShortcut::applyShortcut()
 }
 
 // What the service stored, which may lack a key another action holds.
+// Compares with the state last reported, so a change of the configured
+// key alone, such as clearing a refused one, is reported too.
 void GlobalShortcut::refreshState()
 {
-    const QString before = status() + QLatin1Char('/') + m_activeShortcut;
-    m_activeShortcut = m_action ? firstKey(KGlobalAccel::self()->shortcut(m_action)) : QString();
-    if (status() + QLatin1Char('/') + m_activeShortcut != before)
-        Q_EMIT stateChanged();
+    const QString active = m_action && m_serviceAvailable
+        ? firstKey(KGlobalAccel::self()->shortcut(m_action)) : QString();
+    m_activeShortcut = active;
+    const QString current = computeStatus();
+    if (current == m_status && active == m_reportedActive)
+        return;
+    m_status = current;
+    m_reportedActive = active;
+    Q_EMIT stateChanged();
 }
 
 // The user changed the key in System Settings.

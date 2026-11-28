@@ -7,6 +7,7 @@
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
 #include <QGuiApplication>
+#include <QProcess>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QSignalSpy>
@@ -28,6 +29,13 @@ QAction *actionOf(GlobalShortcut &shortcut)
     return shortcut.findChild<QAction *>(QString(), Qt::FindDirectChildrenOnly);
 }
 
+constexpr QLatin1String service("org.kde.kglobalaccel");
+
+bool serviceUp()
+{
+    return QDBusConnection::sessionBus().interface()->isServiceRegistered(service).value();
+}
+
 bool waitForRegistration(GlobalShortcut &shortcut)
 {
     return QTest::qWaitFor([&] { return shortcut.registered(); }, 2000);
@@ -38,7 +46,34 @@ bool waitForRegistration(GlobalShortcut &shortcut)
 class GlobalShortcutTest : public QObject // clazy:exclude=ctor-missing-parent-argument
 {
     Q_OBJECT
+    // The daemon from KOPYPAST_KGLOBALACCELD, run by the test so that it
+    // can stop and restart it.
+    QProcess m_daemon;
+
+    bool startDaemon()
+    {
+        if (serviceUp())
+            return true;
+        m_daemon.setProcessChannelMode(QProcess::ForwardedChannels);
+        m_daemon.start(QString::fromLocal8Bit(qgetenv("KOPYPAST_KGLOBALACCELD")), {});
+        return m_daemon.waitForStarted(5000) && QTest::qWaitFor(serviceUp, 10000);
+    }
+
+    bool stopDaemon()
+    {
+        m_daemon.terminate();
+        if (!m_daemon.waitForFinished(5000))
+            m_daemon.kill();
+        return QTest::qWaitFor([] { return !serviceUp(); }, 5000);
+    }
+
 private slots:
+    void cleanupTestCase()
+    {
+        if (m_daemon.state() != QProcess::NotRunning)
+            stopDaemon();
+    }
+
     void normalized_data()
     {
         QTest::addColumn<QString>("input");
@@ -160,17 +195,51 @@ private slots:
         QCOMPARE(activated.count(), 1);
     }
 
+    // The service starts after the widget and later stops, without the
+    // object being recreated. The configured key survives both.
+    void followsServiceRestarts()
+    {
+        if (!useDaemon())
+            QSKIP("Set KOPYPAST_TEST_KGLOBALACCEL=1 and KOPYPAST_KGLOBALACCELD in a private D-Bus session");
+        QVERIFY(QDBusConnection::sessionBus().isConnected());
+        QVERIFY(!serviceUp());
+
+        GlobalShortcut shortcut;
+        QSignalSpy stateSpy(&shortcut, &GlobalShortcut::stateChanged);
+        shortcut.setComponentName(component);
+        shortcut.setActionName(QStringLiteral("restart"));
+        shortcut.setText(QStringLiteral("Restart test"));
+        shortcut.setShortcut(QStringLiteral("Meta+Ctrl+F10"));
+        QVERIFY(waitForRegistration(shortcut));
+        QCOMPARE(shortcut.status(), QStringLiteral("unavailable"));
+        QCOMPARE(shortcut.activeShortcut(), QString());
+
+        QVERIFY(startDaemon());
+        QTRY_COMPARE_WITH_TIMEOUT(shortcut.status(), QStringLiteral("active"), 10000);
+        QCOMPARE(shortcut.activeShortcut(), QStringLiteral("Meta+Ctrl+F10"));
+        QCOMPARE(shortcut.shortcut(), QStringLiteral("Meta+Ctrl+F10"));
+
+        stateSpy.clear();
+        QVERIFY(stopDaemon());
+        QTRY_COMPARE(shortcut.status(), QStringLiteral("unavailable"));
+        QVERIFY(stateSpy.count() > 0);
+        QCOMPARE(shortcut.activeShortcut(), QString());
+        QCOMPARE(shortcut.shortcut(), QStringLiteral("Meta+Ctrl+F10"));
+
+        QVERIFY(startDaemon());
+        QTRY_COMPARE_WITH_TIMEOUT(shortcut.status(), QStringLiteral("active"), 10000);
+        QCOMPARE(shortcut.activeShortcut(), QStringLiteral("Meta+Ctrl+F10"));
+        KGlobalAccel::self()->removeAllShortcuts(actionOf(shortcut));
+    }
+
     // The daemon stores the key and presses it, as KWin does for real keys.
     void pressedThroughTheDaemon()
     {
         if (!useDaemon())
-            QSKIP("Set KOPYPAST_TEST_KGLOBALACCEL=1 in a D-Bus session with kglobalacceld");
+            QSKIP("Set KOPYPAST_TEST_KGLOBALACCEL=1 and KOPYPAST_KGLOBALACCELD in a private D-Bus session");
         QDBusConnection bus = QDBusConnection::sessionBus();
         QVERIFY(bus.isConnected());
-        bus.interface()->startService(QStringLiteral("org.kde.kglobalaccel"));
-        QVERIFY(QTest::qWaitFor([&] {
-            return bus.interface()->isServiceRegistered(QStringLiteral("org.kde.kglobalaccel")).value();
-        }, 10000));
+        QVERIFY(startDaemon());
 
         GlobalShortcut shortcut;
         QSignalSpy activated(&shortcut, &GlobalShortcut::activated);
@@ -220,6 +289,12 @@ private slots:
         QVERIFY(bus.call(press).type() != QDBusMessage::ErrorMessage);
         QVERIFY(activated.wait(5000));
         QCOMPARE(loserActivated.count(), 0);
+
+        // Clearing the refused key ends the conflict, and says so.
+        QSignalSpy loserState(&loser, &GlobalShortcut::stateChanged);
+        loser.setShortcut(QString());
+        QCOMPARE(loser.status(), QStringLiteral("active"));
+        QVERIFY(loserState.count() > 0);
         KGlobalAccel::self()->removeAllShortcuts(actionOf(loser));
 
         // Clearing the key in the widget clears it in the daemon too.
