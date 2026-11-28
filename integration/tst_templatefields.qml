@@ -40,6 +40,12 @@ Item {
     }
 
     SignalSpy {
+        id: fittedCopied
+        target: fitted
+        signalName: "copyRequested"
+    }
+
+    SignalSpy {
         id: copied
         target: editor
         signalName: "copyRequested"
@@ -121,7 +127,11 @@ Item {
             keyClick("i")
             tryCompare(field, "text", "Ni")
             compare(preview.text, "Hello Ni")
-            fitted.reject()
+            // Enter in the field copies, like OK.
+            fittedCopied.clear()
+            keyClick(Qt.Key_Return)
+            tryCompare(fittedCopied, "count", 1)
+            compare(fittedCopied.signalArguments[0][1], "Hello Ni")
             tryCompare(fitted, "visible", false)
         }
 

@@ -110,6 +110,8 @@ FittedDialog {
                             Accessible.name: modelData
                             text: dialog.values[modelData] || ""
                             onTextEdited: dialog.setValue(modelData, text)
+                            // Enter in a field copies, like the OK button.
+                            onAccepted: dialog.accept()
                         }
                     }
                 }
