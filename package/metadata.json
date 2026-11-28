@@ -4,7 +4,13 @@
         "Authors": [
             {
                 "Name": "Vladimir Kosolapov",
+                "Task": "Original author",
                 "Website": "https://github.com/vmkspv"
+            },
+            {
+                "Name": "Nikola Perović",
+                "Task": "Fork maintainer",
+                "Website": "https://github.com/Fooftilly"
             }
         ],
         "BugReportUrl": "https://github.com/Fooftilly/kopypast/issues",
