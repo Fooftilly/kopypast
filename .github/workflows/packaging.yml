@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'packaging/**'
+      - 'install.sh'
       - 'native/**'
       - 'package/**'
       - '.github/workflows/packaging.yml'
@@ -129,4 +130,100 @@ jobs:
           test -f /tmp/manual/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
           cmake --build build/manual --target uninstall
           test ! -e /tmp/manual/lib/qt6/qml/io/github/fooftilly/kopypast/fileio
+          sha256sum -c /tmp/user-data.sha256
+
+  install-script:
+    name: Install and remove with install.sh
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 25
+    steps:
+      - name: Install build and runtime dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative kglobalaccel kirigami libplasma plasma-workspace kcmutils shellcheck sudo
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Lint the script
+        run: shellcheck install.sh
+
+      - name: Prepare a user with existing widget data
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          git config --system --add safe.directory '*'
+          cp -r "$GITHUB_WORKSPACE" /home/builder/kopypast
+          home=/home/builder
+          install -d "$home/.config" "$home/.local/share/io.github.fooftilly.kopypast/libraries"
+          printf '[Containments][1][Applets][2]\nplugin=io.github.fooftilly.kopypast\n' \
+            > "$home/.config/plasma-org.kde.plasma.desktop-appletsrc"
+          echo '{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[]}' \
+            > "$home/.local/share/io.github.fooftilly.kopypast/libraries/work.json"
+          chown -R builder "$home"
+          find "$home/.config" "$home/.local" -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/user-data.sha256
+          version=$(sed -n 's/^ *"Version": "\(.*\)",$/\1/p' package/metadata.json)
+          sed "s/@VERSION@/$version/" packaging/tests/tst_installedmodule.qml > /tmp/tst_installedmodule.qml
+          chmod 644 /tmp/tst_installedmodule.qml
+
+      - name: Refuses to run as root for per-user steps
+        shell: bash
+        run: |
+          set -euo pipefail
+          if /home/builder/kopypast/install.sh install --yes; then exit 1; fi
+
+      - name: Per-user install, update and removal
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -u builder -i bash -euo pipefail <<'EOF'
+          cd ~/kopypast
+          ./install.sh install --yes
+          ./install.sh install --yes   # update over the first install
+          ./install.sh status
+          kpackagetool6 -t Plasma/Applet -l | grep -Fx io.github.fooftilly.kopypast
+          test -f ~/.config/plasma-workspace/env/kopypast-qml.sh
+          (source ~/.config/plasma-workspace/env/kopypast-qml.sh
+           QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input /tmp/tst_installedmodule.qml)
+          ./install.sh uninstall --yes
+          if kpackagetool6 -t Plasma/Applet -l | grep -Fx io.github.fooftilly.kopypast; then exit 1; fi
+          test ! -e ~/.local/lib/qt6/qml/io
+          test ! -e ~/.config/plasma-workspace/env/kopypast-qml.sh
+          EOF
+          sha256sum -c /tmp/user-data.sha256
+
+      - name: System-wide install and removal
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -u builder -i bash -euo pipefail <<'EOF'
+          cd ~/kopypast
+          ./install.sh install --widget system --shortcut on --yes
+          test -f /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/contents/ui/main.qml
+          env -u QML_IMPORT_PATH QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input /tmp/tst_installedmodule.qml
+          ./install.sh uninstall --yes
+          test ! -e /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast
+          test ! -e /usr/lib/qt6/qml/io/github/fooftilly
+          EOF
+          sha256sum -c /tmp/user-data.sha256
+
+      - name: Arch package replaces copies installed by hand
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -u builder -i bash -euo pipefail <<'EOF'
+          cd ~/kopypast
+          ./install.sh install --yes
+          ./install.sh install --widget system --yes
+          ./install.sh install --arch --from-checkout --yes
+          pacman -Q plasma6-applets-kopypast
+          test ! -e ~/.local/share/plasma/plasmoids/io.github.fooftilly.kopypast
+          test ! -e ~/.config/plasma-workspace/env/kopypast-qml.sh
+          pacman -Qqo /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
+          pacman -Qqo /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          if ./install.sh install --widget system --yes; then exit 1; fi   # refused while the package is installed
+          ./install.sh uninstall --yes
+          if pacman -Q plasma6-applets-kopypast; then exit 1; fi
+          EOF
           sha256sum -c /tmp/user-data.sha256

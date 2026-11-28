@@ -20,6 +20,17 @@ kpackagetool6 -t Plasma/Applet --install package
 
 Add Kopypast using the Plasma widget browser.
 
+Or let `install.sh` do it. Run without arguments, it shows what is installed and asks what to install and how: for you only without root, for all users, as the Arch package, the widget with or without the [native module](#optional-file-backups), with or without the global shortcut. It updates and removes the same way, and never touches your snippets or settings:
+
+```sh
+./install.sh                          # choose interactively
+./install.sh install                  # widget and native module, for you only
+./install.sh install --widget system  # both for all users (asks for sudo)
+./install.sh install --arch           # the Arch package, via pacman
+./install.sh uninstall                # remove every copy found
+./install.sh --help                   # all options
+```
+
 To migrate from the original widget, use **Snippets → Backup** there, then **Snippets → Restore** in this fork. Both widgets can coexist. For subsequent updates to this fork, use `--upgrade`.
 
 ## Optional file backups
