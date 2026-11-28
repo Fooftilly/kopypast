@@ -188,3 +188,22 @@ jobs:
           export QML_IMPORT_PATH="$RUNNER_TEMP/kopypast/lib/qt6/qml"
           export QML2_IMPORT_PATH="$QML_IMPORT_PATH"
           xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- bash integration/popup-clipboard.sh build/native/clipboard_peer
+
+  popup-drag:
+    name: Popup drag and drop (wayland)
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Install Plasma and compositor dependencies
+        run: pacman -Syu --noconfirm --needed git plasma-sdk plasma-desktop plasma-workspace qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth weston xdotool jq dbus perl
+
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Drag from the popup into another client
+        env:
+          QT_QPA_PLATFORM: wayland
+          QT_QUICK_BACKEND: software
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash integration/popup-drag.sh
