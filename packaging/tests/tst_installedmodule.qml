@@ -18,7 +18,8 @@ TestCase {
         compare(ModuleInfo.version, "@VERSION@")
         compare(ModuleInfo.builtWithQt.split(".").slice(0, 2).join("."),
                 ModuleInfo.runningQt.split(".").slice(0, 2).join("."))
-        verify(file !== null)
+        // Calls into the installed library, not only its QML registration.
+        compare(file.read("").status, "invalid-path")
         compare(library.readSnapshot("missing-library").status, "missing")
     }
 }
