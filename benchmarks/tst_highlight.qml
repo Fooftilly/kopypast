@@ -24,6 +24,21 @@ Item {
     Local.SnippetModel { id: store }
     Local.SearchHighlighter { id: highlighter }
 
+    // The same measured fallback as SnippetRow: a cut that would not fill
+    // the row is dropped and the whole text is shown.
+    Label { id: titleFont; visible: false }
+    Label { id: previewFont; visible: false; font.pointSize: 8 }
+    FontMetrics { id: titleMetrics; font: titleFont.font }
+    FontMetrics { id: previewMetrics; font: previewFont.font }
+    function fills(metrics) {
+        return function(shown) { return metrics.advanceWidth(shown) >= list.width }
+    }
+    function display(text, metrics) {
+        return scene.limited
+            ? highlighter.highlight(text, scene.query, highlighter.displayLimit(list.width), fills(metrics))
+            : highlighter.highlight(text, scene.query)
+    }
+
     ListView {
         id: list
         anchors.fill: parent
@@ -32,7 +47,7 @@ Item {
             width: ListView.view.width
             Label {
                 width: parent.width
-                readonly property var displayText: highlighter.highlight(modelData.title, scene.query, scene.limited ? highlighter.displayLimit(width) : undefined)
+                readonly property var displayText: scene.display(modelData.title, titleMetrics)
                 text: displayText.text
                 textFormat: displayText.highlighted ? Text.StyledText : Text.PlainText
                 elide: Text.ElideRight
@@ -40,7 +55,7 @@ Item {
             }
             Label {
                 width: parent.width
-                readonly property var displayText: highlighter.highlight(modelData.text, scene.query, scene.limited ? highlighter.displayLimit(width) : undefined)
+                readonly property var displayText: scene.display(modelData.text, previewMetrics)
                 text: displayText.text
                 textFormat: displayText.highlighted ? Text.StyledText : Text.PlainText
                 elide: Text.ElideRight
@@ -146,10 +161,12 @@ Item {
                 // Highlight work alone for the rows the list shows.
                 const visible = found.slice(0, Math.max(1, visibleRows().length))
                 const limit = data.limited ? highlighter.displayLimit(list.width) : undefined
+                const titleFills = data.limited ? scene.fills(titleMetrics) : undefined
+                const previewFills = data.limited ? scene.fills(previewMetrics) : undefined
                 start = Date.now()
                 for (let j = 0; j < visible.length; j++) {
-                    highlighter.highlight(visible[j].title, data.query, limit)
-                    highlighter.highlight(visible[j].text, data.query, limit)
+                    highlighter.highlight(visible[j].title, data.query, limit, titleFills)
+                    highlighter.highlight(visible[j].text, data.query, limit, previewFills)
                 }
                 highlight.push(Date.now() - start)
 
