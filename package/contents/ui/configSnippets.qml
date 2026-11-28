@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import org.kde.kcmutils
 import org.kde.kirigami as Kirigami
 import "." as Local
+import "historykey.js" as HistoryKey
 
 SimpleKCM {
     id: snippetsPage
@@ -32,9 +33,17 @@ SimpleKCM {
             return null
         }
     }
+    property var backupHistory: null
     Component.onCompleted: {
         sharedLibraryBackend = createBackend("OptionalSharedLibrary")
         listBackend = createBackend("OptionalSharedLibraryList")
+        try {
+            backupHistory = Qt.createQmlObject(
+                "import io.github.fooftilly.kopypast.fileio 1.0; BackupHistory {}",
+                snippetsPage, "OptionalBackupHistory")
+        } catch (error) {
+            backupHistory = null
+        }
         libraryRouter.restoreSelection(cfg_sharedLibrary)
     }
     onCfg_sharedLibraryChanged: libraryRouter.restoreSelection(cfg_sharedLibrary)
@@ -67,6 +76,8 @@ SimpleKCM {
                 metadataDialog.reject()
             if (backupDialog.visible)
                 backupDialog.reject()
+            if (historyDialog.visible)
+                historyDialog.close()
             if (recoveryDialog.visible)
                 recoveryDialog.reject()
         }
@@ -371,6 +382,13 @@ SimpleKCM {
             }
 
             Button {
+                objectName: "historyButton"
+                icon.name: "view-history"
+                text: i18n("History")
+                onClicked: historyDialog.open()
+            }
+
+            Button {
                 icon.name: "document-import"
                 text: i18n("Restore")
                 enabled: snippetsPage.storeWritable
@@ -419,6 +437,22 @@ SimpleKCM {
         recoverAvailable: libraryRouter.shared
         width: Math.min(snippetsPage.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
         height: Math.min(snippetsPage.height - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
+    }
+
+    Local.HistoryDialog {
+        id: historyDialog
+        parent: snippetsPage
+        store: snippetModel
+        maximumSnippets: plasmoid.configuration.maxSnippets
+        history: snippetsPage.backupHistory
+        libraryKey: HistoryKey.forLibrary(libraryRouter.selectedLibrary, plasmoid.configuration.backupHistoryKey)
+        libraryName: libraryRouter.selectedLibrary
+        enabledInSettings: plasmoid.configuration.autoBackup
+        preferredWidth: Math.min(snippetsPage.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
+        preferredHeight: Math.min(snippetsPage.height - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 26)
+        onNotificationRequested: function(message, timeout) {
+            applicationWindow().showPassiveNotification(message, timeout)
+        }
     }
 
     BackupDialog {

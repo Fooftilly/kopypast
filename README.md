@@ -42,6 +42,12 @@ Add, edit and delete shared snippets from the popup, or from **Configure Kopypas
 
 Libraries are stored as versioned backup files in `~/.local/share/io.github.fooftilly.kopypast/libraries/`. They contain plaintext; keep them private.
 
+## Automatic backup history
+
+With the optional native module, **Configure Kopypast → General → Keep automatic backup history** saves a snapshot of your snippets before you change them, at most once every 10 minutes. It is off by default. Copying a snippet only updates usage statistics and saves nothing. Each widget's own snippets and each shared library keep a separate history in `~/.local/share/io.github.fooftilly.kopypast/history/`, readable only by you and stored as plaintext versioned backup files.
+
+Up to 20 snapshots, 30 days and 5 MiB are kept per library, and the newest snapshot is always kept. Open **Snippets → History** to restore a snapshot, which replaces the current snippets after you confirm and first saves them to the history, or to delete the history. Snapshots never leave your computer and are never rewritten; invalid snippet data is never saved over them.
+
 ## Keyboard shortcuts
 
 For a panel instance, right-click Kopypast, open **Configure Kopypast → Keyboard Shortcuts**, and assign a shortcut. Plasma registers the shortcut for that widget instance and handles conflicts. No default key combination is reserved.

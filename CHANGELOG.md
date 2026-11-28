@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Optional automatic backup history: with the native module, Kopypast can save a snapshot before you change snippets, at most every 10 minutes, and restore it from **Snippets → History**. Off by default.
+
 ## 2.0.0
 
 First release of the maintained fork. It installs as a separate widget, `io.github.fooftilly.kopypast`, next to the original Kopypast 1.0.6. To bring your snippets over, use **Snippets → Backup** in the original widget and **Snippets → Restore** in this one.

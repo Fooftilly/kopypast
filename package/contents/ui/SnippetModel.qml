@@ -491,6 +491,38 @@ Item {
         }
     }
 
+    // Replace every record with a complete versioned backup, such as an
+    // automatic history snapshot. Validates the whole backup before any
+    // change and keeps its record IDs, usage and dates.
+    function replaceFromBackup(content, maxSnippets) {
+        if (!configurationValid)
+            return { status: "invalid-config" }
+        var data
+        try {
+            data = JSON.parse(content)
+        } catch (error) {
+            return { status: "invalid-format" }
+        }
+        if (!Array.isArray(data))
+            return { status: "invalid-format" }
+        if (data.length === 0)
+            return { status: "empty" }
+        var records = normalizeRecords(data)
+        if (records === null)
+            return { status: "invalid-record" }
+        var ids = new Set()
+        for (var i = 0; i < records.length; i++) {
+            if (!records[i].id || ids.has(records[i].id))
+                return { status: "invalid-record" }
+            ids.add(records[i].id)
+        }
+        if (records.length > maxSnippets)
+            return { status: "limit" }
+        if (!commitNormalized(records))
+            return { status: "write-failed" }
+        return { status: "replaced", count: records.length }
+    }
+
     function updateModel(newSnippets) {
         if (!configurationValid)
             return false

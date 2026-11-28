@@ -26,6 +26,20 @@ SimpleKCM {
     property alias cfg_clearSearchOnCopy: clearSearchOnCopy.checked
     property alias cfg_fuzzySearch: fuzzySearch.checked
     property alias cfg_handleVariables: handleVariables.checked
+    property alias cfg_autoBackup: autoBackup.checked
+
+    // Automatic backups store files and need the optional native module.
+    readonly property bool backupHistoryAvailable: {
+        try {
+            const probe = Qt.createQmlObject(
+                "import io.github.fooftilly.kopypast.fileio 1.0; BackupHistory {}",
+                generalPage, "OptionalBackupHistoryProbe")
+            probe.destroy()
+            return true
+        } catch (error) {
+            return false
+        }
+    }
 
     readonly property bool isPanel: plasmoid.formFactor === 2 || plasmoid.formFactor === 3
 
@@ -378,6 +392,40 @@ SimpleKCM {
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7
                     leftPadding: handleVariables.indicator.width + handleVariables.spacing
+                }
+            }
+
+            Item { implicitHeight: Kirigami.Units.largeSpacing }
+
+            ColumnLayout {
+                Kirigami.FormData.isSection: true
+
+                Kirigami.Heading {
+                    text: i18n("Backups")
+                    level: 2
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                }
+            }
+
+            ColumnLayout {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+
+                CheckBox {
+                    id: autoBackup
+                    objectName: "autoBackup"
+                    text: i18n("Keep automatic backup history")
+                    enabled: generalPage.backupHistoryAvailable || checked
+                }
+
+                Label {
+                    text: generalPage.backupHistoryAvailable
+                        ? i18n("Before you change snippets, save a snapshot at most every 10 minutes. Keeps up to 20 snapshots, 30 days and 5 MiB per library, unencrypted in your home folder and readable only by you. Restore them from Snippets → History.")
+                        : i18n("Needs the optional native module (see the README).")
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                    leftPadding: autoBackup.indicator.width + autoBackup.spacing
                 }
             }
         }
