@@ -52,6 +52,10 @@ If several instances are installed, assign a different shortcut to each instance
 
 A panel popup closes when another window gets focus. If that happens too easily, for example with focus following the mouse, turn off **General → Close when another window gets focus**. The popup then stays open until you copy a snippet, press Escape or use its shortcut. The pin button keeps it open even after copying.
 
+## Drag and drop
+
+Drag a snippet from the popup into another application to drop its text there, for example into an editor or a terminal. Dropping does not depend on which window has focus. Date/time variables are filled in when the drag starts. Snippets with named fields such as `{{PROJECT}}` need the fields dialog, so click those to copy them instead.
+
 ## Search
 
 Search matches every word you type, in any order, against snippet titles, text, categories and tags. Case and equivalent Unicode spellings are ignored; accents are not. Results keep the selected sort order, with favorites first.

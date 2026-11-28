@@ -237,6 +237,24 @@ PlasmoidItem {
             }
         }
 
+        // Text for dropping into another application. Template fields
+        // need the dialog, so such snippets are copied rather than dragged.
+        function dragText(snippet) {
+            if (!snippet || templateDialog.visible || managing || !snippetModel.configurationValid)
+                return null
+            if (variableHandler.placeholderNames(snippet.text).length > 0)
+                return null
+            return variableHandler.processVariables(snippet.text)
+        }
+
+        function finishDrop(snippetId) {
+            if (!snippetModel.configurationValid || snippetModel.indexOfId(snippetId) < 0)
+                return
+            snippetModel.recordUse(snippetId)
+            if (isPanel && !plasmoid.configuration.isPinned)
+                closeController.requestClose()
+        }
+
         function showEditor(id) {
             closeController.cancelPending()
             if (id === "")
@@ -581,6 +599,13 @@ PlasmoidItem {
                     }
 
                     onClicked: popupContent.copySnippet(modelData)
+
+                    // Drag the row into another application to drop its text.
+                    Local.SnippetDragSource {
+                        snippetId: modelData.id
+                        resolveText: function() { return popupContent.dragText(modelData) }
+                        onDropped: function(snippetId) { popupContent.finishDrop(snippetId) }
+                    }
                 }
             }
         }
