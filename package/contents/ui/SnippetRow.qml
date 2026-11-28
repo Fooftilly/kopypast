@@ -16,7 +16,8 @@ Kirigami.SwipeListItem {
 
     property var snippet: ({ id: "", title: "", text: "", favorite: false, isNew: false })
     property string searchQuery: ""
-    // highlight(text, query) returning { text, highlighted }, such as SearchHighlighter.
+    // highlight(text, query, limit) returning { text, highlighted } and
+    // displayLimit(width), such as SearchHighlighter.
     property var highlighter: null
     property bool showPreview: true
     property bool showNewBadge: false
@@ -31,7 +32,10 @@ Kirigami.SwipeListItem {
     signal dropped(string snippetId)
 
     function displayText(text) {
-        return highlighter ? highlighter.highlight(text, searchQuery) : { text: text, highlighted: false }
+        // Labels show one elided line: process only the text that can be
+        // seen at this width. Accessible names keep the full text.
+        return highlighter ? highlighter.highlight(text, searchQuery, highlighter.displayLimit(width))
+            : { text: text, highlighted: false }
     }
 
     implicitHeight: Kirigami.Units.iconSizes.large + Kirigami.Units.smallSpacing

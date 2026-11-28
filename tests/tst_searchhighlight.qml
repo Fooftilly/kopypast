@@ -73,4 +73,44 @@ TestCase {
         compare(result.highlighted, true)
         compare(result.text, "a<b>[b]</b> <b>{x}</b> <b>\\</b> <b>?</b> <b>(x)</b> <b>|</b> <b>^</b>")
     }
+
+    function test_limitOnlyAffectsDisplay() {
+        const long = "x".repeat(600) + " review"
+        // Without a limit nothing changes.
+        compare(highlighter.highlight(long, "review").text, "x".repeat(600) + " <b>review</b>")
+        // A match past the visible start is not shown, so nothing is styled.
+        compare(highlighter.highlight(long, "review", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
+        compare(highlighter.highlight(long, "", 512), {text: "x".repeat(512) + "\u2026", highlighted: false})
+        compare(highlighter.highlight("review " + long, "review", 512), {
+            text: "<b>review</b> " + "x".repeat(505) + "\u2026", highlighted: true
+        })
+        // Short text is untouched and gets no ellipsis.
+        compare(highlighter.highlight("<b>review</b>", "review", 512), {
+            text: "&lt;b&gt;<b>review</b>&lt;/b&gt;", highlighted: true
+        })
+        compare(highlighter.highlight("plain", "zzz", 512), {text: "plain", highlighted: false})
+    }
+
+    function test_limitKeepsCharactersWhole() {
+        // Never split a surrogate pair or a letter from its accents.
+        const emoji = "a".repeat(511) + "😀b"
+        compare(highlighter.clip(emoji, 512), "a".repeat(511))
+        const accented = "a".repeat(511) + "c\u030c\u0301d"
+        compare(highlighter.clip(accented, 513), "a".repeat(511))
+        compare(highlighter.clip(accented, 514), "a".repeat(511) + "c\u030c\u0301")
+        compare(highlighter.clip(accented, 515), accented)
+        compare(highlighter.clip("abc", 0), "abc")
+        compare(highlighter.displayLimit(100), 512)
+        compare(highlighter.displayLimit(1000.5), 1001)
+        compare(highlighter.displayLimit(-1), 512)
+    }
+
+    function test_limitedMatchAcrossTheCut() {
+        // A word cut at the limit lies past the elision and is not styled.
+        const text = "a".repeat(508) + " review"
+        compare(highlighter.highlight(text, "review", 512), {
+            text: "a".repeat(508) + " rev\u2026", highlighted: false
+        })
+        compare(highlighter.highlight(text, "aaa", 512).highlighted, true)
+    }
 }

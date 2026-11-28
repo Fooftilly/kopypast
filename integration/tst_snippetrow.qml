@@ -41,6 +41,7 @@ Item {
         }
 
         function init() {
+            row.snippet = { id: "a", title: "Git <review>", text: "Inspect\nthe pull request", favorite: true, isNew: true }
             row.searchQuery = ""
             row.showPreview = true
             row.showNewBadge = false
@@ -96,6 +97,23 @@ Item {
             verify(!manage.enabled)
             mouseClick(manage)
             compare(manageSpy.count, 1)
+        }
+
+        function test_longTextIsClippedForDisplayOnly() {
+            const body = "Inspect the pull request\n".repeat(400)
+            row.snippet = { id: "b", title: "Long", text: body, favorite: false, isNew: false }
+            row.searchQuery = "inspect"
+            const preview = child("snippetPreview")
+            verify(preview.text.length < 1200)
+            verify(preview.text.indexOf("<b>Inspect</b>") === 0)
+            compare(preview.Accessible.name, body)
+            row.searchQuery = ""
+            verify(preview.text.length < 1200)
+            compare(preview.textFormat, Text.PlainText)
+            mouseClick(row, 40, row.height / 2)
+            tryCompare(activatedSpy, "count", 1)
+            // Activation hands over the full record, so copies are complete.
+            compare(activatedSpy.signalArguments[0][0].text, body)
         }
     }
 }
