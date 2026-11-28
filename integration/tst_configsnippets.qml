@@ -268,9 +268,11 @@ Item {
                        + " (dialog height " + dialog.height + ", implicit " + dialog.implicitHeight
                        + ", content implicit " + dialog.implicitContentHeight + ")")
             }
-            const top = dialog.contentItem.mapToItem(page, 0, 0).y - dialog.topPadding
-            verify(top >= -0.5 && top + dialog.height <= page.height + 0.5,
-                   "dialog spans " + top + "–" + (top + dialog.height) + " in a page of height " + page.height)
+            const frame = dialog.background
+            const top = frame.mapToItem(page, 0, 0).y
+            const bottom = frame.mapToItem(page, 0, frame.height).y
+            verify(top >= -0.5 && bottom <= page.height + 0.5,
+                   "dialog spans " + top + "–" + bottom + " in a page of height " + page.height)
             dialog.close()
         }
 
