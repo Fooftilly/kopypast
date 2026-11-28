@@ -5,6 +5,23 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Qml)
 qt_standard_project_setup()
+
+# Opt-in AddressSanitizer and UndefinedBehaviorSanitizer build for tests.
+# Never use it for packages: the module then needs the sanitizer runtimes.
+option(KOPYPAST_SANITIZE "Build the module and its tests with ASan and UBSan" OFF)
+if(KOPYPAST_SANITIZE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        message(FATAL_ERROR "KOPYPAST_SANITIZE needs GCC or Clang")
+    endif()
+    # Applies to every target below, which are all owned by this project.
+    # Any finding stops the process, so CTest reports the test as failed.
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all
+        -fno-omit-frame-pointer -g -O1)
+    add_link_options(-fsanitize=address,undefined)
+    set(KOPYPAST_SANITIZER_ENV
+        "ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:strict_string_checks=1:detect_stack_use_after_return=1"
+        "UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1")
+endif()
 qt_add_library(kopypastfileio SHARED)
 qt_add_qml_module(kopypastfileio
     URI io.github.fooftilly.kopypast.fileio
@@ -53,4 +70,24 @@ if(BUILD_TESTING)
     add_test(NAME backupfile COMMAND tst_backupfile)
     set_tests_properties(backupfile PROPERTIES
         ENVIRONMENT "KOPYPAST_TEST_QML_PATH=${CMAKE_BINARY_DIR}/qml")
+    if(KOPYPAST_SANITIZE)
+        set_property(TEST sharedlibrary clipboard backupfile APPEND PROPERTY
+            ENVIRONMENT ${KOPYPAST_SANITIZER_ENV})
+        # Known-bad programs outside the module: these tests pass only when
+        # the sanitizers report the defect, proving the build is instrumented.
+        foreach(fixture heap_overflow use_after_free signed_overflow)
+            add_executable(sanitizer_${fixture} sanitizer-fixtures/${fixture}.cpp)
+            add_test(NAME sanitizer_detects_${fixture} COMMAND sanitizer_${fixture})
+            set_tests_properties(sanitizer_detects_${fixture} PROPERTIES
+                ENVIRONMENT "${KOPYPAST_SANITIZER_ENV}")
+        endforeach()
+        # UBSan's object-size check would otherwise report this one first.
+        target_compile_options(sanitizer_heap_overflow PRIVATE -fno-sanitize=undefined)
+        set_tests_properties(sanitizer_detects_heap_overflow PROPERTIES
+            PASS_REGULAR_EXPRESSION "AddressSanitizer: heap-buffer-overflow.*#[0-9]+ .*heap_overflow.cpp")
+        set_tests_properties(sanitizer_detects_use_after_free PROPERTIES
+            PASS_REGULAR_EXPRESSION "AddressSanitizer: heap-use-after-free.*#[0-9]+ .*use_after_free.cpp")
+        set_tests_properties(sanitizer_detects_signed_overflow PROPERTIES
+            PASS_REGULAR_EXPRESSION "signed_overflow.cpp:[0-9]+:[0-9]+: runtime error: signed integer overflow")
+    endif()
 endif()

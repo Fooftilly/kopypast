@@ -426,7 +426,7 @@ SimpleKCM {
         saveOnApply: !libraryRouter.shared
     }
 
-    SnippetDialog {
+    Local.SnippetDialog {
         id: snippetDialog
         parent: snippetsPage
         store: snippetModel
@@ -468,7 +468,7 @@ SimpleKCM {
         }
     }
 
-    BackupDialog {
+    Local.BackupDialog {
         id: backupDialog
         parent: snippetsPage
         store: snippetModel

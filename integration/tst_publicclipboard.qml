@@ -3,6 +3,8 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
+// qmllint disable missing-property
+// This test reaches into objects qmllint cannot type: its text fields come from createObject(), typed QObject.
 import QtQuick
 import QtTest
 

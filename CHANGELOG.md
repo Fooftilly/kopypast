@@ -3,7 +3,15 @@
 ## Unreleased
 
 - Optional automatic backup history: with the native module, Kopypast can save a snapshot before you change snippets, at most every 10 minutes, and restore it from **Snippets → History**. Off by default.
+- CI now also tests Debian 13 (Plasma 6.3, Qt 6.8) on X11 and Wayland, and builds the native module against Qt 6.5. [docs/compatibility.md](docs/compatibility.md) lists the tested versions.
+- CI now tests the widget in a real Plasma panel on X11 and Wayland: opening it from the panel, dragging snippets into another application, refused drops and closing on focus loss. [docs/panel-testing.md](docs/panel-testing.md) also has a checklist for a real desktop session.
 - Typing in the search field stays fast with long snippets. Previews now highlight and lay out only the text that fits in the row; search and copying still use the whole snippet.
+
+### Development
+
+- An advisory qmllint check for the widget and test QML (`tests/qmllint/run_qmllint.py`).
+- The native module tests also run with AddressSanitizer and UndefinedBehaviorSanitizer (`native/run-sanitizers.sh`).
+- Clazy static analysis for the native module (`native/run-clazy.sh`). The clipboard test helper window now has its `Q_OBJECT` macro.
 
 ## 2.0.0
 
