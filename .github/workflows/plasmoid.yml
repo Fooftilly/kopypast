@@ -190,14 +190,10 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- bash integration/popup-clipboard.sh build/native/clipboard_peer
 
   popup-drag:
-    name: Popup drag and drop (${{ matrix.platform }})
+    name: Popup drag and drop (wayland)
     runs-on: ubuntu-latest
     container: archlinux:base
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [xcb, wayland]
     steps:
       - name: Install Plasma and compositor dependencies
         run: pacman -Syu --noconfirm --needed git plasma-sdk plasma-desktop plasma-workspace qt6-declarative qt6-wayland mesa ttf-dejavu xorg-server-xvfb xorg-xauth weston xdotool jq dbus perl
@@ -208,6 +204,6 @@ jobs:
 
       - name: Drag from the popup into another client
         env:
-          QT_QPA_PLATFORM: ${{ matrix.platform }}
+          QT_QPA_PLATFORM: wayland
           QT_QUICK_BACKEND: software
         run: xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash integration/popup-drag.sh

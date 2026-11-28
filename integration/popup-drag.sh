@@ -3,7 +3,10 @@
 # Drag a snippet from the real popup into a separate Qt client with real
 # input, then check the text that client received. A drop the receiver
 # refuses must not count as a use; an accepted one must. Run with
-# QT_QPA_PLATFORM=xcb or wayland inside an X server of at least 1920x1080.
+# QT_QPA_PLATFORM=wayland (Weston nested in an X server of at least
+# 1920x1080). The xcb mode works with plain Qt clients, but under Xvfb the
+# pointer events xdotool sends did not reach plasmoidviewer's window in CI,
+# so CI runs it on Wayland only.
 set -euo pipefail
 root=$(pwd)
 sandbox=$(mktemp -d)
@@ -37,9 +40,6 @@ case "$QT_QPA_PLATFORM" in
         # No window manager runs, so windows keep the positions they ask
         # for: the popup at the origin and the receiver to its right.
         export XDG_SESSION_TYPE=x11
-        # Qt's XInput 2 handling ignores the pointer events xdotool sends
-        # through XTEST in Plasma's windows; core events carry them.
-        export QT_XCB_NO_XI2=1
         ;;
     wayland)
         export XDG_SESSION_TYPE=wayland
@@ -125,15 +125,12 @@ seed=$(jq -cn --argjson s "$snippet" '[range(20) as $i | $s + {id: ("s" + ($i|to
 # drag itself follows real input.
 SEED="$seed" perl -0pi -e '
     s/^    id: root\n/    id: root\n    Component.onCompleted: {\n        const seed = JSON.stringify($ENV{SEED});\n        if (typeof libraryRouter !== "undefined") libraryRouter.localConfig = seed; else snippetModel.loadFromConfig(seed);\n    }\n/m;
-    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height) } } }\n        PointHandler { onActiveChanged: if (active) console.warn("KOPYPAST_POPUP_POINT " + Math.round(point.scenePosition.x) + " " + Math.round(point.scenePosition.y)) }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
-    s/^(        function finishDrop\(snippetId\) \{\n)/$1            console.warn("KOPYPAST_FINISH_DROP " + snippetId + " " + snippetModel.configurationValid + " " + snippetModel.indexOfId(snippetId))\n/m;
-    s/^            snippetModel\.recordUse\(snippetId\)\n(            if \(isPanel)/            try { const used = snippetModel.recordUse(snippetId); console.warn("KOPYPAST_DROP_USED " + snippetId + " " + used) } catch (error) { console.warn("KOPYPAST_DROP_USE_FAILED " + error) }\n$1/m;
+    s/^(        Component\.onCompleted: Qt\.callLater\(focusOnOpen\)\n)/$1        Timer { running: true; repeat: true; interval: 1000; onTriggered: { const d = snippetList.itemAtIndex(0); if (d) { const g = d.mapToItem(null, d.width \/ 2, d.height \/ 2); const s = d.mapToGlobal(d.width \/ 2, d.height \/ 2); console.warn("KOPYPAST_DRAG_TARGET " + Math.round(g.x) + " " + Math.round(g.y) + " " + Math.round(s.x) + " " + Math.round(s.y)); const w = d.Window.window; console.warn("KOPYPAST_DRAG_WINDOW " + w.x + " " + w.y + " " + w.width + " " + w.height) } } }\n        Timer { running: true; interval: 500; onTriggered: { const w = popupContent.Window.window; w.visibility = Window.Windowed; w.x = 0; w.y = 0; w.width = 640; w.height = 600; console.warn("KOPYPAST_DRAG_READY") } }\n/m;
+    s/^            snippetModel\.recordUse\(snippetId\)\n(            if \(isPanel)/            snippetModel.recordUse(snippetId)\n            console.warn("KOPYPAST_DROP_USED " + snippetId)\n$1/m;
 ' "$ui/main.qml"
 perl -0pi -e '
     s/^(        started\(snippetId\)\n)/$1        console.warn("KOPYPAST_DRAG_STARTED")\n/m;
-    s/^(    function finish\(dropAction\) \{\n)/$1        console.warn("KOPYPAST_DRAG_FINISHED " + dropAction + " " + typeof dropAction + " " + Number(dropAction) + " " + snippetId)\n/m;
-    s/^(    signal dropped\(string snippetId\)\n)/$1    onDropped: function(id) { console.warn("KOPYPAST_DRAG_DROPPED " + id) }\n/m;
-    s/^(    signal dropped\(string snippetId\)\n)/$1    PointHandler { parent: source.parent; onActiveChanged: console.warn("KOPYPAST_ROW_POINT " + active + " " + source.snippetId) }\n/m;
+    s/^(    function finish\(dropAction\) \{\n)/$1        console.warn("KOPYPAST_DRAG_FINISHED " + dropAction)\n/m;
 ' "$ui/SnippetDragSource.qml"
 for probe in KOPYPAST_DRAG_TARGET KOPYPAST_DRAG_READY KOPYPAST_DROP_USED; do
     grep -Fq "$probe" "$ui/main.qml"
@@ -222,12 +219,6 @@ drag_to_receiver() {
             (($(count_marker "$viewer_log" KOPYPAST_DRAG_FINISHED) > finished)) && break
             sleep 0.5
         done
-        if [[ "$QT_QPA_PLATFORM" != wayland ]]; then
-            DISPLAY="$output_display" xdotool mousemove "$source_x" "$source_y" getmouselocation || true
-            for window in $(DISPLAY="$output_display" xdotool search --onlyvisible --name '' 2>/dev/null); do
-                echo "window $window pid $(DISPLAY="$output_display" xdotool getwindowpid "$window" 2>/dev/null) $(DISPLAY="$output_display" xdotool getwindowgeometry "$window" | tr '\n' ' ')"
-            done
-        fi
         if grep -Fq KOPYPAST_DROP_ENTERED "$log"; then
             (($(count_marker "$viewer_log" KOPYPAST_DRAG_FINISHED) > finished)) || {
                 echo "The popup did not report the end of the drag"
