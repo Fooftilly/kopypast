@@ -50,6 +50,8 @@ The shortcut toggles the popup. With the search bar enabled, opening the popup f
 
 If several instances are installed, assign a different shortcut to each instance. Test from another application to confirm that Plasma grants focus to the popup.
 
+A panel popup closes when another window gets focus. If that happens too easily, for example with focus following the mouse, turn off **General → Close when another window gets focus**. The popup then stays open until you copy a snippet, press Escape or use its shortcut. The pin button keeps it open even after copying.
+
 ## Search
 
 Search matches every word you type, in any order, against snippet titles, text, categories and tags. Case and equivalent Unicode spellings are ignored; accents are not. Results keep the selected sort order, with favorites first.

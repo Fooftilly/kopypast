@@ -20,6 +20,7 @@ SimpleKCM {
     property alias cfg_defaultTemplate: defaultTemplate.text
     property alias cfg_maxSnippets: maxSnippetsSpinner.value
     property alias cfg_closeAfterCopy: closeAfterCopyCombo.currentIndex
+    property alias cfg_closeOnFocusLoss: closeOnFocusLoss.checked
     property int cfg_sortMode: -1
     property alias cfg_useKbdNavigation: useKbdNavigation.checked
     property alias cfg_clearSearchOnCopy: clearSearchOnCopy.checked
@@ -255,6 +256,27 @@ SimpleKCM {
                     text: i18n("Delay auto-close after copying a snippet")
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7
+                }
+            }
+
+            Item { implicitHeight: Kirigami.Units.smallSpacing }
+
+            ColumnLayout {
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                visible: isPanel
+
+                CheckBox {
+                    id: closeOnFocusLoss
+                    text: i18n("Close when another window gets focus")
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: i18n("Turn off to keep the popup open when focus moves away, for example when focus follows the mouse. It still closes after copying, with Escape, or with its shortcut.")
+                    wrapMode: Text.Wrap
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                    leftPadding: closeOnFocusLoss.indicator.width + closeOnFocusLoss.spacing
                 }
             }
 
