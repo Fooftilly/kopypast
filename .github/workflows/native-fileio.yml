@@ -62,6 +62,9 @@ jobs:
         run: |
           pacman -S --noconfirm --needed kglobalacceld
           pacman -Q kglobalaccel kglobalacceld
-          # The daemon starts on demand in this private session and needs a display.
+          # Plasma starts the daemon through systemd, so it has no D-Bus
+          # activation file: start it in this private session first.
+          daemon=$(pacman -Ql kglobalacceld | awk '$2 ~ /\/kglobalacceld$/ { print $2 }')
+          test -x "$daemon"
           KOPYPAST_TEST_KGLOBALACCEL=1 QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- \
-            build/native/tst_globalshortcut
+            bash -c '"$1" & build/native/tst_globalshortcut' _ "$daemon"
