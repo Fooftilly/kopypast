@@ -98,6 +98,31 @@ TestCase {
         verify(sync.conflict)
     }
 
+    // New snippets stay where they were put, whichever side's order is used.
+    function test_placedAdditionsKeepTheirPlace() {
+        verify(page.append({ title: "First", text: "f" }))
+        verify(page.move(3, 0))
+        verify(page.append({ title: "Inner", text: "i" }))
+        verify(page.move(4, 2))
+        verify(page.append({ title: "Last", text: "l" }))
+        verify(popup.append({ title: "D", text: "d" }))
+        verify(popup.recordUse("a"))
+        follow()
+        compare(titles(page), "First,A,Inner,B,C,D,Last")
+        verify(!sync.conflict)
+        verify(popup.recordUse("a"))
+        follow()
+        compare(titles(page), "First,A,Inner,B,C,D,Last")
+
+        init()
+        verify(page.move(2, 0))
+        verify(popup.append({ title: "D", text: "d" }))
+        verify(popup.move(3, 1))
+        follow()
+        compare(titles(page), "C,A,D,B")
+        verify(!sync.conflict)
+    }
+
     function test_sameFieldConflicts() {
         verify(page.set(0, { title: "Page", text: "a" }))
         verify(popup.set(0, { title: "Popup", text: "changed" }))

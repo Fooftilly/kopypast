@@ -25,6 +25,28 @@ function edited(record, base) {
     return editable.some(function(field) { return !same(record[field], base[field]) })
 }
 
+// The IDs of both lists in the order of primary. A record only in secondary goes
+// before the shared one that follows it there, or to the end.
+function mergeOrder(primary, secondary) {
+    var shared = byId(primary)
+    var before = new Map()
+    var waiting = []
+    secondary.forEach(function(record) {
+        if (shared.has(record.id)) {
+            before.set(record.id, waiting)
+            waiting = []
+        } else {
+            waiting.push(record.id)
+        }
+    })
+    var ids = []
+    primary.forEach(function(record) {
+        (before.get(record.id) || []).forEach(function(id) { ids.push(id) })
+        ids.push(record.id)
+    })
+    return ids.concat(waiting)
+}
+
 // Returns { records, conflict }. In a conflict an edit wins over a deletion,
 // and mine wins over another edit of the same field.
 function merge(base, mine, theirs) {
@@ -72,11 +94,7 @@ function merge(base, mine, theirs) {
     var movedHere = !same(order(mine), order(base))
     if (movedHere && !same(order(theirs), order(base)) && !same(order(mine), order(theirs)))
         conflict = true
-    var ids = new Set()
-    var lists = movedHere ? [mine, theirs] : [theirs, mine]
-    lists.forEach(function(records) {
-        records.forEach(function(record) { ids.add(record.id) })
-    })
+    var ids = mergeOrder(movedHere ? mine : theirs, movedHere ? theirs : mine)
 
     var merged = []
     ids.forEach(function(id) {
