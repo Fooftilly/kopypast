@@ -348,13 +348,10 @@ SimpleKCM {
 
             ColumnLayout {
                 Layout.leftMargin: Kirigami.Units.largeSpacing
-                visible: isPanel
 
                 CheckBox {
                     id: useKbdNavigation
                     text: i18n("Keyboard navigation")
-                    visible: isPanel
-                    enabled: visible
                 }
 
                 Label {
@@ -362,7 +359,6 @@ SimpleKCM {
                     font: Kirigami.Theme.smallFont
                     opacity: 0.7
                     leftPadding: useKbdNavigation.indicator.width + useKbdNavigation.spacing
-                    visible: isPanel
                 }
             }
 
