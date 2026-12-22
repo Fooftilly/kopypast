@@ -13,8 +13,8 @@ Item {
     height: 480
 
     // Standalone dialog context, equivalent to its settings-page inputs.
-    function i18n(text, arg) {
-        return arg === undefined ? text : text.replace("%1", String(arg))
+    function i18n(text, first, second) {
+        return first === undefined ? text : text.replace("%1", String(first)).replace("%2", String(second))
     }
     function i18np(single, plural, count, duplicates) {
         return (count === 1 ? single : plural).replace("%1", String(count)).replace("%2", String(duplicates))
@@ -104,7 +104,7 @@ Item {
                 {tag:"malformed", raw:"[", message:"Invalid backup format"},
                 {tag:"future-version", raw:'{"format":"io.github.fooftilly.kopypast","version":99,"snippets":[]}', message:"Unsupported backup version"},
                 {tag:"invalid-record", raw:"[null]", message:"Invalid snippet format"},
-                {tag:"conflicting-id", raw:'{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[{"id":"new","title":"New","text":"new"},{"id":"a","title":"Changed","text":"body"}]}', message:"Backup conflicts with an existing snippet. No snippets were restored."},
+                {tag:"conflicting-id", raw:'{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[{"id":"new","title":"New","text":"new"},{"id":"a","title":"Changed","text":"body"}]}', message:"These snippets changed since the backup: “Original”. Nothing was restored yet, and they will not be overwritten."},
                 {tag:"duplicates", raw:'[{"title":"Original","text":"body"}]', message:"All snippets are duplicates"},
                 {tag:"empty", raw:"[]", message:"Backup contains no snippets"}
             ]
@@ -136,6 +136,41 @@ Item {
             pressRestore()
             tryCompare(backupDialog, "visible", false)
             compare(snippetModel.count, 2)
+        }
+
+        function test_conflictChoice_data() {
+            return [
+                {tag:"skip", button:"skipConflictsButton", titles:["<b>Edited</b>", "Deleted"],
+                 message:"Restored 1 snippet, skipped 1 that changed since the backup"},
+                {tag:"copy", button:"copyConflictsButton", titles:["<b>Edited</b>", "Original (copy)", "Deleted"],
+                 message:"Successfully restored 2 snippets"}
+            ]
+        }
+
+        function test_conflictChoice(data) {
+            snippetModel.loadFromConfig('[{"id":"a","title":"<b>Edited</b>","text":"mine"}]')
+            const choice = findChild(backupDialog.contentItem, data.button)
+            backupDialog.isBackup = false
+            backupDialog.open()
+            tryCompare(backupDialog, "opened", true)
+            verify(!choice.visible)
+            findChild(backupDialog.contentItem, "backupText").text = codec.encode([
+                {id:"a", title:"Original", text:"old"}, {id:"c", title:"Deleted", text:"gone"}])
+            pressRestore()
+            tryCompare(choice, "visible", true)
+            verify(errorLabel().text.indexOf("“<b>Edited</b>”") >= 0)
+            choice.click()
+            tryCompare(backupDialog, "visible", false)
+            compare(snippetModel.snippets.map(function(s) { return s.title }), data.titles)
+            compare(snippetModel.get(0).text, "mine")
+            compare(notices.signalArguments[0][0], data.message)
+        }
+
+        function test_longConflictListIsShortened() {
+            const titles = []
+            for (let i = 1; i <= 7; ++i)
+                titles.push("T" + i)
+            compare(backupDialog.listTitles(titles), "“T1”, “T2”, “T3”, “T4”, “T5” and 2 more")
         }
 
         function test_capacity() {

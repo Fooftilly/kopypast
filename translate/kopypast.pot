@@ -38,9 +38,20 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+#: package/contents/ui/main.qml
+msgid "(copy)"
+msgstr ""
+
 #: package/contents/ui/BackupDialog.qml
 msgid "Only restored %1 snippet due to maximum limit"
 msgid_plural "Only restored %1 snippets due to maximum limit"
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 that changed since the backup"
+msgid_plural "Restored %1 snippets, skipped %2 that changed since the backup"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -57,6 +68,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: package/contents/ui/BackupDialog.qml
+msgid "%1 and %2 more"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
 msgid "Unsupported backup version"
 msgstr ""
 
@@ -69,7 +84,9 @@ msgid "Invalid snippet format"
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Backup conflicts with an existing snippet. No snippets were restored."
+msgid ""
+"These snippets changed since the backup: %1. Nothing was restored yet, and "
+"they will not be overwritten."
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
@@ -78,6 +95,10 @@ msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup contains no snippets"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The backup has no other snippets to restore."
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
@@ -150,6 +171,14 @@ msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Open file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restore the others"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Also add these as copies"
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
@@ -829,10 +858,6 @@ msgstr ""
 
 #: package/contents/ui/configGeneral.qml
 msgid "Needs the <a href=\"%1\">optional native module</a>."
-msgstr ""
-
-#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
-msgid "(copy)"
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml
