@@ -20,7 +20,9 @@ Dialog {
 
     title: isBackup ? i18n("Backup Snippets") : i18n("Restore Snippets")
     modal: true
-    standardButtons: isBackup ? Dialog.Close : Dialog.Ok | Dialog.Cancel
+    // Apply does not close the dialog by itself, so a restore that fails
+    // keeps the pasted text and shows the reason. See updateRestoreButton().
+    standardButtons: isBackup ? Dialog.Close : Dialog.Apply | Dialog.Cancel
 
     // Load only the fixed, trusted optional module; a missing module must
     // not prevent ordinary clipboard backup/restore or widget installation.
@@ -53,25 +55,31 @@ Dialog {
     }
     property bool isValid: !isBackup && textArea.text !== ""
 
+    // Why the last restore, or opening its file, failed.
+    property string restoreError: ""
+
     function showNotification(message, timeout = 3000) {
         notificationRequested(message, timeout)
     }
 
-    function updateAcceptButton() {
-        var button = standardButton(Dialog.Ok)
-        if (button)
+    function updateRestoreButton() {
+        var button = standardButton(Dialog.Apply)
+        if (button) {
+            button.text = i18n("Restore")
             button.enabled = isValid
+        }
     }
 
     onAboutToShow: {
         // Take a fresh snapshot for every opening. A restore edit or clear
         // must not break a binding needed by a later backup.
         textArea.text = isBackup ? backupContent : ""
-        updateAcceptButton()
+        restoreError = ""
+        updateRestoreButton()
     }
 
     onOpened: {
-        updateAcceptButton()
+        updateRestoreButton()
         if (!isBackup)
             textArea.forceActiveFocus()
     }
@@ -83,80 +91,77 @@ Dialog {
         pendingOverwriteUrl = ""
         textArea.clear()
     }
-    onIsValidChanged: updateAcceptButton()
+    onIsValidChanged: updateRestoreButton()
 
-    onAccepted: {
-        if (isBackup)
-            return
+    onApplied: restore()
+
+    // Closes the dialog only after snippets were restored.
+    function restore() {
+        if (isBackup || !isValid)
+            return false
 
         var decoded = backupFormat.decode(textArea.text)
-        if (decoded.status !== "ok") {
-            showNotification(decoded.status === "unsupported-version"
-                ? i18n("Unsupported backup version")
-                : i18n("Invalid backup format"))
-            return
-        }
+        var result = decoded.status !== "ok" ? { status: decoded.status }
+            : store.restoreBackup(decoded.content, maximumSnippets, decoded.preserveIdentity)
+        restoreError = restoreErrorText(result.status)
+        if (restoreError !== "")
+            return false
 
-        var result = store.restoreBackup(decoded.content, maximumSnippets, decoded.preserveIdentity)
-        switch (result.status) {
-        case "invalid-config":
-            showNotification(i18n("Invalid snippet configuration"))
-            break
-        case "invalid-format":
-            showNotification(i18n("Invalid backup format"))
-            break
-        case "invalid-record":
-            showNotification(i18n("Invalid snippet format"))
-            break
-        case "id-conflict":
-            showNotification(i18n("Backup conflicts with an existing snippet. No snippets were restored."))
-            break
-        case "write-failed":
-            showNotification(i18n("Could not save restored snippets. No snippets were restored."))
-            break
-        case "empty":
-            showNotification(i18n("Backup contains no snippets"))
-            break
-        case "duplicates":
-            showNotification(i18n("All snippets are duplicates"))
-            break
-        case "limit":
-            showNotification(i18n("Cannot restore snippets: maximum limit (%1) reached",
-                                  maximumSnippets))
-            break
-        case "partial":
+        if (result.status === "partial") {
             showNotification(i18np("Only restored %1 snippet due to maximum limit",
                                    "Only restored %1 snippets due to maximum limit",
                                    result.count))
-            break
+        } else if (result.duplicates > 0) {
+            showNotification(i18np("Restored %1 snippet, skipped %2 duplicate(s)",
+                                   "Restored %1 snippets, skipped %2 duplicate(s)",
+                                   result.count, result.duplicates))
+        } else {
+            showNotification(i18np("Successfully restored %1 snippet",
+                                   "Successfully restored %1 snippets",
+                                   result.count))
+        }
+        accept()
+        return true
+    }
+
+    // Empty when snippets were restored.
+    function restoreErrorText(status) {
+        switch (status) {
         case "restored":
-            if (result.duplicates > 0) {
-                showNotification(i18np("Restored %1 snippet, skipped %2 duplicate(s)",
-                                       "Restored %1 snippets, skipped %2 duplicate(s)",
-                                       result.count, result.duplicates))
-            } else {
-                showNotification(i18np("Successfully restored %1 snippet",
-                                       "Successfully restored %1 snippets",
-                                       result.count))
-            }
-            break
+        case "partial":
+            return ""
+        case "unsupported-version":
+            return i18n("Unsupported backup version")
+        case "invalid-config":
+            return i18n("Invalid snippet configuration")
+        case "invalid-record":
+            return i18n("Invalid snippet format")
+        case "id-conflict":
+            return i18n("Backup conflicts with an existing snippet. No snippets were restored.")
+        case "write-failed":
+            return i18n("Could not save restored snippets. No snippets were restored.")
+        case "empty":
+            return i18n("Backup contains no snippets")
+        case "duplicates":
+            return i18n("All snippets are duplicates")
+        case "limit":
+            return i18n("Cannot restore snippets: maximum limit (%1) reached", maximumSnippets)
+        default:
+            return i18n("Invalid backup format")
         }
     }
 
-    function reportFileError(status) {
+    function fileErrorText(status) {
         switch (status) {
         case "too-large":
-            showNotification(i18n("Backup file exceeds the 16 MiB size limit"))
-            break
+            return i18n("Backup file exceeds the 16 MiB size limit")
         case "invalid-utf8":
         case "invalid-utf16":
-            showNotification(i18n("Backup file contains invalid Unicode text"))
-            break
+            return i18n("Backup file contains invalid Unicode text")
         case "invalid-path":
-            showNotification(i18n("Select a local regular file"))
-            break
+            return i18n("Select a local regular file")
         default:
-            showNotification(i18n("Could not read or write the backup file"))
+            return i18n("Could not read or write the backup file")
         }
     }
 
@@ -167,7 +172,7 @@ Dialog {
         if (result.status === "ok")
             textArea.text = result.text
         else
-            reportFileError(result.status)
+            restoreError = fileErrorText(result.status)
     }
 
     function writeBackupFile(url, text, replaceExisting = false) {
@@ -181,7 +186,7 @@ Dialog {
             pendingOverwriteText = text
             overwriteDialog.open()
         } else {
-            reportFileError(result.status)
+            showNotification(fileErrorText(result.status))
         }
     }
 
@@ -242,6 +247,15 @@ Dialog {
             onClicked: filePicker.open()
         }
 
+        Label {
+            objectName: "restoreError"
+            Layout.fillWidth: true
+            visible: dialog.restoreError !== ""
+            text: dialog.restoreError
+            wrapMode: Text.Wrap
+            color: Kirigami.Theme.negativeTextColor
+        }
+
         ScrollView {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -253,6 +267,8 @@ Dialog {
                 readOnly: isBackup
                 objectName: "backupText"
                 text: ""
+                // The reason applied to the previous text.
+                onTextChanged: dialog.restoreError = ""
                 placeholderText: !isBackup ? i18n("Backup Contents") : ""
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
