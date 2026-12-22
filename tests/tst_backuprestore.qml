@@ -94,4 +94,54 @@ TestCase {
         compare(store.restoreBackup('[{"title":"A","text":"one"}]', 2).status, "duplicates")
         compare(store.configValue, before)
     }
+
+    // A versioned backup of a snippet edited since, one unchanged and one
+    // deleted since.
+    readonly property string edited: '[{"id":"a","title":"New title","text":"edited"},{"id":"b","title":"Same","text":"same","usageCount":7}]'
+    readonly property string backup: '[{"id":"a","title":"Old title","text":"old"},{"id":"b","title":"Same","text":"same"},{"id":"c","title":"Deleted","text":"gone"}]'
+
+    function test_conflictNamesTheSnippets() {
+        store.loadFromConfig(edited)
+        const before = store.configValue
+        const result = store.restoreBackup(backup, 50, true)
+        compare(result.status, "id-conflict")
+        compare(result.conflicts, ["New title"])
+        compare(store.configValue, before)
+    }
+
+    function test_conflictSkipped() {
+        store.loadFromConfig(edited)
+        const result = store.restoreBackup(backup, 50, true, { conflicts: "skip" })
+        compare(result.status, "restored")
+        compare(result.count, 1)
+        compare(result.duplicates, 1)
+        compare(result.conflicts, ["New title"])
+        compare(store.snippets.map(function(s) { return s.text }), ["edited", "same", "gone"])
+        compare(store.get(1).usageCount, 7)
+        compare(store.get(2).id, "c")
+        // Nothing else is left to restore.
+        compare(store.restoreBackup(backup, 50, true, { conflicts: "skip" }).status, "duplicates")
+    }
+
+    function test_conflictCopied() {
+        store.loadFromConfig(edited)
+        const result = store.restoreBackup(backup, 50, true, { conflicts: "copy", copySuffix: " (copy)" })
+        compare(result.status, "restored")
+        compare(result.count, 2)
+        compare(store.get(0).title, "New title")
+        compare(store.get(0).text, "edited")
+        compare(store.get(2).title, "Old title (copy)")
+        compare(store.get(2).text, "old")
+        verify(store.get(2).id && store.get(2).id !== "a")
+        compare(store.get(3).id, "c")
+    }
+
+    // A damaged record anywhere still refuses the whole backup.
+    function test_conflictDoesNotHideInvalidRecord() {
+        store.loadFromConfig(edited)
+        const before = store.configValue
+        compare(store.restoreBackup('[{"id":"a","title":"Old title","text":"old"},{"title":"No ID","text":"x"}]',
+            50, true, { conflicts: "skip" }).status, "invalid-record")
+        compare(store.configValue, before)
+    }
 }

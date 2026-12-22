@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 17:39+0000\n"
+"POT-Creation-Date: 2026-12-22 17:40+0000\n"
 "PO-Revision-Date: 2026-04-18 10:52+0200\n"
 "Last-Translator: Heimen Stoffels <vistausss@fastmail.com>\n"
 "Language-Team: \n"
@@ -38,11 +38,22 @@ msgstr "Reservekopie herstellen"
 msgid "Restore"
 msgstr "Herstellen"
 
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+#: package/contents/ui/main.qml
+msgid "(copy)"
+msgstr "(kopie)"
+
 #: package/contents/ui/BackupDialog.qml
 msgid "Only restored %1 snippet due to maximum limit"
 msgid_plural "Only restored %1 snippets due to maximum limit"
 msgstr[0] "Vanwege het maximumaantal is slechts %1 knipsel hersteld"
 msgstr[1] "Vanwege het maximumaantal zijn slechts %1 knipsels hersteld"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 that changed since the backup"
+msgid_plural "Restored %1 snippets, skipped %2 that changed since the backup"
+msgstr[0] ""
+msgstr[1] ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Restored %1 snippet, skipped %2 duplicate(s)"
@@ -57,6 +68,10 @@ msgstr[0] "Er is %1 knipsel hersteld"
 msgstr[1] "Er zijn %1 knipsels hersteld"
 
 #: package/contents/ui/BackupDialog.qml
+msgid "%1 and %2 more"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
 msgid "Unsupported backup version"
 msgstr ""
 
@@ -69,7 +84,9 @@ msgid "Invalid snippet format"
 msgstr "Ongeldig knipselformaat"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Backup conflicts with an existing snippet. No snippets were restored."
+msgid ""
+"These snippets changed since the backup: %1. Nothing was restored yet, and "
+"they will not be overwritten."
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
@@ -79,6 +96,10 @@ msgstr ""
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup contains no snippets"
 msgstr "De reservekopie bevat geen knipsels"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The backup has no other snippets to restore."
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "All snippets are duplicates"
@@ -151,6 +172,14 @@ msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Open file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restore the others"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Also add these as copies"
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
@@ -802,10 +831,6 @@ msgstr ""
 #: package/contents/ui/configGeneral.qml
 msgid "Needs the <a href=\"%1\">optional native module</a>."
 msgstr ""
-
-#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
-msgid "(copy)"
-msgstr "(kopie)"
 
 #: package/contents/ui/configSnippets.qml
 msgid "Snippet \"%1\" duplicated"

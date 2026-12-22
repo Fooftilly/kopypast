@@ -57,6 +57,9 @@ Dialog {
 
     // Why the last restore, or opening its file, failed.
     property string restoreError: ""
+    // Titles of existing snippets that differ from their version in the
+    // backup. The user then chooses what to do with those versions.
+    property var conflictTitles: []
 
     function showNotification(message, timeout = 3000) {
         notificationRequested(message, timeout)
@@ -95,14 +98,22 @@ Dialog {
 
     onApplied: restore()
 
-    // Closes the dialog only after snippets were restored.
-    function restore() {
+    function clearRestoreError() {
+        restoreError = ""
+        conflictTitles = []
+    }
+
+    // Closes the dialog only after snippets were restored. conflicts is
+    // "skip" or "copy" once the user chose; see SnippetModel.restoreBackup().
+    function restore(conflicts = "") {
         if (isBackup || !isValid)
             return false
 
         var decoded = backupFormat.decode(textArea.text)
         var result = decoded.status !== "ok" ? { status: decoded.status }
-            : store.restoreBackup(decoded.content, maximumSnippets, decoded.preserveIdentity)
+            : store.restoreBackup(decoded.content, maximumSnippets, decoded.preserveIdentity,
+                { conflicts: conflicts, copySuffix: " " + i18n("(copy)") })
+        conflictTitles = result.conflicts || []
         restoreError = restoreErrorText(result.status)
         if (restoreError !== "")
             return false
@@ -111,6 +122,10 @@ Dialog {
             showNotification(i18np("Only restored %1 snippet due to maximum limit",
                                    "Only restored %1 snippets due to maximum limit",
                                    result.count))
+        } else if (conflicts === "skip" && result.conflicts.length > 0) {
+            showNotification(i18np("Restored %1 snippet, skipped %2 that changed since the backup",
+                                   "Restored %1 snippets, skipped %2 that changed since the backup",
+                                   result.count, result.conflicts.length))
         } else if (result.duplicates > 0) {
             showNotification(i18np("Restored %1 snippet, skipped %2 duplicate(s)",
                                    "Restored %1 snippets, skipped %2 duplicate(s)",
@@ -122,6 +137,13 @@ Dialog {
         }
         accept()
         return true
+    }
+
+    function listTitles(titles) {
+        var shown = titles.slice(0, 5).map(function(title) {
+            return "“" + (title.length > 40 ? title.slice(0, 40) + "…" : title) + "”"
+        }).join(", ")
+        return titles.length > 5 ? i18n("%1 and %2 more", shown, titles.length - 5) : shown
     }
 
     // Empty when snippets were restored.
@@ -137,13 +159,16 @@ Dialog {
         case "invalid-record":
             return i18n("Invalid snippet format")
         case "id-conflict":
-            return i18n("Backup conflicts with an existing snippet. No snippets were restored.")
+            return i18n("These snippets changed since the backup: %1. Nothing was restored yet, and they will not be overwritten.",
+                        listTitles(conflictTitles))
         case "write-failed":
             return i18n("Could not save restored snippets. No snippets were restored.")
         case "empty":
             return i18n("Backup contains no snippets")
         case "duplicates":
-            return i18n("All snippets are duplicates")
+            return conflictTitles.length > 0
+                ? i18n("The backup has no other snippets to restore.")
+                : i18n("All snippets are duplicates")
         case "limit":
             return i18n("Cannot restore snippets: maximum limit (%1) reached", maximumSnippets)
         default:
@@ -252,8 +277,27 @@ Dialog {
             Layout.fillWidth: true
             visible: dialog.restoreError !== ""
             text: dialog.restoreError
+            // It can contain snippet titles.
+            textFormat: Text.PlainText
             wrapMode: Text.Wrap
             color: Kirigami.Theme.negativeTextColor
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            visible: !dialog.isBackup && dialog.conflictTitles.length > 0
+            spacing: Kirigami.Units.smallSpacing
+
+            Button {
+                objectName: "skipConflictsButton"
+                text: i18n("Restore the others")
+                onClicked: dialog.restore("skip")
+            }
+            Button {
+                objectName: "copyConflictsButton"
+                text: i18n("Also add these as copies")
+                onClicked: dialog.restore("copy")
+            }
         }
 
         ScrollView {
@@ -268,7 +312,7 @@ Dialog {
                 objectName: "backupText"
                 text: ""
                 // The reason applied to the previous text.
-                onTextChanged: dialog.restoreError = ""
+                onTextChanged: dialog.clearRestoreError()
                 placeholderText: !isBackup ? i18n("Backup Contents") : ""
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
