@@ -34,13 +34,37 @@ msgstr "Зберегти"
 msgid "Restore Snippets"
 msgstr "Відновити"
 
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Restore"
+msgstr "Відновити"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Only restored %1 snippet due to maximum limit"
+msgid_plural "Only restored %1 snippets due to maximum limit"
+msgstr[0] "Відновлено лише %1 сніпет через обмеження"
+msgstr[1] "Відновлено лише %1 сніпети через обмеження"
+msgstr[2] "Відновлено лише %1 сніпетів через обмеження"
+msgstr[3] "Відновлено лише %1 сніпет через обмеження"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 duplicate(s)"
+msgid_plural "Restored %1 snippets, skipped %2 duplicate(s)"
+msgstr[0] "Відновлено %1 сніпет, пропущено %2 дублікатів"
+msgstr[1] "Відновлено %1 сніпети, пропущено %2 дублікатів"
+msgstr[2] "Відновлено %1 сніпетів, пропущено %2 дублікатів"
+msgstr[3] "Відновлено %1 сніпет, пропущено %2 дублікатів"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Successfully restored %1 snippet"
+msgid_plural "Successfully restored %1 snippets"
+msgstr[0] "Успішно відновлено %1 сніпет"
+msgstr[1] "Успішно відновлено %1 сніпети"
+msgstr[2] "Успішно відновлено %1 сніпетів"
+msgstr[3] "Успішно відновлено %1 сніпет"
+
 #: package/contents/ui/BackupDialog.qml
 msgid "Unsupported backup version"
 msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid backup format"
-msgstr "Неправильний формат резервної копії"
 
 #: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
 msgid "Invalid snippet configuration"
@@ -71,28 +95,8 @@ msgid "Cannot restore snippets: maximum limit (%1) reached"
 msgstr "Неможливо відновити сніпети: досягнуто ліміт (%1)"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Only restored %1 snippet due to maximum limit"
-msgid_plural "Only restored %1 snippets due to maximum limit"
-msgstr[0] "Відновлено лише %1 сніпет через обмеження"
-msgstr[1] "Відновлено лише %1 сніпети через обмеження"
-msgstr[2] "Відновлено лише %1 сніпетів через обмеження"
-msgstr[3] "Відновлено лише %1 сніпет через обмеження"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Restored %1 snippet, skipped %2 duplicate(s)"
-msgid_plural "Restored %1 snippets, skipped %2 duplicate(s)"
-msgstr[0] "Відновлено %1 сніпет, пропущено %2 дублікатів"
-msgstr[1] "Відновлено %1 сніпети, пропущено %2 дублікатів"
-msgstr[2] "Відновлено %1 сніпетів, пропущено %2 дублікатів"
-msgstr[3] "Відновлено %1 сніпет, пропущено %2 дублікатів"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Successfully restored %1 snippet"
-msgid_plural "Successfully restored %1 snippets"
-msgstr[0] "Успішно відновлено %1 сніпет"
-msgstr[1] "Успішно відновлено %1 сніпети"
-msgstr[2] "Успішно відновлено %1 сніпетів"
-msgstr[3] "Успішно відновлено %1 сніпет"
+msgid "Invalid backup format"
+msgstr "Неправильний формат резервної копії"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup file exceeds the 16 MiB size limit"
@@ -929,10 +933,6 @@ msgstr "Зберегти"
 #: package/contents/ui/configSnippets.qml
 msgid "History"
 msgstr ""
-
-#: package/contents/ui/configSnippets.qml
-msgid "Restore"
-msgstr "Відновити"
 
 #: package/contents/ui/configSnippets.qml
 msgid "Reset invalid snippet data?"

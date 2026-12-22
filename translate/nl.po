@@ -34,13 +34,31 @@ msgstr "Reservekopie maken"
 msgid "Restore Snippets"
 msgstr "Reservekopie herstellen"
 
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Restore"
+msgstr "Herstellen"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Only restored %1 snippet due to maximum limit"
+msgid_plural "Only restored %1 snippets due to maximum limit"
+msgstr[0] "Vanwege het maximumaantal is slechts %1 knipsel hersteld"
+msgstr[1] "Vanwege het maximumaantal zijn slechts %1 knipsels hersteld"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 duplicate(s)"
+msgid_plural "Restored %1 snippets, skipped %2 duplicate(s)"
+msgstr[0] "%1 knipsel hersteld; %2 duplicaten overgeslagen"
+msgstr[1] "%1 knipsels hersteld; %2 duplicaten overgeslagen"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Successfully restored %1 snippet"
+msgid_plural "Successfully restored %1 snippets"
+msgstr[0] "Er is %1 knipsel hersteld"
+msgstr[1] "Er zijn %1 knipsels hersteld"
+
 #: package/contents/ui/BackupDialog.qml
 msgid "Unsupported backup version"
 msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid backup format"
-msgstr "Ongeldig reservekopieformaat"
 
 #: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
 msgid "Invalid snippet configuration"
@@ -72,22 +90,8 @@ msgstr ""
 "De knipsels kunnen niet worden hersteld: het maximumaantal (%1) is bereikt"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Only restored %1 snippet due to maximum limit"
-msgid_plural "Only restored %1 snippets due to maximum limit"
-msgstr[0] "Vanwege het maximumaantal is slechts %1 knipsel hersteld"
-msgstr[1] "Vanwege het maximumaantal zijn slechts %1 knipsels hersteld"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Restored %1 snippet, skipped %2 duplicate(s)"
-msgid_plural "Restored %1 snippets, skipped %2 duplicate(s)"
-msgstr[0] "%1 knipsel hersteld; %2 duplicaten overgeslagen"
-msgstr[1] "%1 knipsels hersteld; %2 duplicaten overgeslagen"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Successfully restored %1 snippet"
-msgid_plural "Successfully restored %1 snippets"
-msgstr[0] "Er is %1 knipsel hersteld"
-msgstr[1] "Er zijn %1 knipsels hersteld"
+msgid "Invalid backup format"
+msgstr "Ongeldig reservekopieformaat"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup file exceeds the 16 MiB size limit"
@@ -921,10 +925,6 @@ msgstr "Reservekopie maken"
 #: package/contents/ui/configSnippets.qml
 msgid "History"
 msgstr ""
-
-#: package/contents/ui/configSnippets.qml
-msgid "Restore"
-msgstr "Herstellen"
 
 #: package/contents/ui/configSnippets.qml
 msgid "Reset invalid snippet data?"

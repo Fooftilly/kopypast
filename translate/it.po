@@ -33,13 +33,31 @@ msgstr "Backup di Snippets"
 msgid "Restore Snippets"
 msgstr "Ripristina Snippets"
 
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Restore"
+msgstr "Ripristina"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Only restored %1 snippet due to maximum limit"
+msgid_plural "Only restored %1 snippets due to maximum limit"
+msgstr[0] "Ripristinato solo lo snippet %1 a causa del limite massimo"
+msgstr[1] "Ripristinati solo gli snippets %1 a causa del limite massimo"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 duplicate(s)"
+msgid_plural "Restored %1 snippets, skipped %2 duplicate(s)"
+msgstr[0] "Ripristinato %1 snippet, saltati %2 duplicato(i)"
+msgstr[1] "Ripristinati %1 snippets, saltati %2 duplicato(i)"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Successfully restored %1 snippet"
+msgid_plural "Successfully restored %1 snippets"
+msgstr[0] "Snippet %1 ripristinato correttamente"
+msgstr[1] "Snippets %1 ripristinato correttamente"
+
 #: package/contents/ui/BackupDialog.qml
 msgid "Unsupported backup version"
 msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid backup format"
-msgstr "Formato di backup non valido"
 
 #: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
 msgid "Invalid snippet configuration"
@@ -70,22 +88,8 @@ msgid "Cannot restore snippets: maximum limit (%1) reached"
 msgstr "Impossibile ripristinare gli snippet: raggiunto il limite massimo (%1)"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Only restored %1 snippet due to maximum limit"
-msgid_plural "Only restored %1 snippets due to maximum limit"
-msgstr[0] "Ripristinato solo lo snippet %1 a causa del limite massimo"
-msgstr[1] "Ripristinati solo gli snippets %1 a causa del limite massimo"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Restored %1 snippet, skipped %2 duplicate(s)"
-msgid_plural "Restored %1 snippets, skipped %2 duplicate(s)"
-msgstr[0] "Ripristinato %1 snippet, saltati %2 duplicato(i)"
-msgstr[1] "Ripristinati %1 snippets, saltati %2 duplicato(i)"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Successfully restored %1 snippet"
-msgid_plural "Successfully restored %1 snippets"
-msgstr[0] "Snippet %1 ripristinato correttamente"
-msgstr[1] "Snippets %1 ripristinato correttamente"
+msgid "Invalid backup format"
+msgstr "Formato di backup non valido"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup file exceeds the 16 MiB size limit"
@@ -919,10 +923,6 @@ msgstr "Backup"
 #: package/contents/ui/configSnippets.qml
 msgid "History"
 msgstr ""
-
-#: package/contents/ui/configSnippets.qml
-msgid "Restore"
-msgstr "Ripristina"
 
 #: package/contents/ui/configSnippets.qml
 msgid "Reset invalid snippet data?"

@@ -47,6 +47,21 @@ Item {
             tryCompare(backupDialog, "visible", false)
         }
 
+        function restoreButton() {
+            return backupDialog.standardButton(Dialog.Apply)
+        }
+
+        function pressRestore() {
+            // Not at a position: the footer may still be moving its buttons.
+            verify(restoreButton().visible && restoreButton().enabled)
+            restoreButton().click()
+        }
+
+        function errorLabel() {
+            return findChild(backupDialog.contentItem, "restoreError")
+        }
+
+        // Presses Restore; the dialog must close and say what it did.
         function acceptRestore(raw) {
             backupDialog.isBackup = false
             backupDialog.open()
@@ -54,8 +69,9 @@ Item {
             const input = findChild(backupDialog.contentItem, "backupText")
             verify(input !== null)
             input.text = raw
-            verify(backupDialog.standardButton(Dialog.Ok).enabled)
-            backupDialog.accept()
+            compare(restoreButton().text, "Restore")
+            verify(restoreButton().enabled)
+            pressRestore()
             tryCompare(backupDialog, "visible", false)
             tryCompare(notices, "count", 1)
             compare(notices.signalArguments[0][1], 3000)
@@ -88,16 +104,38 @@ Item {
                 {tag:"malformed", raw:"[", message:"Invalid backup format"},
                 {tag:"future-version", raw:'{"format":"io.github.fooftilly.kopypast","version":99,"snippets":[]}', message:"Unsupported backup version"},
                 {tag:"invalid-record", raw:"[null]", message:"Invalid snippet format"},
-                {tag:"conflicting-id", raw:'{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[{"id":"new","title":"New","text":"new"},{"id":"a","title":"Changed","text":"body"}]}', message:"Backup conflicts with an existing snippet. No snippets were restored."}
+                {tag:"conflicting-id", raw:'{"format":"io.github.fooftilly.kopypast","version":1,"snippets":[{"id":"new","title":"New","text":"new"},{"id":"a","title":"Changed","text":"body"}]}', message:"Backup conflicts with an existing snippet. No snippets were restored."},
+                {tag:"duplicates", raw:'[{"title":"Original","text":"body"}]', message:"All snippets are duplicates"},
+                {tag:"empty", raw:"[]", message:"Backup contains no snippets"}
             ]
         }
 
         function test_rejectedRestore(data) {
             snippetModel.loadFromConfig('[{"id":"a","title":"Original","text":"body"}]')
             const before = snippetModel.configValue
-            compare(acceptRestore(data.raw), data.message)
+            backupDialog.isBackup = false
+            backupDialog.open()
+            tryCompare(backupDialog, "opened", true)
+            const input = findChild(backupDialog.contentItem, "backupText")
+            verify(!errorLabel().visible)
+            input.text = data.raw
+            pressRestore()
+            // Still open, with the text and the reason.
+            wait(50)
+            verify(backupDialog.opened)
+            compare(input.text, data.raw)
+            verify(errorLabel().visible)
+            compare(errorLabel().text, data.message)
+            compare(notices.count, 0)
             compare(snippetModel.configValue, before)
             compare(snippetModel.count, 1)
+
+            // The corrected text can be restored right away.
+            input.text = '[{"title":"Corrected","text":"body"}]'
+            verify(!errorLabel().visible)
+            pressRestore()
+            tryCompare(backupDialog, "visible", false)
+            compare(snippetModel.count, 2)
         }
 
         function test_capacity() {
@@ -105,6 +143,14 @@ Item {
             compare(acceptRestore('[{"title":"One","text":"one"},{"title":"Two","text":"two"},{"title":"Three","text":"three"}]'),
                 "Only restored 2 snippets due to maximum limit")
             compare(snippetModel.count, 3)
+
+            // Full: nothing fits, so the dialog stays open.
+            backupDialog.open()
+            tryCompare(backupDialog, "opened", true)
+            findChild(backupDialog.contentItem, "backupText").text = '[{"title":"Four","text":"four"}]'
+            pressRestore()
+            verify(backupDialog.opened)
+            compare(errorLabel().text, "Cannot restore snippets: maximum limit (3) reached")
         }
 
         function test_switchModes() {
@@ -116,7 +162,7 @@ Item {
             backupDialog.open()
             tryCompare(backupDialog, "opened", true)
             compare(JSON.parse(input.text).snippets[0].title, "Original")
-            verify(backupDialog.standardButton(Dialog.Ok) === null)
+            verify(backupDialog.standardButton(Dialog.Apply) === null)
             backupDialog.close()
             tryCompare(backupDialog, "visible", false)
 
@@ -124,9 +170,9 @@ Item {
             backupDialog.open()
             tryCompare(backupDialog, "opened", true)
             compare(input.text, "")
-            verify(!backupDialog.standardButton(Dialog.Ok).enabled)
+            verify(!restoreButton().enabled)
             input.text = '[{"title":"Unsaved","text":"draft"}]'
-            verify(backupDialog.standardButton(Dialog.Ok).enabled)
+            verify(restoreButton().enabled)
             backupDialog.reject()
             tryCompare(backupDialog, "visible", false)
             compare(snippetModel.count, 1)
