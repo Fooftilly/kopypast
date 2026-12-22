@@ -359,6 +359,14 @@ PlasmoidItem {
             }
         }
 
+        readonly property bool toolbarShown: plasmoid.configuration.showToolbarPanel
+        readonly property bool canAdd: root.storeWritable && !limitReached
+
+        function undoDeletion() {
+            if (snippetModel.undoRemoval(lastDeletion))
+                lastDeletion = null
+        }
+
         readonly property bool limitReached: snippetModel.count >= plasmoid.configuration.maxSnippets
         readonly property string limitText: i18np("The limit of %1 snippet is reached. Raise it in the settings under General → Maximum number of snippets.",
                                                   "The limit of %1 snippets is reached. Raise it in the settings under General → Maximum number of snippets.",
@@ -367,12 +375,27 @@ PlasmoidItem {
         property bool limitNotice: false
         onLimitReachedChanged: limitNotice = false
 
+        function addSnippet() {
+            if (limitReached)
+                limitNotice = true
+            else
+                showEditor("")
+        }
+
         function showEditor(id) {
             closeController.cancelPending()
             if (id === "")
                 editor.createSnippet()
             else
                 editor.editSnippet(snippetModel.indexOfId(id))
+        }
+
+        Kirigami.Action {
+            id: addAction
+            icon.name: "list-add"
+            text: i18n("Add Snippet")
+            enabled: root.storeWritable
+            onTriggered: popupContent.addSnippet()
         }
 
         Local.SnippetDialog {
@@ -427,6 +450,28 @@ PlasmoidItem {
                     deleteDialog.confirm(actionsMenu.snippetId)
                 }
             }
+            // What the toolbar offers otherwise. Hidden items keep their
+            // height in a menu, so give them none.
+            MenuSeparator {
+                visible: !popupContent.toolbarShown
+                height: visible ? implicitHeight : 0
+            }
+            MenuItem {
+                text: i18n("Add Snippet")
+                visible: !popupContent.toolbarShown
+                height: visible ? implicitHeight : 0
+                // Stays enabled at the limit, to explain it.
+                enabled: root.storeWritable
+                onTriggered: popupContent.addSnippet()
+            }
+            MenuItem {
+                text: i18n("Keep Open")
+                visible: !popupContent.toolbarShown && root.isPanel
+                height: visible ? implicitHeight : 0
+                checkable: true
+                checked: plasmoid.configuration.isPinned
+                onTriggered: plasmoid.configuration.isPinned = !plasmoid.configuration.isPinned
+            }
         }
 
         Local.FittedDialog {
@@ -441,9 +486,13 @@ PlasmoidItem {
             modal: true
             standardButtons: Dialog.Ok | Dialog.Cancel
             contentItem: Label {
-                text: deleteDialog.changedBeforeConfirmation
-                    ? i18n("This snippet changed in another widget. Delete the updated snippet? You can undo the deletion from the toolbar.")
-                    : i18n("Delete the selected snippet? You can undo the deletion from the toolbar.")
+                text: popupContent.toolbarShown
+                    ? (deleteDialog.changedBeforeConfirmation
+                        ? i18n("This snippet changed in another widget. Delete the updated snippet? You can undo the deletion from the toolbar.")
+                        : i18n("Delete the selected snippet? You can undo the deletion from the toolbar."))
+                    : (deleteDialog.changedBeforeConfirmation
+                        ? i18n("This snippet changed in another widget. Delete the updated snippet? You can undo the deletion from the message that appears.")
+                        : i18n("Delete the selected snippet? You can undo the deletion from the message that appears."))
                 wrapMode: Text.Wrap
             }
             function confirm(id, changed = false) {
@@ -549,6 +598,30 @@ PlasmoidItem {
             text: i18n("Change not saved: local snippet storage is too large. Reduce the data or back up the snippets.")
             wrapMode: Text.WordWrap
             color: Kirigami.Theme.negativeTextColor
+        }
+
+        // Undo without the toolbar. Like the toolbar's button, it stays until
+        // the deletion is undone or another one replaces it, unless closed.
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "deletionNotice"
+            visible: !popupContent.toolbarShown && popupContent.lastDeletion !== null
+            type: Kirigami.MessageType.Information
+            text: i18n("Snippet deleted")
+            actions: [
+                Kirigami.Action {
+                    icon.name: "edit-undo"
+                    text: i18n("Undo")
+                    enabled: popupContent.canAdd
+                    onTriggered: popupContent.undoDeletion()
+                },
+                Kirigami.Action {
+                    icon.name: "dialog-close"
+                    text: i18n("Close")
+                    onTriggered: popupContent.lastDeletion = null
+                }
+            ]
         }
 
         Kirigami.InlineMessage {
@@ -664,6 +737,8 @@ PlasmoidItem {
                         : Qt.resolvedUrl("../icons/io.github.fooftilly.kopypast-dark.svg").toString()
                     text: i18n("No snippets available")
                     explanation: i18n("Add snippets in the settings")
+                    // Without a snippet there is no snippet menu to add from.
+                    helpfulAction: popupContent.toolbarShown ? null : addAction
                 }
 
                 Kirigami.PlaceholderMessage {
@@ -734,7 +809,7 @@ PlasmoidItem {
             Layout.fillWidth: true
             implicitHeight: Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing
             position: ToolBar.Footer
-            visible: plasmoid.configuration.showToolbarPanel
+            visible: popupContent.toolbarShown
 
             RowLayout {
                 anchors.fill: parent
@@ -772,12 +847,7 @@ PlasmoidItem {
                     // Stays enabled at the limit, to explain it.
                     enabled: root.storeWritable
                     opacity: popupContent.limitReached ? 0.5 : 1
-                    onClicked: {
-                        if (popupContent.limitReached)
-                            popupContent.limitNotice = true
-                        else
-                            popupContent.showEditor("")
-                    }
+                    onClicked: popupContent.addSnippet()
                 }
 
                 ToolButton {
@@ -787,11 +857,8 @@ PlasmoidItem {
                     ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     visible: popupContent.lastDeletion !== null
-                    enabled: visible && root.storeWritable && snippetModel.count < plasmoid.configuration.maxSnippets
-                    onClicked: {
-                        if (snippetModel.undoRemoval(popupContent.lastDeletion))
-                            popupContent.lastDeletion = null
-                    }
+                    enabled: visible && popupContent.canAdd
+                    onClicked: popupContent.undoDeletion()
                 }
 
                 ToolButton {

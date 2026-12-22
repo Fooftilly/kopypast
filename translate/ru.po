@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 20:43+0000\n"
+"POT-Creation-Date: 2026-12-22 20:44+0000\n"
 "PO-Revision-Date: 2026-04-15 13:00+0300\n"
 "Last-Translator: Vladimir Kosolapov\n"
 "Language-Team: Russian\n"
@@ -881,7 +881,7 @@ msgstr "Копия \"%1\" создана"
 msgid "Snippet \"%1\" deleted"
 msgstr "Сниппет \"%1\" удалён"
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Undo"
 msgstr "Отменить"
 
@@ -1013,6 +1013,10 @@ msgstr[1] ""
 msgstr[2] ""
 
 #: package/contents/ui/main.qml
+msgid "Keep Open"
+msgstr "Не закрывать"
+
+#: package/contents/ui/main.qml
 msgid "Delete snippet?"
 msgstr ""
 
@@ -1029,17 +1033,33 @@ msgstr ""
 
 #: package/contents/ui/main.qml
 msgid ""
+"This snippet changed in another widget. Delete the updated snippet? You can "
+"undo the deletion from the message that appears."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
+"Delete the selected snippet? You can undo the deletion from the message that "
+"appears."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
 "Another action already uses %1, so it does not copy the last snippet. Choose "
 "another key in the settings."
 msgstr ""
 
 #: package/contents/ui/main.qml
-msgid "Configure"
-msgstr "Настроить"
+msgid "Snippet deleted"
+msgstr ""
 
 #: package/contents/ui/main.qml
 msgid "Close"
 msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Configure"
+msgstr "Настроить"
 
 #: package/contents/ui/main.qml
 msgid "Search for snippets..."
@@ -1090,10 +1110,6 @@ msgstr "Скопировано!"
 #: package/contents/ui/main.qml
 msgid "Undo deletion"
 msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Keep Open"
-msgstr "Не закрывать"
 
 #~ msgid "Sort by usage"
 #~ msgstr "Сортировать по частоте"
