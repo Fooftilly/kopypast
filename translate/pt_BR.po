@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 17:40+0000\n"
+"POT-Creation-Date: 2026-12-22 17:48+0000\n"
 "PO-Revision-Date: 2026-09-20 23:34-0300\n"
 "Last-Translator: Cristiano Fraga G. Nunes <cfgnunes@gmail.com>\n"
 "Language-Team: Brazilian Portuguese <LL@li.org>\n"
@@ -47,6 +47,12 @@ msgid "Only restored %1 snippet due to maximum limit"
 msgid_plural "Only restored %1 snippets due to maximum limit"
 msgstr[0] "Apenas %1 snippet foi restaurado devido ao limite máximo"
 msgstr[1] "Apenas %1 snippets foram restaurados devido ao limite máximo"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The shared library works again, with %1 snippet"
+msgid_plural "The shared library works again, with %1 snippets"
+msgstr[0] ""
+msgstr[1] ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Restored %1 snippet, skipped %2 that changed since the backup"
@@ -163,6 +169,12 @@ msgstr "Copie e salve o conteúdo abaixo para fazer backup dos seus snippets:"
 #: package/contents/ui/BackupDialog.qml
 msgid "Paste the backup contents below to restore your snippets:"
 msgstr "Cole o conteúdo do backup abaixo para restaurar seus snippets:"
+
+#: package/contents/ui/BackupDialog.qml package/contents/ui/HistoryDialog.qml
+msgid ""
+"This writes the shared library again. A damaged file is kept beside the new "
+"one."
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Save to file"
@@ -840,6 +852,10 @@ msgid "Undo"
 msgstr "Desfazer"
 
 #: package/contents/ui/configSnippets.qml
+msgid "Use Restore or History below to write it again."
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
 msgid ""
 "Showing the shared library “%1”. Changes here are saved to it immediately "
 "and appear in every widget that uses it."
@@ -847,6 +863,14 @@ msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Refresh"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Copy damaged data"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Damaged data copied"
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml

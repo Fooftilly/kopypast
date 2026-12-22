@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sharedlibrary.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QLockFile>
 #include <QQmlComponent>
 #include <QQmlEngine>
@@ -90,6 +92,51 @@ private slots:
         QCOMPARE(status(second.commit(name, rev(created), content(QStringLiteral("Other")))), QStringLiteral("invalid-format"));
         QCOMPARE(status(second.create(name, content(QStringLiteral("Other")))), QStringLiteral("exists"));
         QCOMPARE(text(first.readSnapshot(name)), QStringLiteral("broken"));
+    }
+
+    void replacesOnlyTheSameDamage()
+    {
+        const auto name = QStringLiteral("repair");
+        const auto valid = content(QStringLiteral("Restored"));
+        const auto overwrite = [&](const QByteArray &bytes) {
+            QFile file(path(name));
+            return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(bytes) == bytes.size();
+        };
+        QCOMPARE(status(first.create(name, content(QStringLiteral("Original")))), QStringLiteral("ok"));
+
+        const QByteArray large(16 * 1024 * 1024 + 1, 'x');
+        const QList<QPair<QByteArray, QString>> cases = {
+            {QByteArrayLiteral("broken"), QStringLiteral("invalid-format")},
+            {QByteArrayLiteral("\xff\xfe\xff"), QStringLiteral("invalid-utf8")},
+            {large, QStringLiteral("too-large")}};
+        for (const auto &[bytes, expected] : cases) {
+            QVERIFY(overwrite(bytes));
+            const auto damaged = first.readSnapshot(name);
+            QCOMPARE(status(damaged), expected);
+            QCOMPARE(rev(damaged).size(), 64);
+            // Another widget's damage, or no revision, is not replaced.
+            QCOMPARE(status(first.replaceDamaged(name, QString(), valid)), QStringLiteral("conflict"));
+            QCOMPARE(status(first.replaceDamaged(name, QString(64, QChar('0')), valid)), QStringLiteral("conflict"));
+            QCOMPARE(status(first.replaceDamaged(name, rev(damaged), QStringLiteral("[]"))), QStringLiteral("invalid-format"));
+            QCOMPARE(rev(first.readSnapshot(name)), rev(damaged));
+
+            const auto repaired = first.replaceDamaged(name, rev(damaged), valid);
+            QCOMPARE(status(repaired), QStringLiteral("ok"));
+            const auto current = second.readSnapshot(name);
+            QCOMPARE(text(current), valid);
+            QCOMPARE(rev(current), rev(repaired));
+            const auto savedAs = repaired.value(QStringLiteral("savedAs")).toString();
+            QVERIFY(savedAs.startsWith(QStringLiteral("repair.damaged-")));
+            QFile copy(QFileInfo(path(name)).dir().filePath(savedAs));
+            QVERIFY(copy.open(QIODevice::ReadOnly));
+            QVERIFY(copy.readAll() == bytes);
+
+            // The other widget saw the damage too, but the file is healthy now.
+            QCOMPARE(status(second.replaceDamaged(name, rev(damaged), content(QStringLiteral("Late")))), QStringLiteral("conflict"));
+            QCOMPARE(text(second.readSnapshot(name)), valid);
+        }
+        QCOMPARE(status(first.replaceDamaged(QStringLiteral("absent"), QString(64, QChar('0')), valid)), QStringLiteral("missing"));
+        QCOMPARE(status(first.replaceDamaged(QStringLiteral("../escape"), QString(), valid)), QStringLiteral("invalid-name"));
     }
 
     void invalidNames()

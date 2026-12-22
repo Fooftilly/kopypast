@@ -21,6 +21,8 @@ Item {
         : localStore.configurationValid
     readonly property string status: session.status
     readonly property string recoveryText: session.recoveryText
+    // Changes are blocked, but a restore can replace the library.
+    readonly property bool recoverable: shared && session.recoverable
     // A backend holds one watch. Give each router its own backend; if another
     // owner replaces the watch, this router reports watching=false instead
     // of claiming synchronization it no longer receives.
@@ -72,8 +74,16 @@ Item {
 
     SnippetModel {
         id: sharedStore
-        beforeCommit: function(records) {
-            return router.shared && session.commitRecords(records)
+        beforeCommit: function(records, restore) {
+            if (!router.shared)
+                return false
+            const repairs = !session.writable
+            if (!session.commitRecords(records, restore))
+                return false
+            // A library that could not be opened was not watched.
+            if (repairs)
+                router.startWatching()
+            return true
         }
     }
 

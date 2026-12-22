@@ -3,7 +3,9 @@
 #include "backupfile.h"
 
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -58,6 +60,45 @@ QString revision(const QString &text)
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
+// Identifies a damaged file by its bytes, which may not be valid text or may
+// exceed the size limit. Empty when the file cannot be read.
+QString fileRevision(const QString &path)
+{
+    QFile file(path);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file))
+        return {};
+    return QString::fromLatin1(hash.result().toHex());
+}
+
+bool isDamage(const QString &status)
+{
+    return status == QStringLiteral("invalid-format") || status == QStringLiteral("invalid-utf8")
+        || status == QStringLiteral("invalid-utf16") || status == QStringLiteral("too-large");
+}
+
+// Copies a damaged library beside itself. The dot in the new name keeps it
+// from being a library name. Returns the file name, or nothing on failure.
+QString keepDamagedCopy(const QString &path)
+{
+    const QFileInfo info(path);
+    const auto base = info.completeBaseName() + QStringLiteral(".damaged-")
+        + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    for (int attempt = 1; attempt <= 100; ++attempt) {
+        const auto name = base + (attempt == 1 ? QString() : QStringLiteral("-%1").arg(attempt))
+            + QStringLiteral(".json");
+        const auto target = info.dir().filePath(name);
+        if (QFileInfo::exists(target))
+            continue;
+        // QFile::copy() never replaces a file.
+        if (!QFile::copy(path, target))
+            return {};
+        QFile::setPermissions(target, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        return name;
+    }
+    return {};
+}
+
 QVariantMap snapshot(const QString &path)
 {
     const QFileInfo info(path);
@@ -65,13 +106,18 @@ QVariantMap snapshot(const QString &path)
         return result(QStringLiteral("missing"));
     BackupFile io;
     auto value = io.read(QUrl::fromLocalFile(path));
-    if (value.value(QStringLiteral("status")).toString() != QStringLiteral("ok"))
+    const auto readStatus = value.value(QStringLiteral("status")).toString();
+    if (readStatus != QStringLiteral("ok")) {
+        if (isDamage(readStatus))
+            value.insert(QStringLiteral("revision"), fileRevision(path));
         return value;
+    }
     const auto text = value.value(QStringLiteral("text")).toString();
     const auto status = validateContent(text);
     if (status != QStringLiteral("ok")) {
         // Preserve readable invalid data for explicit recovery/export.
         value.insert(QStringLiteral("status"), status);
+        value.insert(QStringLiteral("revision"), fileRevision(path));
         return value;
     }
     value.insert(QStringLiteral("revision"), revision(text));
@@ -210,4 +256,37 @@ QVariantMap SharedLibrary::commit(const QString &name, const QString &expectedRe
     if (current.value(QStringLiteral("text")).toString() == content)
         return {{QStringLiteral("status"), QStringLiteral("ok")}, {QStringLiteral("revision"), expectedRevision}};
     return writeSnapshot(path, content, true);
+}
+
+QVariantMap SharedLibrary::replaceDamaged(const QString &name, const QString &expectedRevision,
+                                          const QString &content) const
+{
+    const auto path = libraryPath(name);
+    if (path.isEmpty())
+        return result(QStringLiteral("invalid-name"));
+    const auto status = validateContent(content);
+    if (status != QStringLiteral("ok"))
+        return result(status);
+    if (!QFileInfo(path).dir().exists())
+        return result(QStringLiteral("missing"));
+
+    QLockFile lock(path + QStringLiteral(".lock"));
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock(0))
+        return lockFailure(lock);
+    // The caller also finds damage in records that this class does not
+    // validate, so only the revision decides whether the file is the same.
+    const auto current = snapshot(path);
+    const auto currentStatus = current.value(QStringLiteral("status")).toString();
+    if (currentStatus != QStringLiteral("ok") && !isDamage(currentStatus))
+        return current;
+    if (expectedRevision.isEmpty()
+            || current.value(QStringLiteral("revision")).toString() != expectedRevision)
+        return result(QStringLiteral("conflict"));
+    const auto savedAs = keepDamagedCopy(path);
+    if (savedAs.isEmpty())
+        return result(QStringLiteral("write-failed"));
+    auto written = writeSnapshot(path, content, true);
+    written.insert(QStringLiteral("savedAs"), savedAs);
+    return written;
 }

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 17:40+0000\n"
+"POT-Creation-Date: 2026-12-22 17:48+0000\n"
 "PO-Revision-Date: 2025-03-20 13:00+0100\n"
 "Last-Translator: Albano Battistella <albanobattistella@gmail.com>\n"
 "Language-Team: Italian <LL@li.org>\n"
@@ -47,6 +47,12 @@ msgid "Only restored %1 snippet due to maximum limit"
 msgid_plural "Only restored %1 snippets due to maximum limit"
 msgstr[0] "Ripristinato solo lo snippet %1 a causa del limite massimo"
 msgstr[1] "Ripristinati solo gli snippets %1 a causa del limite massimo"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The shared library works again, with %1 snippet"
+msgid_plural "The shared library works again, with %1 snippets"
+msgstr[0] ""
+msgstr[1] ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Restored %1 snippet, skipped %2 that changed since the backup"
@@ -165,6 +171,12 @@ msgstr ""
 msgid "Paste the backup contents below to restore your snippets:"
 msgstr ""
 "Incolla i contenuti del backup di seguito per ripristinare i tuoi snippet:"
+
+#: package/contents/ui/BackupDialog.qml package/contents/ui/HistoryDialog.qml
+msgid ""
+"This writes the shared library again. A damaged file is kept beside the new "
+"one."
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Save to file"
@@ -843,6 +855,10 @@ msgid "Undo"
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml
+msgid "Use Restore or History below to write it again."
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
 msgid ""
 "Showing the shared library “%1”. Changes here are saved to it immediately "
 "and appear in every widget that uses it."
@@ -850,6 +866,14 @@ msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Refresh"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Copy damaged data"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid "Damaged data copied"
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml

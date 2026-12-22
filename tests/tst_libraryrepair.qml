@@ -1,0 +1,161 @@
+/*
+    SPDX-FileCopyrightText: 2026 Kopypast contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+import QtQuick
+import QtTest
+import "../package/contents/ui" as Local
+
+// A restore writes a missing or damaged shared library again.
+TestCase {
+    id: test
+    name: "LibraryRepair"
+
+    readonly property string backup: '[{"id":"b","title":"Backup","text":"body"}]'
+
+    // Stand-in for the native backend, with one library.
+    QtObject {
+        id: fake
+        property string watchedLibrary: ""
+        // null when missing.
+        property var file: null
+        property int writes: 0
+        function readSnapshot(name) {
+            return file === null ? {status:"missing"} : Object.assign({}, file)
+        }
+        function write(text) {
+            writes++
+            file = {status:"ok", text:text, revision:"w" + writes}
+            return {status:"ok", revision:file.revision}
+        }
+        function create(name, text) { return file === null ? write(text) : {status:"exists"} }
+        function commit(name, revision, text) {
+            if (file === null || file.status !== "ok")
+                return readSnapshot(name)
+            return file.revision === revision ? write(text) : {status:"conflict"}
+        }
+        function replaceDamaged(name, revision, text) {
+            return file !== null && file.revision === revision ? write(text) : {status:"conflict"}
+        }
+        function watchLibrary(name) { watchedLibrary = name; return true }
+        function stopWatching() { watchedLibrary = "" }
+    }
+
+    // An older native module, which cannot replace a damaged file.
+    QtObject {
+        id: older
+        function readSnapshot(name) { return {status:"invalid-format", text:"broken"} }
+    }
+
+    Local.LibraryStorageRouter { id: router; backend: fake }
+    Local.LibraryStorageRouter { id: olderRouter; backend: older }
+    Local.BackupFormat { id: codec }
+
+    function init() {
+        router.leaveLibrary()
+        fake.file = null
+        fake.writes = 0
+    }
+
+    function restore() {
+        return router.activeStore.restoreBackup(backup, 50, true, {repair: router.recoverable})
+    }
+
+    function titles() {
+        return JSON.parse(fake.file.text).snippets.map(function(record) { return record.title })
+    }
+
+    function test_restoreWritesTheLibraryAgain_data() {
+        return [
+            {tag:"missing", file:null, status:"missing", recovery:""},
+            {tag:"format", file:{status:"invalid-format", text:"broken", revision:"d"}, status:"invalid-format", recovery:"broken"},
+            {tag:"encoding", file:{status:"invalid-utf8", revision:"d"}, status:"invalid-utf8", recovery:""},
+            {tag:"size", file:{status:"too-large", revision:"d"}, status:"too-large", recovery:""},
+            // The backend accepts this file; only the records are invalid.
+            {tag:"record", file:{status:"ok", text:"{}", revision:"d"}, status:"invalid-record", recovery:"{}"}
+        ]
+    }
+
+    function test_restoreWritesTheLibraryAgain(data) {
+        fake.file = data.file
+        verify(!router.restoreSelection("team"))
+        compare(router.status, data.status)
+        compare(router.recoveryText, data.recovery)
+        verify(router.recoverable)
+        verify(!router.writable)
+        verify(!router.watching)
+
+        // Ordinary changes stay blocked.
+        verify(!router.activeStore.append({title:"New", text:"body"}))
+        compare(fake.writes, 0)
+
+        compare(restore().status, "restored")
+        compare(fake.writes, 1)
+        compare(titles(), ["Backup"])
+        compare(router.status, "ready")
+        compare(router.recoveryText, "")
+        verify(!router.recoverable)
+        verify(router.watching)
+        verify(router.activeStore.append({title:"New", text:"body"}))
+        compare(titles(), ["Backup", "New"])
+    }
+
+    function test_historyRestoreRepairs() {
+        fake.file = {status:"invalid-format", text:"broken", revision:"d"}
+        verify(!router.restoreSelection("team"))
+        compare(router.activeStore.replaceFromBackup(backup, 50).status, "replaced")
+        compare(titles(), ["Backup"])
+        verify(router.writable)
+    }
+
+    function test_loadedSnippetsAreKept() {
+        // The file is damaged while its snippets are still loaded, and the
+        // backup has nothing new.
+        fake.file = {status:"ok", text:codec.encode(JSON.parse(backup)), revision:"r"}
+        verify(router.restoreSelection("team"))
+        fake.file = {status:"invalid-format", text:"broken", revision:"d"}
+        verify(!router.refresh())
+        compare(router.activeStore.count, 1)
+        compare(restore().status, "restored")
+        compare(titles(), ["Backup"])
+        verify(router.writable)
+    }
+
+    function test_otherChangesAreNotOverwritten() {
+        // Another widget repaired or changed the file first.
+        fake.file = {status:"invalid-format", text:"broken", revision:"d"}
+        verify(!router.restoreSelection("team"))
+        fake.file = {status:"ok", text:"other", revision:"other"}
+        compare(restore().status, "write-failed")
+        compare(router.status, "conflict")
+        verify(!router.recoverable)
+        compare(fake.file.text, "other")
+
+        fake.file = null
+        verify(!router.refresh())
+        fake.file = {status:"ok", text:"created", revision:"created"}
+        compare(restore().status, "write-failed")
+        compare(router.status, "conflict")
+        compare(fake.file.text, "created")
+    }
+
+    function test_healthyLibraryRefusesAStaleRestore() {
+        fake.file = {status:"ok", text:codec.encode([]), revision:"r"}
+        verify(router.restoreSelection("team"))
+        verify(!router.recoverable)
+        fake.file = {status:"ok", text:"newer", revision:"newer"}
+        compare(restore().status, "write-failed")
+        compare(router.status, "conflict")
+        compare(restore().status, "write-failed")
+        compare(router.activeStore.replaceFromBackup(backup, 50).status, "write-failed")
+        compare(fake.file.text, "newer")
+        compare(fake.writes, 0)
+    }
+
+    function test_olderModuleStaysBlocked() {
+        verify(!olderRouter.restoreSelection("team"))
+        compare(olderRouter.recoveryText, "broken")
+        verify(!olderRouter.recoverable)
+        compare(olderRouter.activeStore.replaceFromBackup(backup, 50).status, "write-failed")
+    }
+}

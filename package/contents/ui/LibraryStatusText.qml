@@ -26,6 +26,7 @@ QtObject {
             return i18n("Another widget is saving this library. Try again.")
         case "invalid-format":
         case "invalid-record":
+        case "invalid-utf8":
         case "invalid-utf16":
             return i18n("The shared library file is damaged. Changes are blocked; restore it from a backup.")
         case "too-large":

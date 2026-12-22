@@ -14,6 +14,12 @@ Item {
     property string status: "closed"
     property string recoveryText: ""
     readonly property bool writable: status === "ready"
+    // Identifies the damaged file, so a restore replaces only that one.
+    property string damagedRevision: ""
+    // A restore may replace a missing or damaged library, but nothing else
+    // may. Older native modules give no revision for a damaged file.
+    readonly property bool recoverable: status === "missing" || damagedRevision !== ""
+    readonly property var damageStatuses: ["invalid-format", "invalid-record", "invalid-utf8", "invalid-utf16", "too-large"]
 
     BackupFormat { id: codec }
 
@@ -38,6 +44,8 @@ Item {
     function fail(result) {
         status = result.status
         recoveryText = typeof result.text === "string" ? result.text : ""
+        damagedRevision = damageStatuses.includes(result.status) && result.revision
+            && typeof backend.replaceDamaged === "function" ? result.revision : ""
         return false
     }
 
@@ -46,6 +54,7 @@ Item {
         revision = ""
         libraryName = ""
         recoveryText = ""
+        damagedRevision = ""
         store.loadFromConfig("[]")
     }
 
@@ -57,6 +66,7 @@ Item {
         revision = ""
         status = "loading"
         recoveryText = ""
+        damagedRevision = ""
         return refresh()
     }
 
@@ -74,11 +84,12 @@ Item {
             return true
         const records = validatedRecords(result.text)
         if (records === null)
-            return fail({status:"invalid-record", text:result.text})
+            return fail({status:"invalid-record", text:result.text, revision:result.revision})
         // Do not publish an invalid or partially normalized snapshot.
         store.loadFromConfig(JSON.stringify(records))
         revision = result.revision
         recoveryText = ""
+        damagedRevision = ""
         status = "ready"
         return true
     }
@@ -92,6 +103,7 @@ Item {
         revision = ""
         status = "loading"
         recoveryText = ""
+        damagedRevision = ""
         if (!backend)
             return fail({status:"unavailable"})
         const text = codec.encode(records)
@@ -107,13 +119,33 @@ Item {
         return true
     }
 
-    function commitRecords(records) {
-        if (!writable || !backend)
+    // restore is true only when the user restores a backup or a snapshot.
+    function commitRecords(records, restore = false) {
+        if (!backend)
             return false
+        if (!writable)
+            return restore && recoverable && repair(records)
         const result = backend.commit(libraryName, revision, codec.encode(records))
         if (result.status !== "ok")
             return fail(result)
         revision = result.revision
+        return true
+    }
+
+    // Writes a missing or damaged library again. The native module keeps a
+    // copy of the damaged file and refuses if the file changed meanwhile.
+    function repair(records) {
+        const text = codec.encode(records)
+        const result = status === "missing" ? backend.create(libraryName, text)
+            : backend.replaceDamaged(libraryName, damagedRevision, text)
+        if (result.status === "exists")
+            return fail({status:"conflict"})
+        if (result.status !== "ok")
+            return fail(result)
+        revision = result.revision
+        recoveryText = ""
+        damagedRevision = ""
+        status = "ready"
         return true
     }
 }
