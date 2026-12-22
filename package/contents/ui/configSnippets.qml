@@ -45,6 +45,7 @@ SimpleKCM {
             backupHistory = null
         }
         libraryRouter.restoreSelection(cfg_sharedLibrary)
+        localSync.saved = cfg_snippets
     }
     onCfg_sharedLibraryChanged: libraryRouter.restoreSelection(cfg_sharedLibrary)
     property bool localStorageLimitReached: false
@@ -57,6 +58,18 @@ SimpleKCM {
         target: libraryRouter
         property: "localConfig"
         value: cfg_snippets
+    }
+
+    // The popup saves its changes at once, also while this page is open.
+    // Take them over, so that saving the page does not undo them.
+    Local.LocalSnippetsSync {
+        id: localSync
+    }
+    Connections {
+        target: plasmoid.configuration
+        function onSnippetsChanged() {
+            snippetsPage.cfg_snippets = localSync.follow(plasmoid.configuration.snippets, snippetsPage.cfg_snippets)
+        }
     }
 
     Local.LibraryStorageRouter {
@@ -171,6 +184,15 @@ SimpleKCM {
                     onTriggered: libraryRouter.refresh()
                 }
             ]
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "localSnippetsConflict"
+            visible: localSync.conflict
+            type: Kirigami.MessageType.Warning
+            text: i18n("The widget's own snippets also changed in the popup, and some of those changes conflict with yours. Applying saves the versions on this page. Cancel to keep the ones from the popup.")
         }
 
         Label {

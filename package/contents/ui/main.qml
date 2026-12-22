@@ -42,6 +42,7 @@ PlasmoidItem {
         backend: root.sharedLibraryBackend
         enforceLocalConfigBudget: true
         onLocalConfigBudgetRejected: root.localStorageLimitReached = true
+        onSelectedLibraryChanged: lastSnippetCopier.forgetUse()
         Component.onCompleted: {
             try {
                 root.sharedLibraryBackend = Qt.createQmlObject(
@@ -145,6 +146,17 @@ PlasmoidItem {
         function onShortcutChanged() {
             if (root.recopyShortcut.shortcut !== plasmoid.configuration.recopyShortcut) // qmllint disable missing-property
                 plasmoid.configuration.recopyShortcut = root.recopyShortcut.shortcut // qmllint disable missing-property
+        }
+    }
+
+    // Plasma reports a removed widget at once and an undone removal later. A
+    // Plasma restart is no removal, so the widget then keeps its key.
+    Connections {
+        target: Plasmoid
+        function onDestroyedChanged(removed) {
+            // A module from an older release has no such property.
+            if (root.recopyShortcut && "removed" in root.recopyShortcut)
+                root.recopyShortcut.removed = removed
         }
     }
 
@@ -296,6 +308,17 @@ PlasmoidItem {
                 snippetActions.copySnippet(snippet)
         }
 
+        // Nobody could see or clear the query of a hidden search field.
+        Connections {
+            target: plasmoid.configuration
+            function onShowSearchFieldChanged() {
+                if (!plasmoid.configuration.showSearchField) {
+                    searchField.clear()
+                    root.searchQuery = ""
+                }
+            }
+        }
+
         // The full representation may be created lazily, after expanded changes.
         Component.onCompleted: Qt.callLater(focusOnOpen)
         onVisibleChanged: {
@@ -325,6 +348,7 @@ PlasmoidItem {
             onTemplateRequested: function(snippetId, text, names) {
                 templateDialog.openTemplate(snippetId, text, names)
             }
+            onUsed: function(snippetId) { lastSnippetCopier.noteUse(snippetId) }
             onCopyConfirmed: {
                 root.isCopied = true
                 resetTimer.restart()
