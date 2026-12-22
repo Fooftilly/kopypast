@@ -38,6 +38,7 @@ PlasmoidItem {
         backend: root.sharedLibraryBackend
         enforceLocalConfigBudget: true
         onLocalConfigBudgetRejected: root.localStorageLimitReached = true
+        onSelectedLibraryChanged: lastSnippetCopier.forgetUse()
         Component.onCompleted: {
             try {
                 root.sharedLibraryBackend = Qt.createQmlObject(
@@ -316,6 +317,7 @@ PlasmoidItem {
             onTemplateRequested: function(snippetId, text, names) {
                 templateDialog.openTemplate(snippetId, text, names)
             }
+            onUsed: function(snippetId) { lastSnippetCopier.noteUse(snippetId) }
             onCopyConfirmed: {
                 root.isCopied = true
                 resetTimer.restart()
