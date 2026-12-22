@@ -145,6 +145,17 @@ PlasmoidItem {
         }
     }
 
+    // Plasma reports a removed widget at once and an undone removal later. A
+    // Plasma restart is no removal, so the widget then keeps its key.
+    Connections {
+        target: Plasmoid
+        function onDestroyedChanged(removed) {
+            // A module from an older release has no such property.
+            if (root.recopyShortcut && "removed" in root.recopyShortcut)
+                root.recopyShortcut.removed = removed
+        }
+    }
+
     // The store the popup shows: local snippets, or the selected library.
     readonly property var snippetModel: libraryRouter.activeStore
     readonly property bool storeWritable: libraryRouter.writable
