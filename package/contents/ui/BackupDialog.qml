@@ -314,6 +314,7 @@ Dialog {
                 // The reason applied to the previous text.
                 onTextChanged: dialog.clearRestoreError()
                 placeholderText: !isBackup ? i18n("Backup Contents") : ""
+                Accessible.name: i18n("Backup Contents")
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
             }
@@ -333,7 +334,8 @@ Dialog {
         icon.color: copied ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
         display: ToolButton.IconOnly
         flat: true
-        ToolTip.text: i18n("Copy")
+        Accessible.name: i18n("Copy")
+        ToolTip.text: Accessible.name
         ToolTip.visible: hovered
         ToolTip.delay: Kirigami.Units.toolTipDelay
 
@@ -367,7 +369,8 @@ Dialog {
         icon.color: Kirigami.Theme.textColor
         display: ToolButton.IconOnly
         flat: true
-        ToolTip.text: i18n("Paste")
+        Accessible.name: i18n("Paste")
+        ToolTip.text: Accessible.name
         ToolTip.visible: hovered
         ToolTip.delay: Kirigami.Units.toolTipDelay
 

@@ -25,19 +25,39 @@ QtObject {
     // No snippet was used yet, or the store cannot be read.
     signal nothingToCopy()
 
-    // The record with the latest lastUsedAt, or null when none was used.
-    // A copy and an accepted drop both count as a use.
+    // The last use this widget saw. A store that cannot be saved keeps the
+    // old lastUsedAt although the text was copied or dropped.
+    property var notedUse: null
+
+    // Call after a copy or an accepted drop, once the store recorded it.
+    function noteUse(snippetId) {
+        notedUse = { id: snippetId, at: Date.now() }
+    }
+
+    // A note belongs to the library it was made in.
+    function forgetUse() {
+        notedUse = null
+    }
+
+    // The most recently used record, or null when none was used. A copy and
+    // an accepted drop both count as a use. The noted use counts unless its
+    // snippet is gone or the store has a newer one, from another widget.
     function lastUsed() {
         if (!store || !store.configurationValid || !store.snippets)
             return null
         var latest = null
+        var noted = null
         for (let i = 0; i < store.snippets.length; i++) {
             const snippet = store.snippets[i]
+            if (notedUse !== null && snippet.id === notedUse.id)
+                noted = snippet
             if (typeof snippet.lastUsedAt !== "number")
                 continue
             if (latest === null || snippet.lastUsedAt > latest.lastUsedAt)
                 latest = snippet
         }
+        if (noted !== null && (latest === null || notedUse.at >= latest.lastUsedAt))
+            return noted
         return latest
     }
 
@@ -57,6 +77,7 @@ QtObject {
             return "failed"
         }
         store.recordUse(snippet.id)
+        noteUse(snippet.id)
         copied(snippet.id)
         return "copied"
     }
