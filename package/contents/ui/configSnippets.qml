@@ -213,6 +213,15 @@ SimpleKCM {
 
         Label {
             Layout.fillWidth: true
+            objectName: "rejectedChange"
+            visible: text !== ""
+            text: libraryStatusText.changeMessage(libraryRouter.rejectedChange)
+            wrapMode: Text.WordWrap
+            color: Kirigami.Theme.negativeTextColor
+        }
+
+        Label {
+            Layout.fillWidth: true
             visible: snippetsPage.localStorageLimitReached
             text: i18n("Change not saved: local snippet storage is too large. Reduce the data or back up the snippets.")
             wrapMode: Text.WordWrap

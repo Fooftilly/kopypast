@@ -60,6 +60,8 @@ Item {
                 : {status:"ok", text:files[name].text, revision:files[name].revision}
         }
         function commit(name, revision, text) {
+            if (text.length > 10000)
+                return {status:"too-large"}
             if (files[name] === undefined)
                 return {status:"missing"}
             if (files[name].revision !== revision)
@@ -251,6 +253,20 @@ Item {
             verify(page.snippetModel.append({title:"After refresh", text:"y"}))
             compare(sharedTitles(), ["From other widget", "After refresh"])
             compare(page.cfg_snippets, localSnippets)
+        }
+
+        function test_tooLargeChangeIsExplained() {
+            const page = loader.item
+            const label = findChild(page, "rejectedChange")
+            page.cfg_sharedLibrary = "team"
+            verify(!label.visible)
+            verify(!page.snippetModel.append({title:"Large", text:"x".repeat(10000)}))
+            tryCompare(label, "visible", true)
+            compare(label.text, "Change not saved: the shared library would exceed 16 MiB.")
+            verify(page.storeWritable)
+            verify(page.snippetModel.append({title:"Small", text:"y"}))
+            tryCompare(label, "visible", false)
+            compare(sharedTitles("team"), ["Shared", "Small"])
         }
 
         function test_undoStaysInItsLibrary() {

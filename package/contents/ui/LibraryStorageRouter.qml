@@ -20,6 +20,8 @@ Item {
         ? session.writable && sharedStore.configurationValid
         : localStore.configurationValid
     readonly property string status: session.status
+    // Set after a change was not saved because the library cannot hold it.
+    readonly property string rejectedChange: shared ? session.rejectedChange : ""
     readonly property string recoveryText: session.recoveryText
     // Changes are blocked, but a restore can replace the library.
     readonly property bool recoverable: shared && session.recoverable

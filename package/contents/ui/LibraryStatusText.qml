@@ -6,6 +6,18 @@ import QtQuick
 
 // User-facing explanations for shared library session and backend states.
 QtObject {
+    // Why a change was not saved to a library that still works.
+    function changeMessage(status) {
+        switch (status) {
+        case "":
+            return ""
+        case "too-large":
+            return i18n("Change not saved: the shared library would exceed 16 MiB.")
+        default:
+            return message("write-failed")
+        }
+    }
+
     function message(status) {
         switch (status) {
         case "ready":

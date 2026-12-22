@@ -21,6 +21,9 @@ Item {
     readonly property bool recoverable: status === "missing" || damagedRevision !== ""
     // A change was refused and not saved. Cleared when the file is read again.
     property bool changeRefused: false
+    // Why the last change was not saved although the file is healthy, such as
+    // "too-large". The library stays usable.
+    property string rejectedChange: ""
     readonly property var damageStatuses: ["invalid-format", "invalid-record", "invalid-utf8", "invalid-utf16", "too-large"]
 
     BackupFormat { id: codec }
@@ -51,6 +54,21 @@ Item {
         return false
     }
 
+    // The native module gives one status for a file it cannot use and for a
+    // change it does not accept. If the file is the one last read or damaged
+    // as before, the change was at fault.
+    function rejectsChange(result) {
+        if (!damageStatuses.includes(result.status))
+            return false
+        const current = backend.readSnapshot(libraryName)
+        const unchanged = writable ? current.status === "ok" && current.revision === revision
+            : status === "missing" ? current.status === "missing"
+            : current.revision === damagedRevision
+        if (unchanged)
+            rejectedChange = result.status
+        return unchanged
+    }
+
     function closeLibrary() {
         status = "closed"
         revision = ""
@@ -58,6 +76,7 @@ Item {
         recoveryText = ""
         damagedRevision = ""
         changeRefused = false
+        rejectedChange = ""
         store.loadFromConfig("[]")
     }
 
@@ -91,6 +110,7 @@ Item {
             return fail({status:"invalid-record", text:result.text, revision:result.revision})
         // Do not publish an invalid or partially normalized snapshot.
         store.loadFromConfig(JSON.stringify(records))
+        rejectedChange = ""
         revision = result.revision
         recoveryText = ""
         damagedRevision = ""
@@ -131,11 +151,14 @@ Item {
         if (!writable)
             return restore && recoverable && repair(records)
         const result = backend.commit(libraryName, revision, codec.encode(records))
+        if (rejectsChange(result))
+            return false
         if (result.status !== "ok") {
             changeRefused = true
             return fail(result)
         }
         revision = result.revision
+        rejectedChange = ""
         return true
     }
 
@@ -145,6 +168,8 @@ Item {
         const text = codec.encode(records)
         const result = status === "missing" ? backend.create(libraryName, text)
             : backend.replaceDamaged(libraryName, damagedRevision, text)
+        if (rejectsChange(result))
+            return false
         if (result.status === "exists")
             return fail({status:"conflict"})
         if (result.status !== "ok")
@@ -153,6 +178,7 @@ Item {
         recoveryText = ""
         damagedRevision = ""
         changeRefused = false
+        rejectedChange = ""
         status = "ready"
         return true
     }
