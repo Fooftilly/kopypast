@@ -148,6 +148,19 @@ Item {
             backupDialog.fileBackend = original
         }
 
+        function test_repairOfAFullLibrary() {
+            snippetModel.loadFromConfig(JSON.stringify(["a", "b", "c"].map(function(id) {
+                return {id:id, title:id, text:"body"}
+            })))
+            backupDialog.repairing = true
+            const message = acceptRestore(codec.encode([{id:"d", title:"d", text:"body"}]), 6000)
+            backupDialog.repairing = false
+            compare(message, "The shared library works again, with 3 snippets. "
+                + "Only restored 0 snippets due to maximum limit. "
+                + "You can raise the limit under General → Maximum number of snippets.")
+            compare(snippetModel.count, 3)
+        }
+
         function test_rejectedRestore_data() {
             return [
                 {tag:"malformed", raw:"[", message:"Invalid backup format"},

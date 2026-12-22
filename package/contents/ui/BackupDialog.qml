@@ -129,14 +129,16 @@ Dialog {
         if (restoreError !== "")
             return false
 
+        var repairText = !repaired ? "" : i18np("The shared library works again, with %1 snippet",
+                                                "The shared library works again, with %1 snippets",
+                                                store.count)
         if (result.status === "partial") {
-            showNotification(i18np("Only restored %1 snippet due to maximum limit",
-                                   "Only restored %1 snippets due to maximum limit",
-                                   result.count) + ". " + limitHint, 6000)
+            showNotification((repaired ? repairText + ". " : "")
+                + i18np("Only restored %1 snippet due to maximum limit",
+                        "Only restored %1 snippets due to maximum limit",
+                        result.count) + ". " + limitHint, 6000)
         } else if (repaired) {
-            showNotification(i18np("The shared library works again, with %1 snippet",
-                                   "The shared library works again, with %1 snippets",
-                                   store.count))
+            showNotification(repairText)
         } else if (conflicts === "skip" && result.conflicts.length > 0) {
             showNotification(i18np("Restored %1 snippet, skipped %2 that changed since the backup",
                                    "Restored %1 snippets, skipped %2 that changed since the backup",
