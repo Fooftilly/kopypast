@@ -51,6 +51,38 @@ TestCase {
         compare(handler.processVariables(text, now, Qt.locale(), values), text)
     }
 
+    function test_slashPlaceholders() {
+        const text = "Review {{OWNER/REPOSITORY}} in {{OWNER/REPOSITORY}} by {{OWNER}} \\{{OWNER/REPOSITORY}}"
+        compare(handler.placeholderNames(text), ["OWNER/REPOSITORY", "OWNER"])
+        // Entered text that looks like a token is inserted unchanged.
+        const values = {"OWNER/REPOSITORY": "example/project $& {{OWNER}} {YEAR}", OWNER: "me"}
+        compare(handler.processVariables(text, new Date(), Qt.locale(), values),
+                "Review example/project $& {{OWNER}} {YEAR} in example/project $& {{OWNER}} {YEAR} by me {{OWNER/REPOSITORY}}")
+        handler.processingEnabled = false
+        compare(handler.placeholderNames(text), [])
+        compare(handler.processVariables(text, new Date(), Qt.locale(), values), text)
+    }
+
+    function test_placeholderGrammar_data() {
+        return [
+            { tag: "one part", token: "{{A1_B}}", field: true },
+            { tag: "several parts", token: "{{HOST/OWNER/REPO_2}}", field: true },
+            { tag: "leading slash", token: "{{/OWNER}}", field: false },
+            { tag: "trailing slash", token: "{{OWNER/}}", field: false },
+            { tag: "empty part", token: "{{OWNER//REPO}}", field: false },
+            { tag: "part starting with a digit", token: "{{OWNER/2}}", field: false },
+            { tag: "lowercase part", token: "{{OWNER/repo}}", field: false },
+            { tag: "spaces", token: "{{OWNER / REPO}}", field: false },
+            { tag: "other punctuation", token: "{{OWNER-REPO}}", field: false }
+        ]
+    }
+
+    function test_placeholderGrammar(data) {
+        compare(handler.placeholderNames(data.token), data.field ? [data.token.slice(2, -2)] : [])
+        // Text that is not a field stays as it is, including its backslash.
+        compare(handler.processVariables("\\" + data.token), data.field ? data.token : "\\" + data.token)
+    }
+
     function test_literalAndRepeatedTokens() {
         const now = new Date(2026, 0, 2, 0, 0, 0)
         const input = "  <b>{ISO_DATE}</b>\n{ISO_DATE}\t{UNKNOWN} {{DATE}} {{PROJECT}} $1 čćž"

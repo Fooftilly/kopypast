@@ -4,6 +4,10 @@
 
 - `install.sh` installs, updates and removes Kopypast from a checkout. It asks what to install and how (for you only, for all users or as the Arch package, with or without the native module and global shortcut), handles a per-user copy shadowing a system one and copies installed by hand blocking the Arch package, and never touches your snippets or settings. See [packaging/README.md](packaging/README.md#the-install-script).
 
+### Fixes
+
+- Template fields can have slashes in their names, such as `{{OWNER/REPOSITORY}}`. They were copied as is instead of asking for a value.
+
 ## 2.1.0
 
 - A global shortcut copies the last used snippet again without opening the popup. Set it in **General → Shortcuts** or in System Settings. Snippets with fields open the popup to fill them in. Needs the native module built with `kglobalaccel`.
