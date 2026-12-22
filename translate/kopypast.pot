@@ -34,6 +34,10 @@ msgstr ""
 msgid "Restore Snippets"
 msgstr ""
 
+#: package/contents/ui/BackupDialog.qml
+msgid "You can raise the limit under General → Maximum number of snippets."
+msgstr ""
+
 #: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
 msgid "Restore"
 msgstr ""
@@ -220,7 +224,9 @@ msgid "%1 · damaged, cannot be restored"
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
-msgid "This snapshot has more snippets than the maximum allowed."
+msgid ""
+"This snapshot has more snippets than the limit of %1. Raise it under General "
+"→ Maximum number of snippets."
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
@@ -896,6 +902,16 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml
+msgid ""
+"The limit of %1 snippet is reached. To add more, raise General → Maximum "
+"number of snippets and apply it."
+msgid_plural ""
+"The limit of %1 snippets is reached. To add more, raise General → Maximum "
+"number of snippets and apply it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/configSnippets.qml
 msgid "No snippets added"
 msgstr ""
 
@@ -978,6 +994,16 @@ msgid "Uncategorized"
 msgstr ""
 
 #: package/contents/ui/main.qml
+msgid ""
+"The limit of %1 snippet is reached. Raise it in the settings under General → "
+"Maximum number of snippets."
+msgid_plural ""
+"The limit of %1 snippets is reached. Raise it in the settings under General "
+"→ Maximum number of snippets."
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/main.qml
 msgid "Delete snippet?"
 msgstr ""
 
@@ -996,6 +1022,14 @@ msgstr ""
 msgid ""
 "Another action already uses %1, so it does not copy the last snippet. Choose "
 "another key in the settings."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Configure"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Close"
 msgstr ""
 
 #: package/contents/ui/main.qml
@@ -1044,10 +1078,6 @@ msgstr ""
 
 #: package/contents/ui/main.qml
 msgid "Undo deletion"
-msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Configure"
 msgstr ""
 
 #: package/contents/ui/main.qml

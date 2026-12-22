@@ -137,6 +137,17 @@ Item {
             verify(!findChild(page, "settingsLibraryStatus").visible)
         }
 
+        function test_limitIsExplained() {
+            const page = loader.item
+            const notice = findChild(page, "snippetLimitNotice")
+            verify(!notice.visible)
+            fixture.plasmoid.configuration.maxSnippets = 1
+            tryCompare(notice, "visible", true)
+            verify(notice.text.indexOf("The limit of 1 snippet is reached.") === 0, notice.text)
+            fixture.plasmoid.configuration.maxSnippets = 100
+            tryCompare(notice, "visible", false)
+        }
+
         // The popup writes to the configuration while the page is open.
         // Plasma then writes every cfg_ value back on OK and Apply.
         function test_popupChangesSurviveSaving() {

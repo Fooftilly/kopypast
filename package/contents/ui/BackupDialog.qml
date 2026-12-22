@@ -65,6 +65,9 @@ Dialog {
         notificationRequested(message, timeout)
     }
 
+    // The limit is a setting on another page, so say where it is.
+    readonly property string limitHint: i18n("You can raise the limit under General → Maximum number of snippets.")
+
     function updateRestoreButton() {
         var button = standardButton(Dialog.Apply)
         if (button) {
@@ -121,7 +124,7 @@ Dialog {
         if (result.status === "partial") {
             showNotification(i18np("Only restored %1 snippet due to maximum limit",
                                    "Only restored %1 snippets due to maximum limit",
-                                   result.count))
+                                   result.count) + ". " + limitHint, 6000)
         } else if (conflicts === "skip" && result.conflicts.length > 0) {
             showNotification(i18np("Restored %1 snippet, skipped %2 that changed since the backup",
                                    "Restored %1 snippets, skipped %2 that changed since the backup",
@@ -170,7 +173,7 @@ Dialog {
                 ? i18n("The backup has no other snippets to restore.")
                 : i18n("All snippets are duplicates")
         case "limit":
-            return i18n("Cannot restore snippets: maximum limit (%1) reached", maximumSnippets)
+            return i18n("Cannot restore snippets: maximum limit (%1) reached", maximumSnippets) + ". " + limitHint
         default:
             return i18n("Invalid backup format")
         }

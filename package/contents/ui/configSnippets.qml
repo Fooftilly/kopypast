@@ -203,6 +203,17 @@ SimpleKCM {
             color: Kirigami.Theme.negativeTextColor
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "snippetLimitNotice"
+            visible: snippetModel.count >= plasmoid.configuration.maxSnippets
+            type: Kirigami.MessageType.Information
+            text: i18np("The limit of %1 snippet is reached. To add more, raise General → Maximum number of snippets and apply it.",
+                        "The limit of %1 snippets is reached. To add more, raise General → Maximum number of snippets and apply it.",
+                        plasmoid.configuration.maxSnippets)
+        }
+
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
