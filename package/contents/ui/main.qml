@@ -92,14 +92,21 @@ PlasmoidItem {
     // A snippet with fields that the popup should ask for once it is shown.
     property string pendingTemplateId: ""
 
+    Local.CopyNotification {
+        id: copyNotification
+    }
+
     Local.LastSnippetCopier {
         id: lastSnippetCopier
         store: root.snippetModel
         clipboard: clipboardWriter
         variables: variableHandler
-        onCopied: {
+        onCopied: function(snippetId) {
             root.isCopied = true
             resetTimer.restart()
+            var snippet = root.snippetModel.get(root.snippetModel.indexOfId(snippetId))
+            if (snippet)
+                copyNotification.show(snippet.title)
         }
         onTemplateRequested: function(snippetId) {
             root.pendingTemplateId = snippetId
