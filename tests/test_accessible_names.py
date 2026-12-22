@@ -8,7 +8,9 @@ import unittest
 UI = Path(__file__).resolve().parents[1] / "package/contents/ui"
 OBJECT = re.compile(r"^\s*(?:\w+:\s*)?(?:\w+\.)?([A-Z]\w*)\s*\{")
 BUTTONS = {"Button", "ToolButton", "RoundButton"}
-FIELDS = {"TextField", "TextArea", "SearchField"}
+FIELDS = {"TextField", "TextArea", "SearchField", "ExactTextArea"}
+# Defines a field that is named where it is used.
+DEFINITIONS = {"ExactTextArea.qml"}
 
 
 def objects(source):
@@ -46,7 +48,7 @@ def unnamed(source):
 class AccessibleNamesTest(unittest.TestCase):
     def test_controls_have_names(self):
         missing = [f"{path.name}:{number}: {kind} has no Accessible.name"
-                   for path in sorted(UI.glob("*.qml"))
+                   for path in sorted(UI.glob("*.qml")) if path.name not in DEFINITIONS
                    for number, kind in unnamed(path.read_text(encoding="utf-8"))]
         self.assertEqual(missing, [], "\n" + "\n".join(missing))
 

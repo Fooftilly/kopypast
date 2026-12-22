@@ -55,6 +55,9 @@ Dialog {
     BackupFormat {
         id: backupFormat
     }
+    // The backup as it was when the dialog opened. Saving and copying use it
+    // rather than the text shown, whose line endings the editor may change.
+    property string savedContent: ""
     property bool isValid: !isBackup && textArea.text !== ""
 
     // Why the last restore, or opening its file, failed.
@@ -81,7 +84,8 @@ Dialog {
     onAboutToShow: {
         // Take a fresh snapshot for every opening. A restore edit or clear
         // must not break a binding needed by a later backup.
-        textArea.text = isBackup ? backupContent : ""
+        savedContent = isBackup ? backupContent : ""
+        textArea.text = savedContent
         restoreError = ""
         updateRestoreButton()
     }
@@ -98,6 +102,7 @@ Dialog {
         pendingOverwriteText = ""
         pendingOverwriteUrl = ""
         textArea.clear()
+        savedContent = ""
     }
     onIsValidChanged: updateRestoreButton()
 
@@ -205,7 +210,7 @@ Dialog {
             return
         const result = fileBackend.read(url)
         if (result.status === "ok")
-            textArea.text = result.text
+            textArea.text = backupFormat.escapeSpaces(result.text)
         else
             restoreError = fileErrorText(result.status)
     }
@@ -235,7 +240,7 @@ Dialog {
         options: dialog.isBackup ? FileDialog.DontConfirmOverwrite : 0
         onAccepted: {
             if (dialog.isBackup)
-                dialog.writeBackupFile(selectedFile, textArea.text)
+                dialog.writeBackupFile(selectedFile, dialog.savedContent)
             else
                 dialog.readBackupFile(selectedFile)
         }
@@ -358,7 +363,7 @@ Dialog {
         ToolTip.delay: Kirigami.Units.toolTipDelay
 
         onClicked: {
-            if (!clipboardWriter.copyText(textArea.text))
+            if (!clipboardWriter.copyText(dialog.savedContent))
                 return
             copied = true
             resetTimer.restart()

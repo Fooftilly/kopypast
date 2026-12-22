@@ -57,6 +57,22 @@ Item {
             return findChild(loader.item, "recopyShortcut").keySequence.toString()
         }
 
+        function test_templateKeepsNoBreakSpaces() {
+            const page = loader.item
+            const field = findChild(page, "defaultTemplate")
+            page.cfg_defaultTemplate = "10\u00a0km"
+            compare(field.exactText(), "10\u00a0km")
+            compare(page.cfg_defaultTemplate, "10\u00a0km")
+            // Typed by the user.
+            field.insert(field.length, " far\naway")
+            compare(page.cfg_defaultTemplate, "10\u00a0km far\naway")
+            // Another value that differs only in its space.
+            page.cfg_defaultTemplate = "10\u00a0km"
+            page.cfg_defaultTemplate = "10 km"
+            compare(field.exactText(), "10 km")
+            compare(page.cfg_defaultTemplate, "10 km")
+        }
+
         function test_outsideKeySurvivesOk() {
             fixture.plasmoid.configuration.recopyShortcut = "Meta+Ctrl+B"
             compare(loader.item.cfg_recopyShortcut, "Meta+Ctrl+B")

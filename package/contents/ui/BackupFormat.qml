@@ -9,11 +9,21 @@ QtObject {
     readonly property int version: 1
 
     function encode(snippets) {
-        return JSON.stringify({
+        return escapeSpaces(JSON.stringify({
             format: format,
             version: version,
             snippets: snippets
-        }, null, 2)
+        }, null, 2))
+    }
+
+    // Text fields turn no-break spaces into spaces, and the Unicode line and
+    // paragraph separators into line breaks, which JSON does not allow in a
+    // string. Escaped, they survive being shown, copied and pasted. In valid
+    // JSON they occur only in strings, so this does not change the data.
+    function escapeSpaces(json) {
+        return json.replace(/[\u00a0\u2028\u2029]/g, function(character) {
+            return "\\u" + character.charCodeAt(0).toString(16).padStart(4, "0")
+        })
     }
 
     function decode(content) {

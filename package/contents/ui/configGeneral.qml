@@ -18,7 +18,12 @@ SimpleKCM {
     property alias cfg_showToolbarPanel: showToolbarPanel.checked
     property alias cfg_showOnlyTitles: showOnlyTitles.checked
     property alias cfg_showNewBadges: showNewBadges.checked
-    property alias cfg_defaultTemplate: defaultTemplate.text
+    // Not an alias of the text, which gives no-break spaces as spaces.
+    property string cfg_defaultTemplate: ""
+    onCfg_defaultTemplateChanged: {
+        if (defaultTemplate.exactText() !== cfg_defaultTemplate)
+            defaultTemplate.setExactText(cfg_defaultTemplate)
+    }
     property alias cfg_maxSnippets: maxSnippetsSpinner.value
     property alias cfg_closeAfterCopy: closeAfterCopyCombo.currentIndex
     property alias cfg_closeOnFocusLoss: closeOnFocusLoss.checked
@@ -234,12 +239,13 @@ SimpleKCM {
                     Layout.preferredHeight: Kirigami.Units.gridUnit * 4
                     Layout.maximumHeight: Kirigami.Units.gridUnit * 6
 
-                    TextArea {
+                    ExactTextArea {
                         id: defaultTemplate
+                        objectName: "defaultTemplate"
+                        onTextChanged: generalPage.cfg_defaultTemplate = exactText()
                         placeholderText: i18n("Enter text for new snippets (optional)")
                         Accessible.name: i18n("Default snippet template:")
                         wrapMode: TextEdit.Wrap
-                        textFormat: TextEdit.PlainText
                         background: null
                     }
                 }
