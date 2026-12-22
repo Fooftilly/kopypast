@@ -1,12 +1,52 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
+
+**Changed default:** Enter now copies the first match. **General → Keyboard navigation** is on by default, also in existing widgets that never changed it: the first match is highlighted as you type, Up and Down move the selection and Enter copies it. The option is now also available for desktop widgets.
+
+Install the widget and the native module from the same release. Listing shared libraries, repairing a damaged one and releasing the shortcut of a removed widget need the updated module.
+
+### Popup and snippet editor
+
+- Add a snippet to your favorites, or remove it, from its menu in the popup.
+- Unsaved snippet drafts are kept. A click outside the editor no longer closes it, **Cancel** and Escape ask before discarding changes, and the draft is still there after you close and reopen the popup. It does not survive a Plasma restart.
+- With **Show bottom toolbar** off, you can still undo a deletion, add snippets and pin the popup, from a message after deleting and from the snippet menu.
+- At the snippet limit, the add button and **Duplicate** explain the limit and open the settings where you can raise it.
+- **Available Variables** opens with a click or the keyboard, and also lists named fields and the backslash that copies a variable literally.
+- The global shortcut shows a short notification with the title of the snippet it copied.
+- Icon-only buttons and text fields have names for screen readers.
+
+### Backup and restore
+
+- The restore dialog stays open and shows the reason when a backup cannot be restored, so you can correct the text and try again.
+- When some snippets were edited since the backup, the restore dialog names them and lets you restore the others, or also add the backup's versions as copies.
+
+### Shared snippet libraries
+
+- **Restore** and **History** can repair a shared library whose file is damaged or missing. The damaged file is kept beside the new one, and **Copy damaged data** copies what is still readable. Other widgets that use the library continue on their own once it is repaired.
+- The share dialog lists the existing libraries and shows the naming rule from the start. The notice to apply the settings goes away once they are applied.
+
+### Installation
 
 - `install.sh` installs, updates and removes Kopypast from a checkout. It asks what to install and how (for you only, for all users or as the Arch package, with or without the native module and global shortcut), handles a per-user copy shadowing a system one and copies installed by hand blocking the Arch package, and never touches your snippets or settings. See [packaging/README.md](packaging/README.md#the-install-script).
 
 ### Fixes
 
+- Saving the settings pages no longer undoes snippets added, edited, deleted or used in the popup while they were open, or a shortcut changed in System Settings. If both sides changed the same thing, the Snippets page warns you.
+- Editing a snippet or the default template keeps its no-break spaces and Windows line endings, and so do backups. Backups with Unicode line separators can be restored. No-break spaces that you type or paste into the editor are still saved as normal spaces.
 - Template fields can have slashes in their names, such as `{{OWNER/REPOSITORY}}`. They were copied as is instead of asking for a value.
+- The global shortcut copies the snippet you used last even if that use could not be saved.
+- Removing a widget releases its global shortcut key. Keys left by widgets removed earlier can be deleted in **System Settings → Shortcuts → Kopypast**.
+- Turning off **Enable search bar** clears the search, so the popup does not stay filtered.
+- Typo-tolerant search keeps words with characters such as `々`, `ª`, `º`, `µ` and the zero-width non-joiner whole.
+- Search highlighting no longer splits emoji, keycaps or letters with combining marks.
+- The undo button goes away when the deleted snippet is already back.
+- A change that is too large for a shared library is refused with a message, without blocking later changes.
+- Automatic backups keep running after the clock is set back.
+
+### Development
+
+- The Wayland CI jobs use a Weston version that still has the X11 backend, and retry its download.
 
 ## 2.1.0
 
