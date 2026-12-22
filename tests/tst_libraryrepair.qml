@@ -20,6 +20,7 @@ TestCase {
         // null when missing.
         property var file: null
         property int writes: 0
+        signal snapshotChanged(string name)
         function readSnapshot(name) {
             return file === null ? {status:"missing"} : Object.assign({}, file)
         }
@@ -83,7 +84,7 @@ TestCase {
         compare(router.recoveryText, data.recovery)
         verify(router.recoverable)
         verify(!router.writable)
-        verify(!router.watching)
+        verify(router.watching)
 
         // Ordinary changes stay blocked.
         verify(!router.activeStore.append({title:"New", text:"body"}))
@@ -98,6 +99,51 @@ TestCase {
         verify(router.watching)
         verify(router.activeStore.append({title:"New", text:"body"}))
         compare(titles(), ["Backup", "New"])
+    }
+
+    // Another widget, such as the settings page, repairs the library.
+    function test_repairElsewhereUnblocks_data() {
+        return test_restoreWritesTheLibraryAgain_data()
+    }
+
+    function test_repairElsewhereUnblocks(data) {
+        fake.file = data.file
+        verify(!router.restoreSelection("team"))
+        fake.snapshotChanged("team")
+        compare(router.status, data.status)
+        verify(!router.writable)
+
+        fake.write(codec.encode(JSON.parse(backup)))
+        fake.snapshotChanged("team")
+        compare(router.status, "ready")
+        compare(router.recoveryText, "")
+        verify(router.writable)
+        compare(router.activeStore.get(0).title, "Backup")
+    }
+
+    function test_damageWhileOpenIsRepairedElsewhere() {
+        fake.write(codec.encode(JSON.parse(backup)))
+        verify(router.restoreSelection("team"))
+        fake.file = {status:"invalid-format", text:"broken", revision:"d"}
+        fake.snapshotChanged("team")
+        compare(router.status, "invalid-format")
+        compare(router.activeStore.count, 1)
+        fake.write(codec.encode([]))
+        fake.snapshotChanged("team")
+        compare(router.status, "ready")
+        compare(router.activeStore.count, 0)
+    }
+
+    function test_failedChangeStaysBlocked() {
+        // The refused change is not saved, so only the user may go on.
+        fake.write(codec.encode(JSON.parse(backup)))
+        verify(router.restoreSelection("team"))
+        fake.write(codec.encode([]))
+        verify(!router.activeStore.append({title:"New", text:"body"}))
+        compare(router.status, "conflict")
+        fake.snapshotChanged("team")
+        compare(router.status, "conflict")
+        verify(!router.writable)
     }
 
     function test_historyRestoreRepairs() {

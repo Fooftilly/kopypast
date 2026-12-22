@@ -62,7 +62,7 @@ With the optional native module installed (see above), several Kopypast widgets 
 
 Add, edit and delete shared snippets from the popup, or from **Configure Kopypast → Snippets**, which shows the shared library while one is selected. Changes to a shared library are saved immediately, not on Apply, and appear in the other widgets automatically. Apply only saves the choice of library. If two widgets save at the same time, the later save is refused instead of overwriting the other change; use **Refresh** in the popup and try again. If the module is missing or the library file is unreadable, the popup explains the problem and blocks changes rather than saving to the widget's own snippets.
 
-To repair a missing or damaged library, open **Configure Kopypast → Snippets** and use **Restore** with a backup or **History** with a snapshot. Both write the library again. **Copy damaged data** copies what is still readable, and the damaged file is kept in the same folder as `<name>.damaged-<date>.json`.
+To repair a missing or damaged library, open **Configure Kopypast → Snippets** and use **Restore** with a backup or **History** with a snapshot. Both write the library again. **Copy damaged data** copies what is still readable, and the damaged file is kept in the same folder as `<name>.damaged-<date>.json`. Other widgets that use the library continue by themselves.
 
 Libraries are stored as versioned backup files in `~/.local/share/io.github.fooftilly.kopypast/libraries/`. They contain plaintext; keep them private.
 
