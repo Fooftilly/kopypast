@@ -166,6 +166,22 @@ void GlobalShortcut::setShortcut(const QString &shortcut)
     applyShortcut();
 }
 
+void GlobalShortcut::setRemoved(bool removed)
+{
+    if (removed == m_removed)
+        return;
+    m_removed = removed;
+    Q_EMIT removedChanged();
+    if (removed) {
+        // Deleting the action alone would leave its keys assigned to it.
+        if (m_action)
+            KGlobalAccel::self()->removeAllShortcuts(m_action);
+        unregisterAction();
+    } else {
+        scheduleRegistration();
+    }
+}
+
 void GlobalShortcut::trigger()
 {
     if (m_action)
@@ -188,7 +204,7 @@ void GlobalShortcut::registerAction()
         && m_action->objectName() == m_actionName)
         return;
     unregisterAction();
-    if (m_componentName.isEmpty() || m_actionName.isEmpty())
+    if (m_removed || m_componentName.isEmpty() || m_actionName.isEmpty())
         return;
 
     auto *action = new QAction(this);

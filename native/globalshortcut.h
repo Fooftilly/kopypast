@@ -26,6 +26,11 @@ class GlobalShortcut : public QObject
     Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
     // In QKeySequence::PortableText, such as "Meta+Shift+V"; empty for none.
     Q_PROPERTY(QString shortcut READ shortcut WRITE setShortcut NOTIFY shortcutChanged)
+    // Set once the user removed the widget: unregisters the action and
+    // releases its keys, which otherwise stay assigned so that they survive
+    // a Plasma restart. Clearing it, when the removal is undone, registers
+    // the action again.
+    Q_PROPERTY(bool removed READ removed WRITE setRemoved NOTIFY removedChanged)
     Q_PROPERTY(bool registered READ registered NOTIFY registeredChanged)
     // The key the shortcut service actually assigned, which differs from
     // `shortcut` when the service gave the key to another action.
@@ -48,6 +53,8 @@ public:
     void setText(const QString &text);
     QString shortcut() const { return m_shortcut; }
     void setShortcut(const QString &shortcut);
+    bool removed() const { return m_removed; }
+    void setRemoved(bool removed);
     bool registered() const { return !m_action.isNull(); }
     QString activeShortcut() const { return m_activeShortcut; }
     QString status() const { return m_status; }
@@ -72,6 +79,7 @@ Q_SIGNALS:
     void actionNameChanged();
     void textChanged();
     void shortcutChanged();
+    void removedChanged();
     void registeredChanged();
     void stateChanged();
     void activated();
@@ -98,6 +106,7 @@ private:
     bool m_serviceAvailable = false;
     QPointer<QAction> m_action;
     bool m_registrationScheduled = false;
+    bool m_removed = false;
     // Inside our own call to KGlobalAccel, whose echo is not a user change.
     bool m_applying = false;
     // The service came back and the configured key is not applied yet.

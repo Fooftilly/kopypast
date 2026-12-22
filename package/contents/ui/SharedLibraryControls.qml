@@ -125,6 +125,7 @@ ColumnLayout {
                 objectName: "libraryNameField"
                 Layout.fillWidth: true
                 placeholderText: i18n("Library name, for example work")
+                Accessible.name: placeholderText
                 validator: RegularExpressionValidator {
                     regularExpression: /[a-z0-9][a-z0-9_-]{0,63}/
                 }

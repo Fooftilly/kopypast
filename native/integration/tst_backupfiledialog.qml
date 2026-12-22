@@ -84,8 +84,8 @@ Item {
             editor.readBackupFile("https://example.invalid/backup.json")
             compare(input.text, draft)
             compare(store.count, 0)
-            tryCompare(notices, "count", 1)
-            compare(notices.signalArguments[0][0], "Select a local regular file")
+            compare(editor.restoreError, "Select a local regular file")
+            compare(notices.count, 0)
         }
 
         function test_fileRoundTrip() {
@@ -120,7 +120,7 @@ Item {
             editor.open()
             tryCompare(editor, "opened", true)
             editor.readBackupFile(targetUrl)
-            editor.accept()
+            verify(editor.restore())
             tryCompare(editor, "visible", false)
             compare(JSON.stringify(store.snippets), expected)
         }
