@@ -196,6 +196,10 @@ msgstr "Copiar"
 msgid "Paste"
 msgstr "Colar"
 
+#: package/contents/ui/CopyNotification.qml
+msgid "Copied “%1”"
+msgstr ""
+
 #: package/contents/ui/HistoryDialog.qml
 msgid "Backup History"
 msgstr ""
