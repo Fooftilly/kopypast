@@ -390,6 +390,14 @@ PlasmoidItem {
                 onTriggered: popupContent.showEditor(actionsMenu.snippetId)
             }
             MenuItem {
+                objectName: "favoriteMenuItem"
+                readonly property bool favorite: actionsMenu.snippetIndex >= 0
+                    && snippetModel.get(actionsMenu.snippetIndex).favorite
+                text: favorite ? i18n("Remove from favorites") : i18n("Add to favorites")
+                enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
+                onTriggered: snippetModel.setFavorite(actionsMenu.snippetId, !favorite)
+            }
+            MenuItem {
                 text: i18n("Duplicate")
                 enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
                     && snippetModel.count < plasmoid.configuration.maxSnippets

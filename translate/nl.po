@@ -866,11 +866,11 @@ msgstr "Voeg een knipsel toe door op onderstaande knop te drukken"
 msgid "Back up the original data before resetting the configuration."
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Remove from favorites"
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Add to favorites"
 msgstr ""
 
