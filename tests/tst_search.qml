@@ -192,6 +192,24 @@ TestCase {
         compare(fuzzyIds("日本話"), [])
     }
 
+    // Letters and joiners in the punctuation blocks belong to their word.
+    function test_fuzzyKeepsWordsWhole() {
+        store.loadFromConfig(JSON.stringify([
+            { id: "jp", title: "佐々木健一", text: "body" },
+            { id: "zero", title: "二〇二六年", text: "body" },
+            { id: "fa", title: "می\u200cخواهم", text: "body" },
+            { id: "unit", title: "10 µmol/l", text: "body" },
+            { id: "quoted", title: "「東京都庁」、“review”…", text: "body" }
+        ]))
+        compare(fuzzyIds("佐々木健二"), ["jp"])
+        compare(fuzzyIds("二〇二七年"), ["zero"])
+        compare(fuzzyIds("می\u200cخواهن"), ["fa"])
+        compare(fuzzyIds("µmool"), ["unit"])
+        // Punctuation still separates words.
+        compare(fuzzyIds("東京都廳"), ["quoted"])
+        compare(fuzzyIds("reveiw"), ["quoted"])
+    }
+
     function test_fuzzyPrefixInsertionAndDeletion() {
         store.loadFromConfig(JSON.stringify([
             { id: "r", title: "Reviewing", text: "body" },

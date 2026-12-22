@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 17:46+0000\n"
+"POT-Creation-Date: 2026-12-22 20:44+0000\n"
 "PO-Revision-Date: 2026-04-15 13:00+0300\n"
 "Last-Translator: Vladimir Kosolapov\n"
 "Language-Team: Russian\n"
@@ -35,40 +35,17 @@ msgid "Restore Snippets"
 msgstr "Восстановить"
 
 #: package/contents/ui/BackupDialog.qml
-msgid "Unsupported backup version"
+msgid "You can raise the limit under General → Maximum number of snippets."
 msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid backup format"
-msgstr "Неверный формат резервной копии"
 
 #: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
-msgid "Invalid snippet configuration"
-msgstr ""
+msgid "Restore"
+msgstr "Восстановить"
 
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid snippet format"
-msgstr "Неверный формат сниппета"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Backup conflicts with an existing snippet. No snippets were restored."
-msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Could not save restored snippets. No snippets were restored."
-msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Backup contains no snippets"
-msgstr "Резервная копия не содержит сниппетов"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "All snippets are duplicates"
-msgstr "Все сниппеты уже добавлены"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Cannot restore snippets: maximum limit (%1) reached"
-msgstr "Невозможно восстановить сниппеты: достигнут предел (%1)"
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+#: package/contents/ui/main.qml
+msgid "(copy)"
+msgstr "(копия)"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Only restored %1 snippet due to maximum limit"
@@ -76,6 +53,13 @@ msgid_plural "Only restored %1 snippets due to maximum limit"
 msgstr[0] "Восстановлен только %1 сниппет из-за ограничения"
 msgstr[1] "Восстановлено только %1 сниппета из-за ограничения"
 msgstr[2] "Восстановлено только %1 сниппетов из-за ограничения"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 that changed since the backup"
+msgid_plural "Restored %1 snippets, skipped %2 that changed since the backup"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Restored %1 snippet, skipped %2 duplicate(s)"
@@ -90,6 +74,52 @@ msgid_plural "Successfully restored %1 snippets"
 msgstr[0] "Успешно восстановлен %1 сниппет"
 msgstr[1] "Успешно восстановлено %1 сниппета"
 msgstr[2] "Успешно восстановлено %1 сниппетов"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "%1 and %2 more"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Unsupported backup version"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Invalid snippet configuration"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Invalid snippet format"
+msgstr "Неверный формат сниппета"
+
+#: package/contents/ui/BackupDialog.qml
+msgid ""
+"These snippets changed since the backup: %1. Nothing was restored yet, and "
+"they will not be overwritten."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Could not save restored snippets. No snippets were restored."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Backup contains no snippets"
+msgstr "Резервная копия не содержит сниппетов"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The backup has no other snippets to restore."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "All snippets are duplicates"
+msgstr "Все сниппеты уже добавлены"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Cannot restore snippets: maximum limit (%1) reached"
+msgstr "Невозможно восстановить сниппеты: достигнут предел (%1)"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Invalid backup format"
+msgstr "Неверный формат резервной копии"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup file exceeds the 16 MiB size limit"
@@ -152,6 +182,14 @@ msgid "Open file"
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
+msgid "Restore the others"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Also add these as copies"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
 msgid "Backup Contents"
 msgstr "Содержимое резервной копии"
 
@@ -195,7 +233,9 @@ msgid "%1 · damaged, cannot be restored"
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
-msgid "This snapshot has more snippets than the maximum allowed."
+msgid ""
+"This snapshot has more snippets than the limit of %1. Raise it under General "
+"→ Maximum number of snippets."
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
@@ -418,6 +458,12 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/SharedLibraryControls.qml
+msgid ""
+"Apply the settings to make this widget use its own snippets again. The "
+"shared library is kept."
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
 msgid "Share Snippets"
 msgstr ""
 
@@ -429,6 +475,14 @@ msgstr ""
 
 #: package/contents/ui/SharedLibraryControls.qml
 msgid "Library name, for example work"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Existing libraries:"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Choose a library"
 msgstr ""
 
 #: package/contents/ui/SharedLibraryControls.qml
@@ -454,6 +508,22 @@ msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
 msgid "Cancel"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Discard changes?"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "This snippet has unsaved changes."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Discard"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Keep editing"
 msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
@@ -495,6 +565,11 @@ msgid "Snippet Text"
 msgstr "Содержание"
 
 #: package/contents/ui/SnippetDialog.qml
+#: package/contents/ui/TemplateFieldsDialog.qml
+msgid "Resolved text"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
 msgid "Back to editing"
 msgstr ""
 
@@ -503,68 +578,9 @@ msgid "Preview resolved text"
 msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
+#: package/contents/ui/VariableHelpDialog.qml
 msgid "Available Variables"
 msgstr "Доступные переменные"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current date in local format"
-msgstr "текущая дата в местном формате"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current time in local format"
-msgstr "текущее время в местном формате"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current date and time"
-msgstr "текущая дата и время"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "date in YYYY-MM-DD format"
-msgstr "дата в формате ГГГГ-ММ-ДД"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "time in HH:mm:ss format"
-msgstr "время в формате чч:мм:сс"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "time in HH-mm-ss format"
-msgstr "время в формате чч-мм-сс"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "full ISO date and time"
-msgstr "полная дата и время по ISO"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current year (4 digits)"
-msgstr "текущий год (4 цифры)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current month (01-12)"
-msgstr "текущий месяц (01-12)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current day (01-31)"
-msgstr "текущий день (01-31)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current hour (00-23)"
-msgstr "текущий час (00-23)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current hour (01-12)"
-msgstr "текущий час (01-12)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current minute (00-59)"
-msgstr "текущая минута (00-59)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current second (00-59)"
-msgstr "текущая секунда (00-59)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "AM/PM marker"
-msgstr "маркер AM/PM"
 
 #: package/contents/ui/SnippetRow.qml
 msgid "Favorite"
@@ -582,8 +598,78 @@ msgstr "Новый"
 msgid "Fill template fields"
 msgstr ""
 
-#: package/contents/ui/TemplateFieldsDialog.qml
-msgid "Resolved text"
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current date in local format"
+msgstr "текущая дата в местном формате"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current time in local format"
+msgstr "текущее время в местном формате"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current date and time"
+msgstr "текущая дата и время"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "date in YYYY-MM-DD format"
+msgstr "дата в формате ГГГГ-ММ-ДД"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "time in HH:mm:ss format"
+msgstr "время в формате чч:мм:сс"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "time in HH-mm-ss format"
+msgstr "время в формате чч-мм-сс"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "full ISO date and time"
+msgstr "полная дата и время по ISO"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current year (4 digits)"
+msgstr "текущий год (4 цифры)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current month (01-12)"
+msgstr "текущий месяц (01-12)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current day (01-31)"
+msgstr "текущий день (01-31)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current hour (00-23)"
+msgstr "текущий час (00-23)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current hour (01-12)"
+msgstr "текущий час (01-12)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current minute (00-59)"
+msgstr "текущая минута (00-59)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current second (00-59)"
+msgstr "текущая секунда (00-59)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "AM/PM marker"
+msgstr "маркер AM/PM"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid ""
+"a field with a name of your choice; Kopypast asks for its value before "
+"copying. Use uppercase letters, digits, underscores and single slashes"
+msgstr ""
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "a backslash copies a variable as it is written"
+msgstr ""
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "a backslash copies a field as it is written"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml
@@ -805,10 +891,6 @@ msgstr ""
 msgid "Needs the <a href=\"%1\">optional native module</a>."
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
-msgid "(copy)"
-msgstr "(копия)"
-
 #: package/contents/ui/configSnippets.qml
 msgid "Snippet \"%1\" duplicated"
 msgstr "Копия \"%1\" создана"
@@ -817,7 +899,7 @@ msgstr "Копия \"%1\" создана"
 msgid "Snippet \"%1\" deleted"
 msgstr "Сниппет \"%1\" удалён"
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Undo"
 msgstr "Отменить"
 
@@ -831,11 +913,29 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
+#: package/contents/ui/configSnippets.qml
+msgid ""
+"The widget's own snippets also changed in the popup, and some of those "
+"changes conflict with yours. Applying saves the versions on this page. "
+"Cancel to keep the ones from the popup."
+msgstr ""
+
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid ""
 "Change not saved: local snippet storage is too large. Reduce the data or "
 "back up the snippets."
 msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid ""
+"The limit of %1 snippet is reached. To add more, raise General → Maximum "
+"number of snippets and apply it."
+msgid_plural ""
+"The limit of %1 snippets is reached. To add more, raise General → Maximum "
+"number of snippets and apply it."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 #: package/contents/ui/configSnippets.qml
 msgid "No snippets added"
@@ -849,11 +949,11 @@ msgstr "Добавьте сниппет, используя кнопку ниж�
 msgid "Back up the original data before resetting the configuration."
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Remove from favorites"
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Add to favorites"
 msgstr ""
 
@@ -890,10 +990,6 @@ msgid "History"
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml
-msgid "Restore"
-msgstr "Восстановить"
-
-#: package/contents/ui/configSnippets.qml
 msgid "Reset invalid snippet data?"
 msgstr ""
 
@@ -924,6 +1020,21 @@ msgid "Uncategorized"
 msgstr ""
 
 #: package/contents/ui/main.qml
+msgid ""
+"The limit of %1 snippet is reached. Raise it in the settings under General → "
+"Maximum number of snippets."
+msgid_plural ""
+"The limit of %1 snippets is reached. Raise it in the settings under General "
+"→ Maximum number of snippets."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#: package/contents/ui/main.qml
+msgid "Keep Open"
+msgstr "Не закрывать"
+
+#: package/contents/ui/main.qml
 msgid "Delete snippet?"
 msgstr ""
 
@@ -940,9 +1051,33 @@ msgstr ""
 
 #: package/contents/ui/main.qml
 msgid ""
+"This snippet changed in another widget. Delete the updated snippet? You can "
+"undo the deletion from the message that appears."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
+"Delete the selected snippet? You can undo the deletion from the message that "
+"appears."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid ""
 "Another action already uses %1, so it does not copy the last snippet. Choose "
 "another key in the settings."
 msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Snippet deleted"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Close"
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Configure"
+msgstr "Настроить"
 
 #: package/contents/ui/main.qml
 msgid "Search for snippets..."
@@ -993,14 +1128,6 @@ msgstr "Скопировано!"
 #: package/contents/ui/main.qml
 msgid "Undo deletion"
 msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Configure"
-msgstr "Настроить"
-
-#: package/contents/ui/main.qml
-msgid "Keep Open"
-msgstr "Не закрывать"
 
 #~ msgid "Sort by usage"
 #~ msgstr "Сортировать по частоте"
