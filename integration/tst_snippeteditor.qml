@@ -269,5 +269,103 @@ Item {
             tryCompare(editor, "visible", false)
             compare(store.get(0).title, "One")
         }
+
+        function named(name) {
+            const item = findChild(editor.footer, name) || findChild(discard(), name)
+                || findChild(discard().footer, name)
+            verify(item !== null, name)
+            return item
+        }
+
+        function discard() {
+            const dialog = findChild(editor, "discardDraftDialog")
+            verify(dialog !== null)
+            return dialog
+        }
+
+        function test_clickOutsideKeepsTheEditor() {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            mouseClick(fixture, 5, 5)
+            wait(50)
+            verify(editor.opened)
+            editor.titleText = "Draft"
+            mouseClick(fixture, 5, 5)
+            wait(50)
+            verify(editor.opened)
+            compare(editor.titleText, "Draft")
+            verify(!discard().visible)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+        }
+
+        function test_unchangedEditorClosesWithoutAsking() {
+            editor.createSnippet()
+            tryCompare(editor, "opened", true)
+            // The default template is not the user's own text.
+            verify(!editor.hasUnsavedText)
+            keyClick(Qt.Key_Escape)
+            tryCompare(editor, "visible", false)
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            mouseClick(named("cancelSnippetButton"))
+            tryCompare(editor, "visible", false)
+            verify(!discard().visible)
+        }
+
+        function test_changedDraftAsksBeforeDiscarding_data() {
+            return [{tag: "escape", key: true}, {tag: "cancel", key: false}]
+        }
+
+        function test_changedDraftAsksBeforeDiscarding(data) {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.titleText = "Draft"
+            function leave() {
+                if (data.key)
+                    keyClick(Qt.Key_Escape)
+                else
+                    mouseClick(named("cancelSnippetButton"))
+                tryCompare(discard(), "opened", true)
+                verify(editor.visible)
+            }
+            leave()
+            mouseClick(named("keepEditingButton"))
+            tryCompare(discard(), "visible", false)
+            verify(editor.visible)
+            compare(editor.titleText, "Draft")
+            // Escape answers the question with "keep editing".
+            leave()
+            keyClick(Qt.Key_Escape)
+            tryCompare(discard(), "visible", false)
+            verify(editor.visible)
+            leave()
+            mouseClick(named("discardDraftButton"))
+            tryCompare(editor, "visible", false)
+            compare(store.get(0).title, "One")
+            verify(!editor.hasUnsavedText)
+        }
+
+        // Undoing the change by hand leaves nothing to ask about.
+        function test_revertedDraftIsNotUnsaved() {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.snippetText = "body changed"
+            verify(editor.hasUnsavedText)
+            editor.snippetText = "body"
+            verify(!editor.hasUnsavedText)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+        }
+
+        function test_savingClosesWithoutAsking() {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.titleText = "Saved"
+            mouseClick(saveButton())
+            tryCompare(editor, "visible", false)
+            verify(!discard().visible)
+            compare(store.get(0).title, "Saved")
+        }
     }
 }
