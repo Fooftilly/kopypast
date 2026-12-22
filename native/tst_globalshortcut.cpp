@@ -131,6 +131,30 @@ private slots:
         QVERIFY(!actionOf(shortcut));
     }
 
+    void removedUnregistersUntilUndone()
+    {
+        GlobalShortcut shortcut;
+        shortcut.setComponentName(component);
+        shortcut.setActionName(QStringLiteral("removed"));
+        shortcut.setShortcut(QStringLiteral("Meta+Ctrl+F6"));
+        QVERIFY(waitForRegistration(shortcut));
+        QSignalSpy removedSpy(&shortcut, &GlobalShortcut::removedChanged);
+        shortcut.setRemoved(true);
+        QVERIFY(!shortcut.registered());
+        QVERIFY(!actionOf(shortcut));
+        QCOMPARE(shortcut.status(), QStringLiteral("inactive"));
+        // A name that changes meanwhile does not bring the action back.
+        shortcut.setActionName(QStringLiteral("removed-2"));
+        QTest::qWait(10);
+        QVERIFY(!shortcut.registered());
+        // The configured key is kept for an undo.
+        QCOMPARE(shortcut.shortcut(), QStringLiteral("Meta+Ctrl+F6"));
+        shortcut.setRemoved(false);
+        QVERIFY(waitForRegistration(shortcut));
+        QCOMPARE(removedSpy.count(), 2);
+        shortcut.setRemoved(true);
+    }
+
     void statusWithoutTheService()
     {
         if (useDaemon())
@@ -311,6 +335,56 @@ private slots:
         shortcut.setShortcut(QString());
         QVERIFY(QTest::qWaitFor([&] { return KGlobalAccel::self()->shortcut(action).isEmpty(); }, 5000));
         KGlobalAccel::self()->removeAllShortcuts(action);
+    }
+
+    // Removing a widget frees its key for a new one; closing Plasma does not.
+    void removedReleasesTheKey()
+    {
+        if (!useDaemon())
+            QSKIP("Set KOPYPAST_TEST_KGLOBALACCEL=1 and KOPYPAST_KGLOBALACCELD in a private D-Bus session");
+        QVERIFY(startDaemon());
+        const QString key = QStringLiteral("Meta+Ctrl+F7");
+        const QKeySequence sequence(key);
+        const auto setUp = [&key](GlobalShortcut &shortcut, const QString &name) {
+            shortcut.setComponentName(component);
+            shortcut.setActionName(name);
+            shortcut.setText(QStringLiteral("Copy the last used snippet again"));
+            shortcut.setShortcut(key);
+        };
+        const auto newConflict = [&key] {
+            const GlobalShortcut probe;
+            return probe.conflictFor(key, component, QStringLiteral("new-widget"));
+        };
+
+        {
+            GlobalShortcut oldWidget;
+            setUp(oldWidget, QStringLiteral("old-widget"));
+            QTRY_COMPARE(oldWidget.status(), QStringLiteral("active"));
+        }
+        // Destroyed without a removal, as when Plasma restarts.
+        QCOMPARE(KGlobalAccel::globalShortcutsByKey(sequence).size(), 1);
+        QVERIFY(!newConflict().isEmpty());
+
+        GlobalShortcut oldWidget;
+        setUp(oldWidget, QStringLiteral("old-widget"));
+        QTRY_COMPARE(oldWidget.status(), QStringLiteral("active"));
+        oldWidget.setRemoved(true);
+        QTRY_VERIFY(KGlobalAccel::globalShortcutsByKey(sequence).isEmpty());
+        QCOMPARE(newConflict(), QString());
+
+        // Undoing the removal takes the key back, and the next removal
+        // leaves it to a new widget.
+        oldWidget.setRemoved(false);
+        QTRY_COMPARE(oldWidget.status(), QStringLiteral("active"));
+        QCOMPARE(oldWidget.activeShortcut(), key);
+        oldWidget.setRemoved(true);
+        QTRY_VERIFY(KGlobalAccel::globalShortcutsByKey(sequence).isEmpty());
+
+        GlobalShortcut newWidget;
+        setUp(newWidget, QStringLiteral("new-widget"));
+        QTRY_COMPARE(newWidget.status(), QStringLiteral("active"));
+        QCOMPARE(newWidget.activeShortcut(), key);
+        newWidget.setRemoved(true);
     }
 };
 

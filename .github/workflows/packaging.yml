@@ -173,6 +173,29 @@ jobs:
           set -euo pipefail
           if /home/builder/kopypast/install.sh install --yes; then exit 1; fi
 
+      - name: Options alone select install
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -u builder -i bash -euo pipefail <<'EOF'
+          cd ~/kopypast
+          for options in '--yes' '--shortcut off --yes' '--shortcut=off --yes'; do
+            ./install.sh $options --dry-run < /dev/null > /tmp/options.log
+            grep -F 'Plan: widget: user, native module: user' /tmp/options.log
+          done
+          grep -F -- '-DKOPYPAST_GLOBAL_SHORTCUT=OFF' /tmp/options.log
+          # In a terminal too: no menu that would ask for the shortcut again.
+          script -qec './install.sh --shortcut off --dry-run' /dev/null <<< y > /tmp/options.log
+          grep -F -- '-DKOPYPAST_GLOBAL_SHORTCUT=OFF' /tmp/options.log
+          if grep -F 'What do you want to do?' /tmp/options.log; then exit 1; fi
+          # Without options or a terminal there is nothing to go by.
+          if ./install.sh < /dev/null > /tmp/options.log; then exit 1; fi
+          grep -F 'Usage:' /tmp/options.log
+          # The package always has the shortcut, so the option is refused.
+          if ./install.sh install --arch --shortcut off --yes --dry-run 2> /tmp/options.log; then exit 1; fi
+          grep -F 'do not combine it with --shortcut' /tmp/options.log
+          EOF
+
       - name: Per-user install, update and removal
         shell: bash
         run: |
@@ -242,6 +265,18 @@ jobs:
           ./install.sh uninstall --yes
           test ! -e /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast
           test ! -e /usr/lib/qt6/qml/io/github/fooftilly
+          # A restrictive umask does not hide the module from other users.
+          # sudo may reset the umask of the caller, so set it there.
+          echo 'Defaults umask_override, umask=0077' | sudo tee /etc/sudoers.d/umask > /dev/null
+          test "$(sudo sh -c umask)" = 0077
+          ./install.sh install --widget system --yes
+          sudo rm /etc/sudoers.d/umask
+          unreadable=$(sudo find /usr/lib/qt6/qml/io \( -type d ! -perm 755 -o -type f ! -perm -644 \) -print)
+          if [[ -n $unreadable ]]; then echo "$unreadable"; exit 1; fi
+          cat /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          ./install.sh status | grep -F 'Module, system:   /usr/lib/qt6/qml/'
+          ./install.sh uninstall --yes
+          test ! -e /usr/lib/qt6/qml/io/github/fooftilly
           EOF
           sha256sum -c /tmp/user-data.sha256
 
@@ -263,7 +298,38 @@ jobs:
           test -f ~/.config/plasma-workspace/env/kopypast-qml.sh
           test -f /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
           test -f /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          # So does a pacman that fails (here a locked database): the copies
+          # moved out of its way come back, and the script says so.
+          mkdir -p /tmp/failing-pacman
+          cat > /tmp/failing-pacman/pacman <<'SH'
+          #!/bin/bash
+          if [[ $1 == -U* ]]; then
+            test ! -e /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast || echo "still blocked" >&2
+            echo "error: failed to init transaction (unable to lock database)" >&2
+            exit 1
+          fi
+          exec /usr/bin/pacman "$@"
+          SH
+          # sudo resets PATH, so name the stand-in when the script calls it.
+          cat > /tmp/failing-pacman/sudo <<'SH'
+          #!/bin/bash
+          if [[ $1 == pacman && $2 == -U ]]; then shift; exec /tmp/failing-pacman/pacman "$@"; fi
+          exec /usr/bin/sudo "$@"
+          SH
+          chmod +x /tmp/failing-pacman/pacman /tmp/failing-pacman/sudo
+          installed_files() {
+            find ~/.local/share/plasma/plasmoids ~/.local/lib/qt6/qml ~/.config/plasma-workspace \
+              /usr/share/plasma/plasmoids /usr/lib/qt6/qml/io -type f -print0 | sort -z | xargs -0 sha256sum
+          }
+          installed_files > /tmp/before-pacman.sha256
+          if PATH=/tmp/failing-pacman:$PATH ./install.sh install --arch --from-checkout --yes > /tmp/pacman-failure.log 2>&1; then exit 1; fi
+          cat /tmp/pacman-failure.log
+          grep -F 'unable to lock database' /tmp/pacman-failure.log
+          if grep -F 'still blocked' /tmp/pacman-failure.log; then exit 1; fi
+          grep -F 'nothing was replaced' /tmp/pacman-failure.log
+          installed_files | diff /tmp/before-pacman.sha256 -
           ./install.sh install --arch --from-checkout --yes
+          test -z "$(find /usr/share/plasma/plasmoids /usr/lib/qt6/qml/io -name '*.kopypast-backup')"
           pacman -Q plasma6-applets-kopypast
           test ! -e ~/.local/share/plasma/plasmoids/io.github.fooftilly.kopypast
           test ! -e ~/.config/plasma-workspace/env/kopypast-qml.sh

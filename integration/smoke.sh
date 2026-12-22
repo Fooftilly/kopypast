@@ -80,6 +80,9 @@ grep -Fq 'console.warn("KOPYPAST_SMOKE_CONTENT_READY")' "$main"
 # then restore the defaults.
 sed -i '/^    id: root$/a\    Timer { running: true; interval: 200; onTriggered: { const c = plasmoid.configuration; const states = []; for (const pinned of [false, true]) for (const close of [true, false]) { c.isPinned = pinned; c.closeOnFocusLoss = close; states.push(pinned + "/" + close + "=" + hideOnWindowDeactivate) } c.isPinned = false; c.closeOnFocusLoss = true; console.warn("KOPYPAST_SMOKE_FOCUS_LOSS " + states.join(" ")) } }' "$main"
 grep -Fq 'KOPYPAST_SMOKE_FOCUS_LOSS' "$main"
+# Hide the search field while it holds a query, then restore the defaults.
+sed -i '/^        id: popupContent$/a\        Timer { running: true; interval: 600; onTriggered: { const c = plasmoid.configuration; const saved = c.snippets; c.snippets = JSON.stringify([{title: "First", text: "a"}, {title: "Second", text: "b"}]); searchField.text = "first"; const states = ["query=" + snippetList.records.length]; c.showSearchField = false; states.push("hidden=" + snippetList.records.length + "/" + root.searchQuery); c.showSearchField = true; states.push("shown=" + snippetList.records.length + "/" + searchField.text); c.snippets = saved; console.warn("KOPYPAST_SMOKE_SEARCH " + states.join(" ") + ".") } }' "$main"
+grep -Fq 'KOPYPAST_SMOKE_SEARCH' "$main"
 
 # Qt built with journald support may send logs to a journal that is absent
 # in the container. Force all diagnostics into the captured stderr stream.
@@ -113,6 +116,16 @@ done
 if ! grep -Fq "$expected_focus_loss" "$sandbox/viewer.log"; then
     echo "Popup focus-loss setting not applied; expected: $expected_focus_loss"
     grep -F "KOPYPAST_SMOKE_FOCUS_LOSS" "$sandbox/viewer.log" || true
+    exit 1
+fi
+expected_search="KOPYPAST_SMOKE_SEARCH query=1 hidden=2/ shown=2/."
+for attempt in {1..10}; do
+    grep -Fq "KOPYPAST_SMOKE_SEARCH" "$sandbox/viewer.log" && break
+    sleep 1
+done
+if ! grep -Fq "$expected_search" "$sandbox/viewer.log"; then
+    echo "Hiding the search field kept its query; expected: $expected_search"
+    grep -F "KOPYPAST_SMOKE_SEARCH" "$sandbox/viewer.log" || true
     exit 1
 fi
 if grep -E 'QQmlComponent: Component is not ready|Error loading QML|Failed to load applet|Type .* unavailable|module ".*" is not installed|io\.github\.fooftilly\.kopypast/.*(ReferenceError|TypeError|SyntaxError|Cannot assign|Unable to assign)' "$sandbox/viewer.log"; then
