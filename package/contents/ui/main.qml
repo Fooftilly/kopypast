@@ -370,7 +370,10 @@ PlasmoidItem {
         readonly property bool canAdd: root.storeWritable && !limitReached
 
         function undoDeletion() {
-            if (snippetModel.undoRemoval(lastDeletion))
+            snippetModel.undoRemoval(lastDeletion)
+            // Also set when the snippet was already back, for example from a
+            // backup. A failed write keeps the undo.
+            if (lastDeletion && lastDeletion.undone)
                 lastDeletion = null
         }
 

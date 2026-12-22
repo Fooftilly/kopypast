@@ -106,6 +106,17 @@ TestCase {
         compare(store.get(2).usageCount, 0)
     }
 
+    function test_undoOfASnippetThatIsBack() {
+        append("A", "one")
+        const before = store.configValue
+        const deleted = store.removeForUndo(0)
+        store.loadFromConfig(before)
+        // Nothing is added, but the undo is done.
+        verify(!store.undoRemoval(deleted))
+        verify(deleted.undone)
+        compare(store.count, 1)
+    }
+
     function test_undoMultipleDeletions() {
         const a = append("A", "one")
         const b = append("B", "two")
