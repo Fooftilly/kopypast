@@ -20,6 +20,8 @@ TestCase {
         // null when missing.
         property var file: null
         property int writes: 0
+        // A longer text is too large, as for the native module.
+        property int maximum: 10000
         signal snapshotChanged(string name)
         function readSnapshot(name) {
             return file === null ? {status:"missing"} : Object.assign({}, file)
@@ -29,13 +31,21 @@ TestCase {
             file = {status:"ok", text:text, revision:"w" + writes}
             return {status:"ok", revision:file.revision}
         }
-        function create(name, text) { return file === null ? write(text) : {status:"exists"} }
+        function create(name, text) {
+            if (text.length > maximum)
+                return {status:"too-large"}
+            return file === null ? write(text) : {status:"exists"}
+        }
         function commit(name, revision, text) {
+            if (text.length > maximum)
+                return {status:"too-large"}
             if (file === null || file.status !== "ok")
                 return readSnapshot(name)
             return file.revision === revision ? write(text) : {status:"conflict"}
         }
         function replaceDamaged(name, revision, text) {
+            if (text.length > maximum)
+                return {status:"too-large"}
             return file !== null && file.revision === revision ? write(text) : {status:"conflict"}
         }
         function watchLibrary(name) { watchedLibrary = name; return true }
@@ -167,6 +177,52 @@ TestCase {
         // Refresh acknowledges it.
         verify(router.refresh())
         verify(router.writable)
+    }
+
+    function test_tooLargeChangeKeepsTheLibrary() {
+        fake.write(codec.encode(JSON.parse(backup)))
+        verify(router.restoreSelection("team"))
+        verify(!router.activeStore.append({title:"Large", text:"x".repeat(fake.maximum)}))
+        compare(router.rejectedChange, "too-large")
+        compare(router.status, "ready")
+        verify(router.writable)
+        compare(titles(), ["Backup"])
+        verify(router.activeStore.append({title:"Small", text:"body"}))
+        compare(router.rejectedChange, "")
+        compare(titles(), ["Backup", "Small"])
+
+        verify(!router.activeStore.append({title:"Large", text:"x".repeat(fake.maximum)}))
+        router.leaveLibrary()
+        compare(router.rejectedChange, "")
+    }
+
+    function test_tooLargeRestoreCanBeRepeated_data() {
+        return test_changeRefusedByDamageStaysBlocked_data()
+    }
+
+    // Another backup can still repair the library.
+    function test_tooLargeRestoreCanBeRepeated(data) {
+        fake.file = data.file
+        verify(!router.restoreSelection("team"))
+        const large = JSON.stringify([{id:"l", title:"Large", text:"x".repeat(fake.maximum)}])
+        compare(router.activeStore.restoreBackup(large, 50, true, {repair: true}).status, "write-failed")
+        compare(router.rejectedChange, "too-large")
+        compare(router.status, data.status)
+        verify(router.recoverable)
+        compare(restore().status, "restored")
+        compare(router.rejectedChange, "")
+        verify(router.writable)
+    }
+
+    function test_fileThatBecameTooLargeIsBlocked() {
+        // The same status, but for the file.
+        fake.write(codec.encode(JSON.parse(backup)))
+        verify(router.restoreSelection("team"))
+        fake.file = {status:"too-large", revision:"d"}
+        verify(!router.activeStore.append({title:"New", text:"body"}))
+        compare(router.status, "too-large")
+        compare(router.rejectedChange, "")
+        verify(!router.writable)
     }
 
     function test_historyRestoreRepairs() {

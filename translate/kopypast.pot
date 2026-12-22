@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 20:44+0000\n"
+"POT-Creation-Date: 2026-12-22 21:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -328,6 +328,10 @@ msgstr ""
 msgid ""
 "Delete every automatic snapshot of these snippets? The snippets themselves "
 "are not changed."
+msgstr ""
+
+#: package/contents/ui/LibraryStatusText.qml
+msgid "Change not saved: the shared library would exceed 16 MiB."
 msgstr ""
 
 #: package/contents/ui/LibraryStatusText.qml

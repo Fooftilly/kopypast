@@ -601,6 +601,16 @@ PlasmoidItem {
         Label {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "rejectedChange"
+            visible: text !== ""
+            text: libraryStatusText.changeMessage(libraryRouter.rejectedChange)
+            wrapMode: Text.WordWrap
+            color: Kirigami.Theme.negativeTextColor
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
             visible: root.localStorageLimitReached
             text: i18n("Change not saved: local snippet storage is too large. Reduce the data or back up the snippets.")
             wrapMode: Text.WordWrap

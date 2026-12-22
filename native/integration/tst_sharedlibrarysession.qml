@@ -238,6 +238,20 @@ TestCase {
         verify(!a.append({title:"New",text:"body"}))
     }
 
+    function test_tooLargeChangeKeepsTheLibrary() {
+        const name = test.libraryId + "-large"
+        routerA.leaveLibrary()
+        routerA.localConfig = '[{"id":"a","title":"Small","text":"body"}]'
+        verify(routerA.createLibrary(name))
+        verify(!routerA.activeStore.append({title:"Large",text:"x".repeat(17 * 1024 * 1024)}))
+        compare(routerA.rejectedChange,"too-large")
+        verify(routerA.writable)
+        verify(routerA.activeStore.append({title:"Next",text:"body"}))
+        compare(routerA.rejectedChange,"")
+        compare(JSON.parse(backendB.readSnapshot(name).text).snippets.length,2)
+        routerA.leaveLibrary()
+    }
+
     function test_restoreRepairsTheLibrary() {
         const name = test.libraryId + "-repair"
         const backup = '[{"id":"b","title":"Backup","text":"body"}]'
