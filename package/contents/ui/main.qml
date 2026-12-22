@@ -287,6 +287,17 @@ PlasmoidItem {
                 snippetActions.copySnippet(snippet)
         }
 
+        // Nobody could see or clear the query of a hidden search field.
+        Connections {
+            target: plasmoid.configuration
+            function onShowSearchFieldChanged() {
+                if (!plasmoid.configuration.showSearchField) {
+                    searchField.clear()
+                    root.searchQuery = ""
+                }
+            }
+        }
+
         // The full representation may be created lazily, after expanded changes.
         Component.onCompleted: Qt.callLater(focusOnOpen)
         onVisibleChanged: {
