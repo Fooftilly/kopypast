@@ -180,6 +180,7 @@ jobs:
           persist-credentials: false
 
       - name: Ensure Weston has its X11 backend
+        if: matrix.platform == 'wayland'
         run: bash integration/ensure-weston-x11.sh
 
       - name: Build and install the native module
