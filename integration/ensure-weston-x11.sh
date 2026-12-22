@@ -7,16 +7,32 @@
 # backend again.
 set -euo pipefail
 
+archive=https://archive.archlinux.org/packages
+
 has_x11_backend() {
     compgen -G '/usr/lib/libweston-*/x11-backend.so' >/dev/null
 }
 
 if ! has_x11_backend; then
     echo "$(pacman -Q weston) has no X11 backend; installing 15.0.1-3"
-    # The installed package already pulled in the libraries. Skip the version
-    # check: only the unused DRM backend needs an older libdisplay-info.
-    pacman -Udd --noconfirm \
-        https://archive.archlinux.org/packages/w/weston/weston-15.0.1-3-x86_64.pkg.tar.zst
+    # Weston 15 needs libdisplay-info.so.3, while the rest of the system uses
+    # a newer version. Download and verify the old package, then add only its
+    # versioned library next to the current one.
+    cache=$(mktemp -d)
+    trap 'rm -rf "$cache"' EXIT
+    chmod 755 "$cache"
+    pacman -Uddw --noconfirm --cachedir "$cache" \
+        "$archive/l/libdisplay-info/libdisplay-info-0.3.0-1-x86_64.pkg.tar.zst"
+    bsdtar -xf "$cache"/libdisplay-info-0.3.0-1-x86_64.pkg.tar.zst -C / \
+        --include 'usr/lib/libdisplay-info.so.3' --include 'usr/lib/libdisplay-info.so.0.3.0'
+    ldconfig
+    # The installed Weston already pulled in the other libraries.
+    pacman -Udd --noconfirm "$archive/w/weston/weston-15.0.1-3-x86_64.pkg.tar.zst"
     has_x11_backend
 fi
-pacman -Q weston
+
+# Report a missing library here rather than as a test failure.
+if ldd /usr/bin/weston /usr/lib/libweston-*/x11-backend.so | grep 'not found'; then
+    exit 1
+fi
+weston --version
