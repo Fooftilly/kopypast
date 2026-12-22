@@ -45,6 +45,7 @@ SimpleKCM {
             backupHistory = null
         }
         libraryRouter.restoreSelection(cfg_sharedLibrary)
+        localSync.saved = cfg_snippets
     }
     onCfg_sharedLibraryChanged: libraryRouter.restoreSelection(cfg_sharedLibrary)
     property bool localStorageLimitReached: false
@@ -57,6 +58,18 @@ SimpleKCM {
         target: libraryRouter
         property: "localConfig"
         value: cfg_snippets
+    }
+
+    // The popup saves its changes at once, also while this page is open.
+    // Take them over, so that saving the page does not undo them.
+    Local.LocalSnippetsSync {
+        id: localSync
+    }
+    Connections {
+        target: plasmoid.configuration
+        function onSnippetsChanged() {
+            snippetsPage.cfg_snippets = localSync.follow(plasmoid.configuration.snippets, snippetsPage.cfg_snippets)
+        }
     }
 
     Local.LibraryStorageRouter {
@@ -174,12 +187,32 @@ SimpleKCM {
             ]
         }
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "localSnippetsConflict"
+            visible: localSync.conflict
+            type: Kirigami.MessageType.Warning
+            text: i18n("The widget's own snippets also changed in the popup, and some of those changes conflict with yours. Applying saves the versions on this page. Cancel to keep the ones from the popup.")
+        }
+
         Label {
             Layout.fillWidth: true
             visible: snippetsPage.localStorageLimitReached
             text: i18n("Change not saved: local snippet storage is too large. Reduce the data or back up the snippets.")
             wrapMode: Text.WordWrap
             color: Kirigami.Theme.negativeTextColor
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "snippetLimitNotice"
+            visible: snippetModel.count >= plasmoid.configuration.maxSnippets
+            type: Kirigami.MessageType.Information
+            text: i18np("The limit of %1 snippet is reached. To add more, raise General → Maximum number of snippets and apply it.",
+                        "The limit of %1 snippets is reached. To add more, raise General → Maximum number of snippets and apply it.",
+                        plasmoid.configuration.maxSnippets)
         }
 
         Item {
@@ -321,7 +354,8 @@ SimpleKCM {
                                         display: ToolButton.IconOnly
                                         onClicked: snippetDialog.editSnippet(index)
                                         enabled: snippetsPage.storeWritable
-                                        ToolTip.text: i18n("Edit")
+                                        Accessible.name: i18n("Edit")
+                                        ToolTip.text: Accessible.name
                                         ToolTip.visible: hovered
                                         ToolTip.delay: Kirigami.Units.toolTipDelay
                                     }
@@ -331,6 +365,7 @@ SimpleKCM {
                                         display: ToolButton.IconOnly
                                         onClicked: duplicateSnippet(index)
                                         enabled: snippetsPage.storeWritable && snippetModel.count < plasmoid.configuration.maxSnippets
+                                        Accessible.name: i18n("Duplicate")
                                         ToolTip.text: enabled ? i18n("Duplicate") : i18n("Maximum limit reached")
                                         ToolTip.visible: hovered
                                         ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -341,7 +376,8 @@ SimpleKCM {
                                         display: ToolButton.IconOnly
                                         onClicked: deleteSnippet(index)
                                         enabled: snippetsPage.storeWritable
-                                        ToolTip.text: i18n("Delete")
+                                        Accessible.name: i18n("Delete")
+                                        ToolTip.text: Accessible.name
                                         ToolTip.visible: hovered
                                         ToolTip.delay: Kirigami.Units.toolTipDelay
                                     }
