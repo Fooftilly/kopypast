@@ -263,7 +263,38 @@ jobs:
           test -f ~/.config/plasma-workspace/env/kopypast-qml.sh
           test -f /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast/metadata.json
           test -f /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          # So does a pacman that fails (here a locked database): the copies
+          # moved out of its way come back, and the script says so.
+          mkdir -p /tmp/failing-pacman
+          cat > /tmp/failing-pacman/pacman <<'SH'
+          #!/bin/bash
+          if [[ $1 == -U* ]]; then
+            test ! -e /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast || echo "still blocked" >&2
+            echo "error: failed to init transaction (unable to lock database)" >&2
+            exit 1
+          fi
+          exec /usr/bin/pacman "$@"
+          SH
+          # sudo resets PATH, so name the stand-in when the script calls it.
+          cat > /tmp/failing-pacman/sudo <<'SH'
+          #!/bin/bash
+          if [[ $1 == pacman && $2 == -U ]]; then shift; exec /tmp/failing-pacman/pacman "$@"; fi
+          exec /usr/bin/sudo "$@"
+          SH
+          chmod +x /tmp/failing-pacman/pacman /tmp/failing-pacman/sudo
+          installed_files() {
+            find ~/.local/share/plasma/plasmoids ~/.local/lib/qt6/qml ~/.config/plasma-workspace \
+              /usr/share/plasma/plasmoids /usr/lib/qt6/qml/io -type f -print0 | sort -z | xargs -0 sha256sum
+          }
+          installed_files > /tmp/before-pacman.sha256
+          if PATH=/tmp/failing-pacman:$PATH ./install.sh install --arch --from-checkout --yes > /tmp/pacman-failure.log 2>&1; then exit 1; fi
+          cat /tmp/pacman-failure.log
+          grep -F 'unable to lock database' /tmp/pacman-failure.log
+          if grep -F 'still blocked' /tmp/pacman-failure.log; then exit 1; fi
+          grep -F 'nothing was replaced' /tmp/pacman-failure.log
+          installed_files | diff /tmp/before-pacman.sha256 -
           ./install.sh install --arch --from-checkout --yes
+          test -z "$(find /usr/share/plasma/plasmoids /usr/lib/qt6/qml/io -name '*.kopypast-backup')"
           pacman -Q plasma6-applets-kopypast
           test ! -e ~/.local/share/plasma/plasmoids/io.github.fooftilly.kopypast
           test ! -e ~/.config/plasma-workspace/env/kopypast-qml.sh
