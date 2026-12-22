@@ -60,15 +60,17 @@ QString revision(const QString &text)
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
-// Identifies a damaged file by its bytes, which may not be valid text or may
-// exceed the size limit. Empty when the file cannot be read.
-QString fileRevision(const QString &path)
+// Identifies a file that cannot be used as text by its bytes. The file is read
+// again for this, and another widget may have repaired it since. The status in
+// front keeps the result from ever matching the revision of a readable file.
+// Empty when the file cannot be read.
+QString unreadableRevision(const QString &path, const QString &status)
 {
     QFile file(path);
     QCryptographicHash hash(QCryptographicHash::Sha256);
     if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file))
         return {};
-    return QString::fromLatin1(hash.result().toHex());
+    return status + QLatin1Char(':') + QString::fromLatin1(hash.result().toHex());
 }
 
 bool isDamage(const QString &status)
@@ -109,7 +111,7 @@ QVariantMap snapshot(const QString &path)
     const auto readStatus = value.value(QStringLiteral("status")).toString();
     if (readStatus != QStringLiteral("ok")) {
         if (isDamage(readStatus))
-            value.insert(QStringLiteral("revision"), fileRevision(path));
+            value.insert(QStringLiteral("revision"), unreadableRevision(path, readStatus));
         return value;
     }
     const auto text = value.value(QStringLiteral("text")).toString();
@@ -117,7 +119,7 @@ QVariantMap snapshot(const QString &path)
     if (status != QStringLiteral("ok")) {
         // Preserve readable invalid data for explicit recovery/export.
         value.insert(QStringLiteral("status"), status);
-        value.insert(QStringLiteral("revision"), fileRevision(path));
+        value.insert(QStringLiteral("revision"), revision(text));
         return value;
     }
     value.insert(QStringLiteral("revision"), revision(text));

@@ -113,7 +113,7 @@ private slots:
             QVERIFY(overwrite(bytes));
             const auto damaged = first.readSnapshot(name);
             QCOMPARE(status(damaged), expected);
-            QCOMPARE(rev(damaged).size(), 64);
+            QVERIFY(!rev(damaged).isEmpty());
             // Another widget's damage, or no revision, is not replaced.
             QCOMPARE(status(first.replaceDamaged(name, QString(), valid)), QStringLiteral("conflict"));
             QCOMPARE(status(first.replaceDamaged(name, QString(64, QChar('0')), valid)), QStringLiteral("conflict"));
@@ -133,6 +133,9 @@ private slots:
 
             // The other widget saw the damage too, but the file is healthy now.
             QCOMPARE(status(second.replaceDamaged(name, rev(damaged), content(QStringLiteral("Late")))), QStringLiteral("conflict"));
+            // It was repaired while the other widget was still reading it.
+            QCOMPARE(status(second.replaceDamaged(name, expected + QLatin1Char(':') + rev(current),
+                                                  content(QStringLiteral("Late")))), QStringLiteral("conflict"));
             QCOMPARE(text(second.readSnapshot(name)), valid);
         }
         QCOMPARE(status(first.replaceDamaged(QStringLiteral("absent"), QString(64, QChar('0')), valid)), QStringLiteral("missing"));
