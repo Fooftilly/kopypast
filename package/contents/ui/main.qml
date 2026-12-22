@@ -326,6 +326,14 @@ PlasmoidItem {
             }
         }
 
+        readonly property bool limitReached: snippetModel.count >= plasmoid.configuration.maxSnippets
+        readonly property string limitText: i18np("The limit of %1 snippet is reached. Raise it in the settings under General → Maximum number of snippets.",
+                                                  "The limit of %1 snippets is reached. Raise it in the settings under General → Maximum number of snippets.",
+                                                  plasmoid.configuration.maxSnippets)
+        // Set when the user tried to add a snippet at the limit.
+        property bool limitNotice: false
+        onLimitReachedChanged: limitNotice = false
+
         function showEditor(id) {
             closeController.cancelPending()
             if (id === "")
@@ -358,11 +366,15 @@ PlasmoidItem {
             }
             MenuItem {
                 text: i18n("Duplicate")
+                // Stays enabled at the limit, to explain it.
                 enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
-                    && snippetModel.count < plasmoid.configuration.maxSnippets
                 onTriggered: {
+                    if (popupContent.limitReached) {
+                        popupContent.limitNotice = true
+                        return
+                    }
                     var item = snippetModel.get(actionsMenu.snippetIndex)
-                    if (item && snippetModel.count < plasmoid.configuration.maxSnippets)
+                    if (item)
                         snippetModel.append({title: item.title + " " + i18n("(copy)"),
                             text: item.text, category: item.category, tags: item.tags})
                 }
@@ -491,6 +503,30 @@ PlasmoidItem {
             text: i18n("Change not saved: local snippet storage is too large. Reduce the data or back up the snippets.")
             wrapMode: Text.WordWrap
             color: Kirigami.Theme.negativeTextColor
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "snippetLimitNotice"
+            visible: popupContent.limitNotice
+            type: Kirigami.MessageType.Information
+            text: popupContent.limitText
+            actions: [
+                Kirigami.Action {
+                    icon.name: "configure"
+                    text: i18n("Configure")
+                    onTriggered: {
+                        popupContent.limitNotice = false
+                        plasmoid.internalAction("configure").trigger()
+                    }
+                },
+                Kirigami.Action {
+                    icon.name: "dialog-close"
+                    text: i18n("Close")
+                    onTriggered: popupContent.limitNotice = false
+                }
+            ]
         }
 
         Kirigami.SearchField {
@@ -624,6 +660,7 @@ PlasmoidItem {
                     Qt.callLater(popupContent.focusOnOpen)
                     Qt.callLater(popupContent.openPendingTemplate)
                 } else {
+                    popupContent.limitNotice = false
                     if (root.isPanel) {
                         if (templateDialog.visible)
                             templateDialog.reject()
@@ -677,13 +714,22 @@ PlasmoidItem {
                 }
 
                 ToolButton {
+                    objectName: "addSnippetButton"
                     icon.name: "list-add"
                     display: ToolButton.IconOnly
                     Accessible.name: i18n("Add Snippet")
-                    ToolTip.text: Accessible.name
+                    Accessible.description: popupContent.limitReached ? popupContent.limitText : ""
+                    ToolTip.text: popupContent.limitReached ? popupContent.limitText : Accessible.name
                     ToolTip.visible: hovered
-                    enabled: root.storeWritable && snippetModel.count < plasmoid.configuration.maxSnippets
-                    onClicked: popupContent.showEditor("")
+                    // Stays enabled at the limit, to explain it.
+                    enabled: root.storeWritable
+                    opacity: popupContent.limitReached ? 0.5 : 1
+                    onClicked: {
+                        if (popupContent.limitReached)
+                            popupContent.limitNotice = true
+                        else
+                            popupContent.showEditor("")
+                    }
                 }
 
                 ToolButton {

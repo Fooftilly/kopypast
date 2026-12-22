@@ -134,6 +134,17 @@ Item {
             verify(!findChild(page, "settingsLibraryStatus").visible)
         }
 
+        function test_limitIsExplained() {
+            const page = loader.item
+            const notice = findChild(page, "snippetLimitNotice")
+            verify(!notice.visible)
+            fixture.plasmoid.configuration.maxSnippets = 1
+            tryCompare(notice, "visible", true)
+            verify(notice.text.indexOf("The limit of 1 snippet is reached.") === 0, notice.text)
+            fixture.plasmoid.configuration.maxSnippets = 100
+            tryCompare(notice, "visible", false)
+        }
+
         function test_sharedLibraryIsEditedImmediately() {
             const page = loader.item
             page.cfg_sharedLibrary = "team"

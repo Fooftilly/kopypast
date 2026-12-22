@@ -47,7 +47,7 @@ Item {
             tryCompare(backupDialog, "visible", false)
         }
 
-        function acceptRestore(raw) {
+        function acceptRestore(raw, timeout = 3000) {
             backupDialog.isBackup = false
             backupDialog.open()
             tryCompare(backupDialog, "opened", true)
@@ -58,7 +58,7 @@ Item {
             backupDialog.accept()
             tryCompare(backupDialog, "visible", false)
             tryCompare(notices, "count", 1)
-            compare(notices.signalArguments[0][1], 3000)
+            compare(notices.signalArguments[0][1], timeout)
             return notices.signalArguments[0][0]
         }
 
@@ -102,9 +102,12 @@ Item {
 
         function test_capacity() {
             snippetModel.loadFromConfig('[{"id":"a","title":"Original","text":"body"}]')
-            compare(acceptRestore('[{"title":"One","text":"one"},{"title":"Two","text":"two"},{"title":"Three","text":"three"}]'),
-                "Only restored 2 snippets due to maximum limit")
+            compare(acceptRestore('[{"title":"One","text":"one"},{"title":"Two","text":"two"},{"title":"Three","text":"three"}]', 6000),
+                "Only restored 2 snippets due to maximum limit. You can raise the limit under General → Maximum number of snippets.")
             compare(snippetModel.count, 3)
+            notices.clear()
+            compare(acceptRestore('[{"title":"Four","text":"four"}]', 6000),
+                "Cannot restore snippets: maximum limit (3) reached. You can raise the limit under General → Maximum number of snippets.")
         }
 
         function test_switchModes() {

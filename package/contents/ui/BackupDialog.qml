@@ -57,6 +57,9 @@ Dialog {
         notificationRequested(message, timeout)
     }
 
+    // The limit is a setting on another page, so say where it is.
+    readonly property string limitHint: i18n("You can raise the limit under General → Maximum number of snippets.")
+
     function updateAcceptButton() {
         var button = standardButton(Dialog.Ok)
         if (button)
@@ -122,12 +125,12 @@ Dialog {
             break
         case "limit":
             showNotification(i18n("Cannot restore snippets: maximum limit (%1) reached",
-                                  maximumSnippets))
+                                  maximumSnippets) + ". " + limitHint, 6000)
             break
         case "partial":
             showNotification(i18np("Only restored %1 snippet due to maximum limit",
                                    "Only restored %1 snippets due to maximum limit",
-                                   result.count))
+                                   result.count) + ". " + limitHint, 6000)
             break
         case "restored":
             if (result.duplicates > 0) {

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 19:02+0000\n"
+"POT-Creation-Date: 2026-12-22 17:41+0000\n"
 "PO-Revision-Date: 2026-09-20 23:34-0300\n"
 "Last-Translator: Cristiano Fraga G. Nunes <cfgnunes@gmail.com>\n"
 "Language-Team: Brazilian Portuguese <LL@li.org>\n"
@@ -32,6 +32,10 @@ msgstr "Backup dos Snippets"
 #: package/contents/ui/BackupDialog.qml
 msgid "Restore Snippets"
 msgstr "Restaurar Snippets"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "You can raise the limit under General → Maximum number of snippets."
+msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Unsupported backup version"
@@ -186,7 +190,9 @@ msgid "%1 · damaged, cannot be restored"
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
-msgid "This snapshot has more snippets than the maximum allowed."
+msgid ""
+"This snapshot has more snippets than the limit of %1. Raise it under General "
+"→ Maximum number of snippets."
 msgstr ""
 
 #: package/contents/ui/HistoryDialog.qml
@@ -827,6 +833,16 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml
+msgid ""
+"The limit of %1 snippet is reached. To add more, raise General → Maximum "
+"number of snippets and apply it."
+msgid_plural ""
+"The limit of %1 snippets is reached. To add more, raise General → Maximum "
+"number of snippets and apply it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/configSnippets.qml
 msgid "No snippets added"
 msgstr "Nenhum snippet adicionado"
 
@@ -913,6 +929,16 @@ msgid "Uncategorized"
 msgstr ""
 
 #: package/contents/ui/main.qml
+msgid ""
+"The limit of %1 snippet is reached. Raise it in the settings under General → "
+"Maximum number of snippets."
+msgid_plural ""
+"The limit of %1 snippets is reached. Raise it in the settings under General "
+"→ Maximum number of snippets."
+msgstr[0] ""
+msgstr[1] ""
+
+#: package/contents/ui/main.qml
 msgid "Delete snippet?"
 msgstr ""
 
@@ -931,6 +957,14 @@ msgstr ""
 msgid ""
 "Another action already uses %1, so it does not copy the last snippet. Choose "
 "another key in the settings."
+msgstr ""
+
+#: package/contents/ui/main.qml
+msgid "Configure"
+msgstr "Configurar"
+
+#: package/contents/ui/main.qml
+msgid "Close"
 msgstr ""
 
 #: package/contents/ui/main.qml
@@ -980,10 +1014,6 @@ msgstr "Copiado!"
 #: package/contents/ui/main.qml
 msgid "Undo deletion"
 msgstr ""
-
-#: package/contents/ui/main.qml
-msgid "Configure"
-msgstr "Configurar"
 
 #: package/contents/ui/main.qml
 msgid "Keep Open"
