@@ -461,6 +461,12 @@ msgid ""
 msgstr ""
 
 #: package/contents/ui/SharedLibraryControls.qml
+msgid ""
+"Apply the settings to make this widget use its own snippets again. The "
+"shared library is kept."
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
 msgid "Share Snippets"
 msgstr ""
 
@@ -472,6 +478,14 @@ msgstr ""
 
 #: package/contents/ui/SharedLibraryControls.qml
 msgid "Library name, for example work"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Existing libraries:"
+msgstr ""
+
+#: package/contents/ui/SharedLibraryControls.qml
+msgid "Choose a library"
 msgstr ""
 
 #: package/contents/ui/SharedLibraryControls.qml

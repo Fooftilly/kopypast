@@ -34,6 +34,7 @@ Item {
     }
     readonly property QtObject plasmoid: QtObject {
         readonly property QtObject configuration: QtObject {
+            property string sharedLibrary: ""
             property string snippets: "[]"
             property int maxSnippets: 100
             property string defaultTemplate: ""
@@ -279,7 +280,14 @@ Item {
             const notice = findChild(page, "sharedModeNotice")
             tryCompare(notice, "visible", true)
             verify(notice.text.indexOf("from the popup") < 0)
+            // Applied: nothing is left to announce.
+            fixture.plasmoid.configuration.sharedLibrary = "team"
+            tryCompare(notice, "visible", false)
             page.cfg_sharedLibrary = ""
+            tryCompare(notice, "visible", true)
+            verify(notice.text.indexOf("its own snippets again") >= 0)
+            fixture.plasmoid.configuration.sharedLibrary = ""
+            tryCompare(notice, "visible", false)
             verify(metadata.text.indexOf("Apply the widget settings to save") >= 0)
         }
 
