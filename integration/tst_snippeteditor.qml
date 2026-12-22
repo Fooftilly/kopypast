@@ -36,6 +36,7 @@ Item {
         }
         recoverAvailable: fixture.recoverAvailable
     }
+    Local.VariableHandler { id: handler }
     property int recoveries: 0
     property bool recoverAvailable: false
 
@@ -268,6 +269,50 @@ Item {
             editor.reject()
             tryCompare(editor, "visible", false)
             compare(store.get(0).title, "One")
+        }
+
+        function test_variableHelp_data() {
+            return [{tag: "click", key: false}, {tag: "keyboard", key: true}]
+        }
+
+        function test_variableHelp(data) {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            const button = findChild(editor.contentItem, "variableHelpButton")
+            const help = findChild(editor, "variableHelpDialog")
+            verify(button !== null && help !== null)
+            waitForItemPolished(button.parent)
+            if (data.key) {
+                button.forceActiveFocus(Qt.TabFocusReason)
+                keyClick(Qt.Key_Space)
+            } else {
+                mouseClick(button)
+            }
+            tryCompare(help, "opened", true)
+            const list = findChild(help.contentItem, "variableHelpList")
+            tryCompare(list, "activeFocus", true)
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 1)
+            // Escape closes only the help, not the editor behind it.
+            keyClick(Qt.Key_Escape)
+            tryCompare(help, "visible", false)
+            verify(editor.opened)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+        }
+
+        // Each listed token does what the help says.
+        function test_variableHelpMatchesTheHandler() {
+            const help = findChild(editor, "variableHelpDialog")
+            for (const entry of help.entries) {
+                const names = handler.placeholderNames(entry.token)
+                if (entry.token.startsWith("\\"))
+                    compare(handler.processVariables(entry.token), entry.token.slice(1))
+                else if (entry.token.startsWith("{{"))
+                    compare(names, [entry.token.slice(2, -2)])
+                else
+                    verify(handler.processVariables(entry.token) !== entry.token, entry.token)
+            }
         }
     }
 }

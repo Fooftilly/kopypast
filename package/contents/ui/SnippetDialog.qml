@@ -76,6 +76,7 @@ FittedDialog {
         titleField.forceActiveFocus()
     }
     onClosed: {
+        variableHelp.close()
         previewing = false
         resolvedPreview = ""
     }
@@ -272,77 +273,19 @@ FittedDialog {
         }
 
         Button {
+            objectName: "variableHelpButton"
             icon.name: "code-context"
             text: i18n("Available Variables")
             flat: true
-            hoverEnabled: false
             Layout.leftMargin: -Kirigami.Units.smallSpacing
             visible: dialog.processVariables
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.WhatsThisCursor
-                onEntered: toolTip.visible = true
-                onExited: toolTip.visible = false
-            }
-
-            ToolTip {
-                id: toolTip
-                delay: Kirigami.Units.toolTipDelay
-                timeout: -1
-
-                contentItem: GridLayout {
-                    columns: 2
-                    columnSpacing: Kirigami.Units.largeSpacing
-                    rowSpacing: Kirigami.Units.smallSpacing
-
-                    Label { text: "{DATE}"; font.family: "monospace" }
-                    Label { text: i18n("current date in local format"); opacity: 0.7 }
-
-                    Label { text: "{TIME}"; font.family: "monospace" }
-                    Label { text: i18n("current time in local format"); opacity: 0.7 }
-
-                    Label { text: "{DATETIME}"; font.family: "monospace" }
-                    Label { text: i18n("current date and time"); opacity: 0.7 }
-
-                    Label { text: "{ISO_DATE}"; font.family: "monospace" }
-                    Label { text: i18n("date in YYYY-MM-DD format"); opacity: 0.7 }
-
-                    Label { text: "{ISO_TIME}"; font.family: "monospace" }
-                    Label { text: i18n("time in HH:mm:ss format"); opacity: 0.7 }
-
-                    Label { text: "{ISO_TIME_DASHED}"; font.family: "monospace" }
-                    Label { text: i18n("time in HH-mm-ss format"); opacity: 0.7 }
-
-                    Label { text: "{ISO_DATETIME}"; font.family: "monospace" }
-                    Label { text: i18n("full ISO date and time"); opacity: 0.7 }
-
-                    Label { text: "{YEAR}"; font.family: "monospace" }
-                    Label { text: i18n("current year (4 digits)"); opacity: 0.7 }
-
-                    Label { text: "{MONTH}"; font.family: "monospace" }
-                    Label { text: i18n("current month (01-12)"); opacity: 0.7 }
-
-                    Label { text: "{DAY}"; font.family: "monospace" }
-                    Label { text: i18n("current day (01-31)"); opacity: 0.7 }
-
-                    Label { text: "{HOUR}"; font.family: "monospace" }
-                    Label { text: i18n("current hour (00-23)"); opacity: 0.7 }
-
-                    Label { text: "{HOUR12}"; font.family: "monospace" }
-                    Label { text: i18n("current hour (01-12)"); opacity: 0.7 }
-
-                    Label { text: "{MINUTE}"; font.family: "monospace" }
-                    Label { text: i18n("current minute (00-59)"); opacity: 0.7 }
-
-                    Label { text: "{SECOND}"; font.family: "monospace" }
-                    Label { text: i18n("current second (00-59)"); opacity: 0.7 }
-                
-                    Label { text: "{AMPM}"; font.family: "monospace" }
-                    Label { text: i18n("AM/PM marker"); opacity: 0.7 }
-                }
-            }
+            onClicked: variableHelp.open()
         }
+    }
+
+    VariableHelpDialog {
+        id: variableHelp
+        objectName: "variableHelpDialog"
+        parent: dialog.parent
     }
 }
