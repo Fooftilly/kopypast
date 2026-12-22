@@ -84,7 +84,10 @@ QtObject {
         }
         var records = store.snippets
         var key = contentKey(records)
-        if (previous !== null && key !== previousKey && now() - lastSavedAt >= interval)
+        var elapsed = now() - lastSavedAt
+        // Negative after the clock was set back, which must not stop backups
+        // until it catches up.
+        if (previous !== null && key !== previousKey && (elapsed >= interval || elapsed < 0))
             save(previous, true)
         previous = records
         previousKey = key
