@@ -146,6 +146,29 @@ TestCase {
         verify(!router.writable)
     }
 
+    function test_changeRefusedByDamageStaysBlocked_data() {
+        return [
+            {tag:"missing", file:null, status:"missing"},
+            {tag:"damaged", file:{status:"invalid-format", text:"broken", revision:"d"}, status:"invalid-format"}
+        ]
+    }
+
+    // The change found the damage before a notification did.
+    function test_changeRefusedByDamageStaysBlocked(data) {
+        fake.write(codec.encode(JSON.parse(backup)))
+        verify(router.restoreSelection("team"))
+        fake.file = data.file
+        verify(!router.activeStore.append({title:"New", text:"body"}))
+        compare(router.status, data.status)
+        fake.write(codec.encode([]))
+        fake.snapshotChanged("team")
+        compare(router.status, data.status)
+        verify(!router.writable)
+        // Refresh acknowledges it.
+        verify(router.refresh())
+        verify(router.writable)
+    }
+
     function test_historyRestoreRepairs() {
         fake.file = {status:"invalid-format", text:"broken", revision:"d"}
         verify(!router.restoreSelection("team"))

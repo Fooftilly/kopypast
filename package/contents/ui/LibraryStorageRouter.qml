@@ -38,7 +38,7 @@ Item {
             // have repaired it. Until then the read fails and changes stay
             // blocked.
             if (router.shared && router.watching && name === router.selectedLibrary
-                    && (session.writable || session.recoverable))
+                    && (session.writable || (session.recoverable && !session.changeRefused)))
                 session.refresh()
         }
     }
