@@ -37,10 +37,10 @@ Item {
 
         function init() {
             fixture.plasmoid.configuration.recopyShortcut = "Meta+Ctrl+V"
-            loader.active = true
             // As Plasma creates the page, with the saved values.
             loader.setSource("../package/contents/ui/configGeneral.qml",
                 {cfg_recopyShortcut: fixture.plasmoid.configuration.recopyShortcut})
+            loader.active = true
             tryVerify(function() { return loader.status === Loader.Ready })
         }
 

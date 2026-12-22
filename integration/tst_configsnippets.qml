@@ -112,9 +112,10 @@ Item {
             fake.create("other", fake.encode([{id:"o1", title:"Other", text:"two"}]))
             fixture.lastAction = null
             fixture.plasmoid.configuration.snippets = localSnippets
-            loader.active = true
-            // As Plasma creates the page, with the saved values.
+            // As Plasma creates the page, with the saved values. The loader is
+            // still inactive, so the page is created once, by activating it.
             loader.setSource("../package/contents/ui/configSnippets.qml", {cfg_snippets: localSnippets})
+            loader.active = true
             tryVerify(function() { return loader.status === Loader.Ready })
             const page = loader.item
             page.listBackend = fake
@@ -308,6 +309,8 @@ Item {
             ])
             const list = findChild(page, "settingsSnippetList")
             tryCompare(list, "count", 3)
+            // Rows are created once the page has been laid out.
+            tryVerify(function() { return list.itemAtIndex(2) !== null })
             for (let index = 0; index < 3; ++index) {
                 const row = list.itemAtIndex(index)
                 verify(row !== null)
@@ -340,6 +343,8 @@ Item {
             ])
             const list = findChild(page, "settingsSnippetList")
             tryCompare(list, "count", 4)
+            // Rows are created once the page has been laid out.
+            tryVerify(function() { return list.itemAtIndex(3) !== null })
             const rowHeight = list.itemAtIndex(2).height
             const dragged = findChild(list.itemAtIndex(2), "settingsSnippetRow")
             const handle = findChild(list.itemAtIndex(2), "reorderHandle")
