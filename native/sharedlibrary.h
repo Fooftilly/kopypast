@@ -22,6 +22,11 @@ public:
     Q_INVOKABLE QVariantMap create(const QString &name, const QString &content) const;
     Q_INVOKABLE QVariantMap commit(const QString &name, const QString &expectedRevision,
                                   const QString &content) const;
+    // Replaces a library whose content cannot be used. expectedRevision is the
+    // one readSnapshot() gave with the damage. The old file is kept beside the
+    // library, under the name returned as "savedAs".
+    Q_INVOKABLE QVariantMap replaceDamaged(const QString &name, const QString &expectedRevision,
+                                          const QString &content) const;
     // Notifications are hints; a reader must check the revision again.
     Q_INVOKABLE bool watchLibrary(const QString &name);
     Q_INVOKABLE void stopWatching();

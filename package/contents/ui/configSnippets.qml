@@ -106,6 +106,10 @@ SimpleKCM {
         id: libraryStatusText
     }
 
+    Local.ClipboardWriter {
+        id: clipboardWriter
+    }
+
     function duplicateSnippet(index) {
         var originalSnippet = snippetModel.get(index)
         var duplicatedSnippet = {
@@ -174,7 +178,8 @@ SimpleKCM {
                 : libraryRouter.status === "conflict" || libraryRouter.status === "busy"
                     ? Kirigami.MessageType.Warning : Kirigami.MessageType.Error
             text: libraryStatusText.message(libraryRouter.status) !== ""
-                ? libraryStatusText.message(libraryRouter.status)
+                ? libraryStatusText.message(libraryRouter.status) + (libraryRouter.recoverable
+                    ? " " + i18n("Use Restore or History below to write it again.") : "")
                 : i18n("Showing the shared library “%1”. Changes here are saved to it immediately and appear in every widget that uses it.", libraryRouter.selectedLibrary)
             actions: [
                 Kirigami.Action {
@@ -183,6 +188,16 @@ SimpleKCM {
                     visible: libraryStatusText.message(libraryRouter.status) !== ""
                     // Refresh rereads the file; it never overwrites it.
                     onTriggered: libraryRouter.refresh()
+                },
+                Kirigami.Action {
+                    objectName: "copyDamagedData"
+                    icon.name: "edit-copy"
+                    text: i18n("Copy damaged data")
+                    visible: libraryRouter.shared && libraryRouter.recoveryText !== ""
+                    onTriggered: {
+                        if (clipboardWriter.copyText(libraryRouter.recoveryText))
+                            applicationWindow().showPassiveNotification(i18n("Damaged data copied"), 3000)
+                    }
                 }
             ]
         }
@@ -440,7 +455,8 @@ SimpleKCM {
             Button {
                 icon.name: "document-import"
                 text: i18n("Restore")
-                enabled: snippetsPage.storeWritable
+                objectName: "restoreButton"
+                enabled: snippetsPage.storeWritable || libraryRouter.recoverable
                 onClicked: {
                     backupDialog.isBackup = false
                     backupDialog.open()
@@ -510,6 +526,7 @@ SimpleKCM {
         libraryName: libraryRouter.selectedLibrary
         enabledInSettings: plasmoid.configuration.autoBackup
         writable: snippetsPage.storeWritable
+        repairing: libraryRouter.recoverable
         preferredWidth: Math.min(snippetsPage.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 30)
         preferredHeight: Math.min(snippetsPage.height - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 26)
         onNotificationRequested: function(message, timeout) {
@@ -519,7 +536,9 @@ SimpleKCM {
 
     Local.BackupDialog {
         id: backupDialog
+        objectName: "restoreDialog"
         parent: snippetsPage
+        repairing: libraryRouter.recoverable
         store: snippetModel
         maximumSnippets: plasmoid.configuration.maxSnippets
         onNotificationRequested: function(message, timeout) {

@@ -13,6 +13,8 @@ Dialog {
     id: dialog
     required property var store
     required property int maximumSnippets
+    // True while a restore replaces a missing or damaged shared library.
+    property bool repairing: false
     signal notificationRequested(string message, int timeout)
 
     x: Math.round((parent.width - width) / 2)
@@ -112,10 +114,11 @@ Dialog {
         if (isBackup || !isValid)
             return false
 
+        var repaired = repairing
         var decoded = backupFormat.decode(textArea.text)
         var result = decoded.status !== "ok" ? { status: decoded.status }
             : store.restoreBackup(decoded.content, maximumSnippets, decoded.preserveIdentity,
-                { conflicts: conflicts, copySuffix: " " + i18n("(copy)") })
+                { conflicts: conflicts, copySuffix: " " + i18n("(copy)"), repair: repaired })
         conflictTitles = result.conflicts || []
         restoreError = restoreErrorText(result.status)
         if (restoreError !== "")
@@ -125,6 +128,10 @@ Dialog {
             showNotification(i18np("Only restored %1 snippet due to maximum limit",
                                    "Only restored %1 snippets due to maximum limit",
                                    result.count) + ". " + limitHint, 6000)
+        } else if (repaired) {
+            showNotification(i18np("The shared library works again, with %1 snippet",
+                                   "The shared library works again, with %1 snippets",
+                                   store.count))
         } else if (conflicts === "skip" && result.conflicts.length > 0) {
             showNotification(i18np("Restored %1 snippet, skipped %2 that changed since the backup",
                                    "Restored %1 snippets, skipped %2 that changed since the backup",
@@ -265,6 +272,14 @@ Dialog {
                 : i18n("Paste the backup contents below to restore your snippets:")
             wrapMode: Text.Wrap
             color: Kirigami.Theme.textColor
+        }
+
+        Label {
+            objectName: "repairNote"
+            Layout.fillWidth: true
+            visible: !dialog.isBackup && dialog.repairing
+            text: i18n("This writes the shared library again. A damaged file is kept beside the new one.")
+            wrapMode: Text.Wrap
         }
 
         Button {

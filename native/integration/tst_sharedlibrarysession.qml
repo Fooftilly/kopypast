@@ -237,4 +237,34 @@ TestCase {
         compare(sessionA.status,"missing")
         verify(!a.append({title:"New",text:"body"}))
     }
+
+    function test_restoreRepairsTheLibrary() {
+        const name = test.libraryId + "-repair"
+        const backup = '[{"id":"b","title":"Backup","text":"body"}]'
+        compare(backendA.create(name,codec.encode([null])).status,"ok")
+        routerA.leaveLibrary()
+        routerB.leaveLibrary()
+        verify(!routerA.restoreSelection(name))
+        verify(!routerB.restoreSelection(name))
+        verify(routerA.recoverable)
+        verify(!routerA.activeStore.append({title:"New",text:"body"}))
+        compare(routerA.activeStore.replaceFromBackup(backup,50).status,"replaced")
+        verify(routerA.writable)
+        verify(routerA.watching)
+        // The other widget saw the same damage, but the file is healthy now.
+        verify(routerB.recoverable)
+        compare(routerB.activeStore.replaceFromBackup('[{"id":"c","title":"Late","text":"body"}]',50).status,"write-failed")
+        compare(routerB.status,"conflict")
+        verify(routerB.refresh())
+        compare(routerB.activeStore.get(0).title,"Backup")
+        routerA.leaveLibrary()
+        routerB.leaveLibrary()
+
+        // A missing library is created again.
+        verify(!routerA.restoreSelection(name + "-gone"))
+        verify(routerA.recoverable)
+        compare(routerA.activeStore.restoreBackup(backup,50,true,{repair:true}).status,"restored")
+        compare(backendB.readSnapshot(name + "-gone").status,"ok")
+        routerA.leaveLibrary()
+    }
 }

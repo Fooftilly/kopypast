@@ -17,6 +17,7 @@ Item {
 
     // Optional synchronous storage gate. Reject a mutation before publishing it.
     // Local configuration keeps the existing behavior when no gate is supplied.
+    // Called with the new records, and true when a backup is being restored.
     property var beforeCommit: null
 
     // Only stores persisted as a single KConfig entry use this budget.
@@ -410,6 +411,8 @@ Item {
     // "skip" leaves the backup's version out, "copy" adds it as a new snippet
     // with options.copySuffix after its title. Without a choice nothing is
     // restored and the result lists the titles in conflict.
+    // options.repair writes the current snippets even if the backup adds none,
+    // since the library's file is missing or damaged.
     function restoreBackup(content, maxSnippets, preserveIdentity = false, options = {}) {
         if (!configurationValid)
             return { status: "invalid-config" }
@@ -481,11 +484,11 @@ Item {
                 }
             }
         }
-        if (accepted.length === 0)
+        if (accepted.length === 0 && options.repair !== true)
             return { status: "duplicates", conflicts: conflicts }
 
         var remaining = Math.max(0, maxSnippets - snippets.length)
-        if (remaining === 0)
+        if (remaining === 0 && accepted.length > 0)
             return { status: "limit" }
 
         var restored = accepted.slice(0, remaining)
@@ -497,7 +500,7 @@ Item {
             else
                 reserved.add(restoredEntry.id)
         }
-        if (!updateModel(snippets.concat(restored)))
+        if (!updateModel(snippets.concat(restored), true))
             return { status: "write-failed" }
         return {
             status: restored.length < accepted.length ? "partial" : "restored",
@@ -544,7 +547,7 @@ Item {
     function commitBackupReplacement(prepared) {
         if (!prepared || prepared.status !== "ok")
             return { status: "invalid-format" }
-        if (!commitNormalized(prepared.records))
+        if (!commitNormalized(prepared.records, true))
             return { status: "write-failed" }
         return { status: "replaced", count: prepared.records.length }
     }
@@ -555,30 +558,32 @@ Item {
         return prepared.status === "ok" ? commitBackupReplacement(prepared) : prepared
     }
 
-    function updateModel(newSnippets) {
+    function updateModel(newSnippets, restore = false) {
         if (!configurationValid)
             return false
         var records = normalizeRecords(newSnippets)
         if (records === null)
             return false
-        return commitNormalized(normalizeIds(records))
+        return commitNormalized(normalizeIds(records), restore)
     }
 
     // Only use this path with already validated records and unchanged unique IDs.
     // Metadata-only mutations above preserve that invariant; imports/edits use
     // updateModel(), and externally loaded JSON uses onConfigValueChanged.
-    function commitNormalized(records) {
+    function commitNormalized(records, restore = false) {
         if (!configurationValid)
             return false
         var serialized = JSON.stringify(records)
-        if (serialized === configValue)
+        // A restore also writes unchanged records: a shared library's file can
+        // be damaged while its snippets are still loaded.
+        if (serialized === configValue && !(restore && beforeCommit !== null))
             return true
 
         if (enforceLocalConfigBudget && !fitsLocalConfigBudget(serialized)) {
             localConfigBudgetRejected()
             return false
         }
-        if (beforeCommit !== null && !beforeCommit(records))
+        if (beforeCommit !== null && !beforeCommit(records, restore))
             return false
 
         preparedWrite = { config: serialized, records: records }

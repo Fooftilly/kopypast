@@ -68,6 +68,9 @@ Item {
             files[name] = {text:text, revision:next}
             return {status:"ok", revision:next}
         }
+        function replaceDamaged(name, revision, text) {
+            return commit(name, revision, text)
+        }
         function create(name, content) {
             if (files[name] !== undefined)
                 return {status:"exists"}
@@ -315,6 +318,32 @@ Item {
             // Restoring the same backup again changes nothing.
             compare(page.snippetModel.restoreBackup(decoded.content, 100, true).status, "duplicates")
             compare(sharedTitles("other"), ["Other", "Shared", "Second"])
+            compare(page.cfg_snippets, localSnippets)
+        }
+
+        // A damaged library can be copied, and restored from the page.
+        function test_damagedLibraryCanBeRestored() {
+            const page = loader.item
+            fake.files["team"] = {text:"{\"broken\": true}", revision:"damaged"}
+            page.cfg_sharedLibrary = "team"
+            verify(!page.storeWritable)
+            const restoreButton = findChild(page, "restoreButton")
+            verify(restoreButton.enabled)
+            const status = findChild(page, "settingsLibraryStatus")
+            verify(status.text.indexOf("damaged") >= 0)
+            verify(status.text.indexOf("Use Restore or History") >= 0)
+            const copy = status.actions.find(function(action) { return action.objectName === "copyDamagedData" })
+            verify(copy.visible)
+
+            restoreButton.click()
+            const text = findChild(page, "backupText")
+            tryVerify(function() { return text !== null && text.visible })
+            verify(findChild(page, "repairNote").visible)
+            text.text = codec.encode([{id:"r", title:"Restored", text:"body"}])
+            findChild(page, "restoreDialog").restore()
+            compare(sharedTitles("team"), ["Restored"])
+            verify(page.storeWritable)
+            verify(!copy.visible)
             compare(page.cfg_snippets, localSnippets)
         }
 

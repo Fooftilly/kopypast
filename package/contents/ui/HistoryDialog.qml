@@ -25,6 +25,8 @@ Local.FittedDialog {
     // False while the shown library cannot be changed, such as a shared
     // library that is read-only or being replaced.
     property bool writable: true
+    // True while a restore replaces a missing or damaged shared library.
+    property bool repairing: false
     signal notificationRequested(string message, int timeout)
 
     readonly property bool available: history !== null && libraryKey !== ""
@@ -73,7 +75,7 @@ Local.FittedDialog {
 
     // Validates the complete snapshot before changing anything.
     function restoreSelected() {
-        if (!available || !writable || !selected || !selected.valid)
+        if (!available || !(writable || repairing) || !selected || !selected.valid)
             return false
         var read = history.read(libraryKey, selected.id)
         var decoded = read.status === "ok" ? backupFormat.decode(read.text) : { status: "invalid-format" }
@@ -196,7 +198,7 @@ Local.FittedDialog {
                 objectName: "restoreSnapshotButton"
                 icon.name: "document-revert"
                 text: i18n("Restore…")
-                enabled: dialog.writable && dialog.selected !== null && dialog.selected.valid
+                enabled: (dialog.writable || dialog.repairing) && dialog.selected !== null && dialog.selected.valid
                     && dialog.store.configurationValid
                 onClicked: restoreConfirmation.open()
             }
@@ -213,11 +215,12 @@ Local.FittedDialog {
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: Label {
             wrapMode: Text.WordWrap
-            text: dialog.selected
-                ? i18np("Replace the current snippets with the %1 snippet from this snapshot? The current snippets are saved to the history first.",
+            text: !dialog.selected ? ""
+                : i18np("Replace the current snippets with the %1 snippet from this snapshot? The current snippets are saved to the history first.",
                         "Replace the current snippets with the %1 snippets from this snapshot? The current snippets are saved to the history first.",
                         dialog.selected.snippets)
-                : ""
+                    + (dialog.repairing
+                        ? "\n\n" + i18n("This writes the shared library again. A damaged file is kept beside the new one.") : "")
         }
         onAccepted: dialog.restoreSelected()
     }
