@@ -219,6 +219,7 @@ SimpleKCM {
                     TextArea {
                         id: defaultTemplate
                         placeholderText: i18n("Enter text for new snippets (optional)")
+                        Accessible.name: i18n("Default snippet template:")
                         wrapMode: TextEdit.Wrap
                         textFormat: TextEdit.PlainText
                         background: null
