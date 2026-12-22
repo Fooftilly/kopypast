@@ -78,6 +78,22 @@ TestCase {
         compare(titles(fakeHistory.saved[1]), ["Two", "Three"])
     }
 
+    function test_clockSetBackSavesAgain() {
+        clock += 24 * 60 * 60 * 1000
+        verify(local.append({ title: "Two", text: "body", category: "", tags: [] }))
+        compare(fakeHistory.saved.length, 1)
+        clock -= 12 * 60 * 60 * 1000
+        verify(local.append({ title: "Three", text: "body", category: "", tags: [] }))
+        compare(fakeHistory.saved.length, 2)
+        // The interval counts from there.
+        clock += 60 * 1000
+        verify(local.remove(0))
+        compare(fakeHistory.saved.length, 2)
+        clock += 10 * 60 * 1000
+        verify(local.remove(0))
+        compare(fakeHistory.saved.length, 3)
+    }
+
     function test_usageAloneSavesNothing() {
         verify(local.recordUse("a"))
         clock += 60 * 60 * 1000
