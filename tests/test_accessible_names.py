@@ -20,7 +20,7 @@ def objects(source):
     stack = []
     for number, line in enumerate(source.splitlines(), 1):
         code = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
-        code = re.sub(r"/(?:\\.|\[[^\]]*\]|[^/\\\s*])+/", "", code).split("//")[0]
+        code = re.sub(r"/(?:\\.|\[[^\]]*\]|[^/\\\s*[])+/", "", code).split("//")[0]
         depth = code.count("{") - code.count("}")
         if depth > 0:
             match = OBJECT.match(line)
