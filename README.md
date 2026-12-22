@@ -96,7 +96,9 @@ Enable **General → Tolerate typos in search** to also show snippets where a wo
 
 ## Template fields
 
-Use `{ISO_DATE}` or other built-in date/time variables to insert the current value. Use a named field such as `{{PROJECT}}` or `{{PR_NUMBER}}` to ask for text before copying. Each distinct uppercase field appears once, even if used several times in a snippet. The preview uses one date/time snapshot; the copied text is the accepted preview. Values are not saved in the snippet. Cancel to leave the clipboard unchanged.
+Use `{ISO_DATE}` or other built-in date/time variables to insert the current value. Use a named field such as `{{PROJECT}}`, `{{PR_NUMBER}}` or `{{OWNER/REPOSITORY}}` to ask for text before copying. Each distinct uppercase field appears once, even if used several times in a snippet. The preview uses one date/time snapshot; the copied text is the accepted preview. Values are not saved in the snippet. Cancel to leave the clipboard unchanged.
+
+A field name starts with an uppercase letter A–Z, followed by uppercase letters, digits or underscores. It can have several such parts separated by single slashes, as in `{{OWNER/REPOSITORY}}`. Spaces, lowercase letters and other punctuation are not allowed; text in double braces that does not follow these rules is copied unchanged.
 
 Prefix a recognized variable or field with a backslash (for example, `\{{PROJECT}}`) to copy it literally. Disable variable handling in General settings to copy templates unchanged.
 

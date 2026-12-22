@@ -142,6 +142,17 @@ TestCase {
         compare(usage("named"), 1)
     }
 
+    // A field name with a slash must not be copied or dragged unresolved.
+    function test_slashFieldNeedsTemplate() {
+        const snippet = { id: "plain", text: "Review PR in {{OWNER/REPOSITORY}}." }
+        verify(!actions.copySnippet(snippet))
+        compare(templateSpy.count, 1)
+        compare(templateSpy.signalArguments[0][2], ["OWNER/REPOSITORY"])
+        compare(actions.dragText(snippet), null)
+        compare(clipboard.copies, [])
+        compare(usage("plain"), 0)
+    }
+
     function test_unknownOrRemovedRecord() {
         const removed = store.get(2)
         verify(store.remove(2))

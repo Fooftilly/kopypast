@@ -13,8 +13,11 @@ QtObject {
         return /\\(?:\{\{[^{}]*\}\}|\{[A-Z0-9_]+\})|\{\{[^{}]*\}\}|\{[A-Z0-9_]+\}/g
     }
 
+    // A field name is one or more parts separated by single slashes, such as
+    // OWNER/REPOSITORY. Each part is an uppercase letter followed by
+    // uppercase letters, digits or underscores.
     function placeholderName(token) {
-        return /^\{\{[A-Z][A-Z0-9_]*\}\}$/.test(token) ? token.slice(2, -2) : ""
+        return /^\{\{[A-Z][A-Z0-9_]*(?:\/[A-Z][A-Z0-9_]*)*\}\}$/.test(token) ? token.slice(2, -2) : ""
     }
 
     function placeholderNames(text) {

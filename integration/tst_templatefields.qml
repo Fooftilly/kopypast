@@ -151,6 +151,28 @@ Item {
             compare(copied.count, 0)
         }
 
+        function test_slashField() {
+            const text = "Review PR in {{OWNER/REPOSITORY}}."
+            openTemplate("slash", text)
+            compare(editor.fieldNames, ["OWNER/REPOSITORY"])
+            const field = findChild(editor.contentItem, "templateField_OWNER/REPOSITORY")
+            verify(field !== null)
+            tryCompare(field, "activeFocus", true)
+            for (const character of "example/project")
+                keyClick(character)
+            tryCompare(field, "text", "example/project")
+            compare(editor.resolvedText, "Review PR in example/project.")
+            editor.reject()
+            tryCompare(editor, "visible", false)
+            compare(copied.count, 0)
+
+            openTemplate("slash", text)
+            editor.setValue("OWNER/REPOSITORY", "example/project")
+            editor.accept()
+            tryCompare(copied, "count", 1)
+            compare(copied.signalArguments[0][1], "Review PR in example/project.")
+        }
+
         function test_emptyAndLiteral() {
             openTemplate("empty", "{{FIELD}}")
             editor.accept()
