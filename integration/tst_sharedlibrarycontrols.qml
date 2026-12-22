@@ -17,11 +17,13 @@ Item {
     }
 
     property string selected: ""
+    Local.BackupFormat { id: codec }
 
     // In-memory stand-in for the optional native backend.
     QtObject {
         id: fake
         property var files: ({})
+        function libraryNames() { return Object.keys(files).sort() }
         function readSnapshot(name) {
             return files[name] === undefined ? {status:"missing"}
                 : {status:"ok", text:files[name], revision:"r1"}
@@ -71,6 +73,7 @@ Item {
 
         function init() {
             fake.files = {}
+            control(controls, "libraryNameField").text = ""
             fixture.selected = ""
         }
 
@@ -117,6 +120,38 @@ Item {
             verify(!field.acceptableInput)
             verify(!control(controls, "createLibraryButton").enabled)
             verify(!control(controls, "joinLibraryButton").enabled)
+        }
+
+        function test_nameRuleIsShown() {
+            mouseClick(control(controls, "shareLibraryButton"))
+            tryCompare(control(controls, "shareLibraryDialog"), "opened", true)
+            const rule = control(controls, "libraryNameRule")
+            verify(rule.visible)
+            verify(rule.text.indexOf("lowercase letters") >= 0)
+            verify(!control(controls, "existingLibraries").visible)
+        }
+
+        function test_joinFromTheList() {
+            fake.create("home", codec.encode([{id:"h", title:"Home", text:"h"}]))
+            fake.create("work", codec.encode([{id:"w", title:"Work", text:"w"}]))
+            mouseClick(control(controls, "shareLibraryButton"))
+            tryCompare(control(controls, "shareLibraryDialog"), "opened", true)
+            const list = control(controls, "existingLibraries")
+            tryCompare(list, "visible", true)
+            compare(list.count, 2)
+            compare(list.currentIndex, -1)
+            list.forceActiveFocus()
+            keyClick(Qt.Key_Down)
+            compare(control(controls, "libraryNameField").text, "home")
+            keyClick(Qt.Key_Down)
+            compare(control(controls, "libraryNameField").text, "work")
+            // Typing another name leaves no library chosen.
+            typeName("wor")
+            compare(list.currentIndex, -1)
+            typeName("work")
+            compare(list.currentIndex, 1)
+            control(controls, "joinLibraryButton").click()
+            compare(fixture.selected, "work")
         }
 
         function test_withoutNativeModule() {

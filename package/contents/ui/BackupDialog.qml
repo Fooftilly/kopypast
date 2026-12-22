@@ -67,6 +67,9 @@ Dialog {
         notificationRequested(message, timeout)
     }
 
+    // The limit is a setting on another page, so say where it is.
+    readonly property string limitHint: i18n("You can raise the limit under General → Maximum number of snippets.")
+
     function updateRestoreButton() {
         var button = standardButton(Dialog.Apply)
         if (button) {
@@ -124,7 +127,7 @@ Dialog {
         if (result.status === "partial") {
             showNotification(i18np("Only restored %1 snippet due to maximum limit",
                                    "Only restored %1 snippets due to maximum limit",
-                                   result.count))
+                                   result.count) + ". " + limitHint, 6000)
         } else if (repaired) {
             showNotification(i18np("The shared library works again, with %1 snippet",
                                    "The shared library works again, with %1 snippets",
@@ -177,7 +180,7 @@ Dialog {
                 ? i18n("The backup has no other snippets to restore.")
                 : i18n("All snippets are duplicates")
         case "limit":
-            return i18n("Cannot restore snippets: maximum limit (%1) reached", maximumSnippets)
+            return i18n("Cannot restore snippets: maximum limit (%1) reached", maximumSnippets) + ". " + limitHint
         default:
             return i18n("Invalid backup format")
         }
@@ -329,6 +332,7 @@ Dialog {
                 // The reason applied to the previous text.
                 onTextChanged: dialog.clearRestoreError()
                 placeholderText: !isBackup ? i18n("Backup Contents") : ""
+                Accessible.name: i18n("Backup Contents")
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
             }
@@ -348,7 +352,8 @@ Dialog {
         icon.color: copied ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.textColor
         display: ToolButton.IconOnly
         flat: true
-        ToolTip.text: i18n("Copy")
+        Accessible.name: i18n("Copy")
+        ToolTip.text: Accessible.name
         ToolTip.visible: hovered
         ToolTip.delay: Kirigami.Units.toolTipDelay
 
@@ -382,7 +387,8 @@ Dialog {
         icon.color: Kirigami.Theme.textColor
         display: ToolButton.IconOnly
         flat: true
-        ToolTip.text: i18n("Paste")
+        Accessible.name: i18n("Paste")
+        ToolTip.text: Accessible.name
         ToolTip.visible: hovered
         ToolTip.delay: Kirigami.Units.toolTipDelay
 

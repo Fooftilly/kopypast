@@ -27,6 +27,10 @@ PlasmoidItem {
     // focus loss only keeps it open when another window takes focus.
     // Configuration keys are dynamic properties that qmllint cannot see.
     hideOnWindowDeactivate: !plasmoid.configuration.isPinned && plasmoid.configuration.closeOnFocusLoss // qmllint disable missing-property
+        && !editingDraft
+    // The snippet editor holds unsaved text. The popup then stays open when
+    // another window gets focus, so the user can look something up there.
+    property bool editingDraft: false
 
     // Optional native backend for an opt-in shared library. Without the
     // module, a saved shared selection stays blocked instead of silently
@@ -38,6 +42,7 @@ PlasmoidItem {
         backend: root.sharedLibraryBackend
         enforceLocalConfigBudget: true
         onLocalConfigBudgetRejected: root.localStorageLimitReached = true
+        onSelectedLibraryChanged: lastSnippetCopier.forgetUse()
         Component.onCompleted: {
             try {
                 root.sharedLibraryBackend = Qt.createQmlObject(
@@ -92,14 +97,21 @@ PlasmoidItem {
     // A snippet with fields that the popup should ask for once it is shown.
     property string pendingTemplateId: ""
 
+    Local.CopyNotification {
+        id: copyNotification
+    }
+
     Local.LastSnippetCopier {
         id: lastSnippetCopier
         store: root.snippetModel
         clipboard: clipboardWriter
         variables: variableHandler
-        onCopied: {
+        onCopied: function(snippetId) {
             root.isCopied = true
             resetTimer.restart()
+            var snippet = root.snippetModel.get(root.snippetModel.indexOfId(snippetId))
+            if (snippet)
+                copyNotification.show(snippet.title)
         }
         onTemplateRequested: function(snippetId) {
             root.pendingTemplateId = snippetId
@@ -141,6 +153,17 @@ PlasmoidItem {
         function onShortcutChanged() {
             if (root.recopyShortcut.shortcut !== plasmoid.configuration.recopyShortcut) // qmllint disable missing-property
                 plasmoid.configuration.recopyShortcut = root.recopyShortcut.shortcut // qmllint disable missing-property
+        }
+    }
+
+    // Plasma reports a removed widget at once and an undone removal later. A
+    // Plasma restart is no removal, so the widget then keeps its key.
+    Connections {
+        target: Plasmoid
+        function onDestroyedChanged(removed) {
+            // A module from an older release has no such property.
+            if (root.recopyShortcut && "removed" in root.recopyShortcut)
+                root.recopyShortcut.removed = removed
         }
     }
 
@@ -266,6 +289,11 @@ PlasmoidItem {
         function focusOnOpen() {
             if (!root.isPanel || !root.expanded || !visible)
                 return
+            // A draft kept from before the popup was closed.
+            if (editor.visible) {
+                editor.focusDraft()
+                return
+            }
             if (searchField.enabled)
                 searchField.forceActiveFocus()
             else if (plasmoid.configuration.useKbdNavigation)
@@ -285,6 +313,17 @@ PlasmoidItem {
             var snippet = snippetModel.get(snippetModel.indexOfId(snippetId))
             if (snippet)
                 snippetActions.copySnippet(snippet)
+        }
+
+        // Nobody could see or clear the query of a hidden search field.
+        Connections {
+            target: plasmoid.configuration
+            function onShowSearchFieldChanged() {
+                if (!plasmoid.configuration.showSearchField) {
+                    searchField.clear()
+                    root.searchQuery = ""
+                }
+            }
         }
 
         // The full representation may be created lazily, after expanded changes.
@@ -316,6 +355,7 @@ PlasmoidItem {
             onTemplateRequested: function(snippetId, text, names) {
                 templateDialog.openTemplate(snippetId, text, names)
             }
+            onUsed: function(snippetId) { lastSnippetCopier.noteUse(snippetId) }
             onCopyConfirmed: {
                 root.isCopied = true
                 resetTimer.restart()
@@ -326,12 +366,43 @@ PlasmoidItem {
             }
         }
 
+        readonly property bool toolbarShown: plasmoid.configuration.showToolbarPanel
+        readonly property bool canAdd: root.storeWritable && !limitReached
+
+        function undoDeletion() {
+            if (snippetModel.undoRemoval(lastDeletion))
+                lastDeletion = null
+        }
+
+        readonly property bool limitReached: snippetModel.count >= plasmoid.configuration.maxSnippets
+        readonly property string limitText: i18np("The limit of %1 snippet is reached. Raise it in the settings under General → Maximum number of snippets.",
+                                                  "The limit of %1 snippets is reached. Raise it in the settings under General → Maximum number of snippets.",
+                                                  plasmoid.configuration.maxSnippets)
+        // Set when the user tried to add a snippet at the limit.
+        property bool limitNotice: false
+        onLimitReachedChanged: limitNotice = false
+
+        function addSnippet() {
+            if (limitReached)
+                limitNotice = true
+            else
+                showEditor("")
+        }
+
         function showEditor(id) {
             closeController.cancelPending()
             if (id === "")
                 editor.createSnippet()
             else
                 editor.editSnippet(snippetModel.indexOfId(id))
+        }
+
+        Kirigami.Action {
+            id: addAction
+            icon.name: "list-add"
+            text: i18n("Add Snippet")
+            enabled: root.storeWritable
+            onTriggered: popupContent.addSnippet()
         }
 
         Local.SnippetDialog {
@@ -357,12 +428,24 @@ PlasmoidItem {
                 onTriggered: popupContent.showEditor(actionsMenu.snippetId)
             }
             MenuItem {
-                text: i18n("Duplicate")
+                objectName: "favoriteMenuItem"
+                readonly property bool favorite: actionsMenu.snippetIndex >= 0
+                    && snippetModel.get(actionsMenu.snippetIndex).favorite
+                text: favorite ? i18n("Remove from favorites") : i18n("Add to favorites")
                 enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
-                    && snippetModel.count < plasmoid.configuration.maxSnippets
+                onTriggered: snippetModel.setFavorite(actionsMenu.snippetId, !favorite)
+            }
+            MenuItem {
+                text: i18n("Duplicate")
+                // Stays enabled at the limit, to explain it.
+                enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
                 onTriggered: {
+                    if (popupContent.limitReached) {
+                        popupContent.limitNotice = true
+                        return
+                    }
                     var item = snippetModel.get(actionsMenu.snippetIndex)
-                    if (item && snippetModel.count < plasmoid.configuration.maxSnippets)
+                    if (item)
                         snippetModel.append({title: item.title + " " + i18n("(copy)"),
                             text: item.text, category: item.category, tags: item.tags})
                 }
@@ -373,6 +456,28 @@ PlasmoidItem {
                 onTriggered: {
                     deleteDialog.confirm(actionsMenu.snippetId)
                 }
+            }
+            // What the toolbar offers otherwise. Hidden items keep their
+            // height in a menu, so give them none.
+            MenuSeparator {
+                visible: !popupContent.toolbarShown
+                height: visible ? implicitHeight : 0
+            }
+            MenuItem {
+                text: i18n("Add Snippet")
+                visible: !popupContent.toolbarShown
+                height: visible ? implicitHeight : 0
+                // Stays enabled at the limit, to explain it.
+                enabled: root.storeWritable
+                onTriggered: popupContent.addSnippet()
+            }
+            MenuItem {
+                text: i18n("Keep Open")
+                visible: !popupContent.toolbarShown && root.isPanel
+                height: visible ? implicitHeight : 0
+                checkable: true
+                checked: plasmoid.configuration.isPinned
+                onTriggered: plasmoid.configuration.isPinned = !plasmoid.configuration.isPinned
             }
         }
 
@@ -388,9 +493,13 @@ PlasmoidItem {
             modal: true
             standardButtons: Dialog.Ok | Dialog.Cancel
             contentItem: Label {
-                text: deleteDialog.changedBeforeConfirmation
-                    ? i18n("This snippet changed in another widget. Delete the updated snippet? You can undo the deletion from the toolbar.")
-                    : i18n("Delete the selected snippet? You can undo the deletion from the toolbar.")
+                text: popupContent.toolbarShown
+                    ? (deleteDialog.changedBeforeConfirmation
+                        ? i18n("This snippet changed in another widget. Delete the updated snippet? You can undo the deletion from the toolbar.")
+                        : i18n("Delete the selected snippet? You can undo the deletion from the toolbar."))
+                    : (deleteDialog.changedBeforeConfirmation
+                        ? i18n("This snippet changed in another widget. Delete the updated snippet? You can undo the deletion from the message that appears.")
+                        : i18n("Delete the selected snippet? You can undo the deletion from the message that appears."))
                 wrapMode: Text.Wrap
             }
             function confirm(id, changed = false) {
@@ -435,6 +544,11 @@ PlasmoidItem {
         // window, for closing with focus loss turned off.
         HoverHandler {
             id: popupHover
+        }
+        Binding {
+            target: root
+            property: "editingDraft"
+            value: editor.hasUnsavedText
         }
         Binding {
             target: closeController
@@ -493,11 +607,60 @@ PlasmoidItem {
             color: Kirigami.Theme.negativeTextColor
         }
 
+        // Undo without the toolbar. Like the toolbar's button, it stays until
+        // the deletion is undone or another one replaces it, unless closed.
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "deletionNotice"
+            visible: !popupContent.toolbarShown && popupContent.lastDeletion !== null
+            type: Kirigami.MessageType.Information
+            text: i18n("Snippet deleted")
+            actions: [
+                Kirigami.Action {
+                    icon.name: "edit-undo"
+                    text: i18n("Undo")
+                    enabled: popupContent.canAdd
+                    onTriggered: popupContent.undoDeletion()
+                },
+                Kirigami.Action {
+                    icon.name: "dialog-close"
+                    text: i18n("Close")
+                    onTriggered: popupContent.lastDeletion = null
+                }
+            ]
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            objectName: "snippetLimitNotice"
+            visible: popupContent.limitNotice
+            type: Kirigami.MessageType.Information
+            text: popupContent.limitText
+            actions: [
+                Kirigami.Action {
+                    icon.name: "configure"
+                    text: i18n("Configure")
+                    onTriggered: {
+                        popupContent.limitNotice = false
+                        plasmoid.internalAction("configure").trigger()
+                    }
+                },
+                Kirigami.Action {
+                    icon.name: "dialog-close"
+                    text: i18n("Close")
+                    onTriggered: popupContent.limitNotice = false
+                }
+            ]
+        }
+
         Kirigami.SearchField {
             id: searchField
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             placeholderText: i18n("Search for snippets...")
+            Accessible.name: placeholderText
             onTextChanged: root.searchQuery = text
             selectByMouse: true
             persistentSelection: false
@@ -581,6 +744,8 @@ PlasmoidItem {
                         : Qt.resolvedUrl("../icons/io.github.fooftilly.kopypast-dark.svg").toString()
                     text: i18n("No snippets available")
                     explanation: i18n("Add snippets in the settings")
+                    // Without a snippet there is no snippet menu to add from.
+                    helpfulAction: popupContent.toolbarShown ? null : addAction
                 }
 
                 Kirigami.PlaceholderMessage {
@@ -624,10 +789,12 @@ PlasmoidItem {
                     Qt.callLater(popupContent.focusOnOpen)
                     Qt.callLater(popupContent.openPendingTemplate)
                 } else {
+                    popupContent.limitNotice = false
                     if (root.isPanel) {
                         if (templateDialog.visible)
                             templateDialog.reject()
-                        if (editor.visible)
+                        // Unsaved text stays open for the next time.
+                        if (editor.visible && !editor.hasUnsavedText)
                             editor.reject()
                         if (deleteDialog.visible)
                             deleteDialog.reject()
@@ -649,7 +816,7 @@ PlasmoidItem {
             Layout.fillWidth: true
             implicitHeight: Kirigami.Units.iconSizes.medium + Kirigami.Units.largeSpacing
             position: ToolBar.Footer
-            visible: plasmoid.configuration.showToolbarPanel
+            visible: popupContent.toolbarShown
 
             RowLayout {
                 anchors.fill: parent
@@ -677,13 +844,17 @@ PlasmoidItem {
                 }
 
                 ToolButton {
+                    objectName: "addSnippetButton"
                     icon.name: "list-add"
                     display: ToolButton.IconOnly
                     Accessible.name: i18n("Add Snippet")
-                    ToolTip.text: Accessible.name
+                    Accessible.description: popupContent.limitReached ? popupContent.limitText : ""
+                    ToolTip.text: popupContent.limitReached ? popupContent.limitText : Accessible.name
                     ToolTip.visible: hovered
-                    enabled: root.storeWritable && snippetModel.count < plasmoid.configuration.maxSnippets
-                    onClicked: popupContent.showEditor("")
+                    // Stays enabled at the limit, to explain it.
+                    enabled: root.storeWritable
+                    opacity: popupContent.limitReached ? 0.5 : 1
+                    onClicked: popupContent.addSnippet()
                 }
 
                 ToolButton {
@@ -693,11 +864,8 @@ PlasmoidItem {
                     ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     visible: popupContent.lastDeletion !== null
-                    enabled: visible && root.storeWritable && snippetModel.count < plasmoid.configuration.maxSnippets
-                    onClicked: {
-                        if (snippetModel.undoRemoval(popupContent.lastDeletion))
-                            popupContent.lastDeletion = null
-                    }
+                    enabled: visible && popupContent.canAdd
+                    onClicked: popupContent.undoDeletion()
                 }
 
                 ToolButton {
@@ -705,7 +873,8 @@ PlasmoidItem {
                     icon.name: "configure"
                     display: ToolButton.IconOnly
                     onClicked: plasmoid.internalAction("configure").trigger()
-                    ToolTip.text: i18n("Configure")
+                    Accessible.name: i18n("Configure")
+                    ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
                     KeyNavigation.right: pinButton
@@ -719,7 +888,8 @@ PlasmoidItem {
                     checked: plasmoid.configuration.isPinned
                     down: checked
                     onToggled: plasmoid.configuration.isPinned = checked
-                    ToolTip.text: i18n("Keep Open")
+                    Accessible.name: i18n("Keep Open")
+                    ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
                     KeyNavigation.left: configButton

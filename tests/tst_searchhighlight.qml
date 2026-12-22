@@ -67,6 +67,31 @@ TestCase {
         })
     }
 
+    // The bold tags never fall inside one user-perceived character.
+    function test_clustersStayWhole_data() {
+        return [
+            {tag: "keycap", source: "1\ufe0f\u20e3 x", query: "1", text: "<b>1\ufe0f\u20e3</b> x"},
+            {tag: "text style", source: "\u2764\ufe0f x", query: "\u2764", text: "<b>\u2764\ufe0f</b> x"},
+            {tag: "ZWJ emoji", source: "👩\u200d💻 dev", query: "👩", text: "<b>👩\u200d💻</b> dev"},
+            {tag: "ZWJ emoji by its end", source: "👩\u200d💻 dev", query: "💻", text: "<b>👩\u200d💻</b> dev"},
+            {tag: "ZWJ symbol", source: "🏃\u200d♀\ufe0f run", query: "🏃", text: "<b>🏃\u200d♀\ufe0f</b> run"},
+            {tag: "skin tone", source: "👍🏽 ok", query: "👍", text: "<b>👍🏽</b> ok"},
+            {tag: "Thai", source: "สวัสดี", query: "สว", text: "<b>สวั</b>สดี"},
+            {tag: "Thai AM", source: "น้ำ", query: "น", text: "<b>น้ำ</b>"},
+            {tag: "Hindi vowel sign", source: "किताब", query: "क", text: "<b>कि</b>ताब"},
+            {tag: "Hindi conjunct", source: "नमस्ते जी", query: "नमस", text: "<b>नमस्ते</b> जी"},
+            {tag: "Tamil", source: "தமிழ்", query: "தம", text: "<b>தமி</b>ழ்"},
+            {tag: "Persian ZWNJ", source: "می\u200cخواهم", query: "می", text: "<b>می\u200c</b>خواهم"},
+            {tag: "joiner before a letter", source: "a\u200db", query: "a", text: "<b>a\u200d</b>b"},
+            {tag: "neighbours", source: "👩💻 ab", query: "👩 a", text: "<b>👩</b>💻 <b>a</b>b"},
+            {tag: "smart quote", source: "a“b", query: "a", text: "<b>a</b>“b"}
+        ]
+    }
+
+    function test_clustersStayWhole(data) {
+        compare(highlighter.highlight(data.source, data.query), {text: data.text, highlighted: true})
+    }
+
     function test_regexMetacharacters() {
         const source = "a[b] {x} \\ ? (x) | ^"
         const result = highlighter.highlight(source, "[b] {x} \\ ? (x) | ^")

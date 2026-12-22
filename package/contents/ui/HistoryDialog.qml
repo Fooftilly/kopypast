@@ -63,7 +63,8 @@ Local.FittedDialog {
 
     function statusMessage(status) {
         switch (status) {
-        case "limit": return i18n("This snapshot has more snippets than the maximum allowed.")
+        case "limit": return i18n("This snapshot has more snippets than the limit of %1. Raise it under General → Maximum number of snippets.",
+                                    maximumSnippets)
         case "invalid-format":
         case "invalid-record":
         case "unsupported-version": return i18n("This snapshot is damaged and was not restored.")

@@ -39,6 +39,20 @@ private slots:
         QCOMPARE(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation), data.path());
     }
 
+    // Runs first, before other tests create libraries.
+    void listsLibraries()
+    {
+        QCOMPARE(first.libraryNames(), QStringList());
+        QCOMPARE(status(first.create(QStringLiteral("list-b"), content(QStringLiteral("B")))), QStringLiteral("ok"));
+        QCOMPARE(status(first.create(QStringLiteral("list-a"), content(QStringLiteral("A")))), QStringLiteral("ok"));
+        // Not libraries: a sync copy, an invalid name and another file type.
+        for (const auto &name : {QStringLiteral("list-a (copy)"), QStringLiteral("Upper"), QStringLiteral("x.y")})
+            QVERIFY(QFile::copy(path(QStringLiteral("list-a")), path(name)));
+        QVERIFY(QFile::copy(path(QStringLiteral("list-a")), path(QStringLiteral("other")) + QStringLiteral(".bak")));
+        QVERIFY(QFile::link(path(QStringLiteral("list-a")), path(QStringLiteral("linked"))));
+        QCOMPARE(second.libraryNames(), QStringList({QStringLiteral("list-a"), QStringLiteral("list-b")}));
+    }
+
     void staleWriter()
     {
         const auto name = QStringLiteral("work");

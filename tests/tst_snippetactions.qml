@@ -47,6 +47,17 @@ TestCase {
     SignalSpy { id: templateSpy; target: actions; signalName: "templateRequested" }
     SignalSpy { id: copiedSpy; target: actions; signalName: "copied" }
 
+    Local.LastSnippetCopier {
+        id: copier
+        store: store
+        clipboard: clipboard
+        variables: variables
+    }
+    Connections {
+        target: actions
+        function onUsed(snippetId) { copier.noteUse(snippetId) }
+    }
+
     function init() {
         store.loadFromConfig(JSON.stringify([
             { id: "plain", title: "Plain", text: "Hello" },
@@ -54,6 +65,8 @@ TestCase {
             { id: "other", title: "Other", text: "Other" }
         ]))
         verify(store.configurationValid)
+        store.beforeCommit = null
+        copier.forgetUse()
         clipboard.works = true
         clipboard.copies = []
         closer.delay = 0
@@ -187,6 +200,27 @@ TestCase {
         compare(usage("plain"), 2)
         verify(!closer.pending)
         compare(clipboard.copies, [])
+    }
+
+    // The global shortcut repeats a copy or drop even if the store could not
+    // save that use.
+    function test_unsavedUseIsRepeated() {
+        verify(actions.copySnippet(store.get(0)))
+        store.beforeCommit = function(records) { return false }
+        verify(actions.copySnippet(store.get(2)))
+        compare(usage("other"), 0)
+        compare(copier.trigger(), "copied")
+        compare(clipboard.copies, ["Hello", "Other", "Other"])
+
+        verify(!actions.finishDrop("plain"))
+        compare(copier.trigger(), "copied")
+        compare(clipboard.copies, ["Hello", "Other", "Other", "Hello"])
+
+        // A failed copy is no use.
+        clipboard.works = false
+        ignoreWarning("Kopypast: no clipboard helper is available")
+        verify(!actions.copySnippet(store.get(2)))
+        compare(copier.lastUsed().id, "plain")
     }
 
     function test_invalidStoreBlocksEverything() {

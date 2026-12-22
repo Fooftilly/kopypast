@@ -136,6 +136,7 @@ FittedDialog {
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
                 objectName: "resolvedTemplatePreview"
+                Accessible.name: i18n("Resolved text")
                 text: dialog.resolvedText
             }
         }
