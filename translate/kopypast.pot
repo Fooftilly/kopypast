@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 17:37+0000\n"
+"POT-Creation-Date: 2026-12-22 20:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -447,6 +447,22 @@ msgid "Cancel"
 msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
+msgid "Discard changes?"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "This snippet has unsaved changes."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Discard"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Keep editing"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
 msgid ""
 "This snippet changed or was removed while editing. Copy your draft if "
 "needed, then cancel and reopen the snippet."
@@ -822,6 +838,13 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
+#: package/contents/ui/configSnippets.qml
+msgid ""
+"The widget's own snippets also changed in the popup, and some of those "
+"changes conflict with yours. Applying saves the versions on this page. "
+"Cancel to keep the ones from the popup."
+msgstr ""
+
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid ""
 "Change not saved: local snippet storage is too large. Reduce the data or "
@@ -840,11 +863,11 @@ msgstr ""
 msgid "Back up the original data before resetting the configuration."
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Remove from favorites"
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Add to favorites"
 msgstr ""
 

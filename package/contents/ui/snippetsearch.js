@@ -70,11 +70,14 @@ function fuzzyWordMatch(word, tokens) {
     })
 }
 
-// Split on whitespace and ASCII, Latin-1 and general punctuation; Unicode
-// property escapes are not portable across the Qt versions Plasma 6 ships.
+// Split on whitespace and ASCII, Latin-1, general and CJK punctuation;
+// Unicode property escapes are not portable across the Qt versions Plasma 6
+// ships. The ranges skip letters and joiners that belong to words: ª, µ and
+// º, the zero-width (non-)joiners U+200C and U+200D, and the CJK marks 々, 〆,
+// 〇, 〱 to 〵, 〻 and 〼.
 function tokenize(folded) {
     return [folded.title, folded.body, folded.category].concat(folded.tags).join(" ")
-        .split(/[\s!-\/:-@\[-`{-~ -¿ -⁯　-〿]+/)
+        .split(/[\s!-\/:-@\[-`{-~\u00a0-\u00a9\u00ab-\u00b4\u00b6-\u00b9\u00bb-\u00bf\u2000-\u200b\u200e-\u206f\u3000-\u3004\u3008-\u3030\u3036-\u303a\u303d-\u303f]+/)
         .filter(function(token) { return token !== "" })
 }
 
