@@ -78,7 +78,7 @@ Up to 20 snapshots, 30 days and 5 MiB are kept per library, and the newest snaps
 
 For a panel instance, right-click Kopypast, open **Configure Kopypast → Keyboard Shortcuts**, and assign a shortcut. Plasma registers the shortcut for that widget instance and handles conflicts. No default key combination is reserved.
 
-The shortcut toggles the popup. With the search bar enabled, opening the popup focuses search when snippets are available. Enable **General → Keyboard navigation** to select results with Up/Down and copy with Enter. The panel icon can also be focused with Tab and activated with Space or Enter.
+The shortcut toggles the popup. With the search bar enabled, opening the popup focuses search when snippets are available. Select results with Up/Down and copy with Enter; the first match is selected as you type. Turn off **General → Keyboard navigation** if you do not want this. The panel icon can also be focused with Tab and activated with Space or Enter.
 
 If several instances are installed, assign a different shortcut to each instance. Test from another application to confirm that Plasma grants focus to the popup.
 
