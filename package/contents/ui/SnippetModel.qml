@@ -488,7 +488,8 @@ Item {
             return { status: "duplicates", conflicts: conflicts }
 
         var remaining = Math.max(0, maxSnippets - snippets.length)
-        if (remaining === 0 && accepted.length > 0)
+        // A repair still writes the snippets that are loaded.
+        if (remaining === 0 && accepted.length > 0 && options.repair !== true)
             return { status: "limit" }
 
         var restored = accepted.slice(0, remaining)

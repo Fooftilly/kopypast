@@ -190,6 +190,21 @@ TestCase {
         verify(router.writable)
     }
 
+    function test_fullLibraryIsRepaired() {
+        // The loaded snippets reach the limit and the backup has another.
+        fake.write(codec.encode([{id:"a", title:"One", text:"1"}, {id:"c", title:"Two", text:"2"}]))
+        verify(router.restoreSelection("team"))
+        fake.file = {status:"invalid-format", text:"broken", revision:"d"}
+        verify(!router.refresh())
+        const result = router.activeStore.restoreBackup(backup, 2, true, {repair: router.recoverable})
+        compare(result.status, "partial")
+        compare(result.count, 0)
+        compare(titles(), ["One", "Two"])
+        verify(router.writable)
+        // Without a repair the limit still refuses it.
+        compare(router.activeStore.restoreBackup(backup, 2, true, {repair: router.recoverable}).status, "limit")
+    }
+
     function test_otherChangesAreNotOverwritten() {
         // Another widget repaired or changed the file first.
         fake.file = {status:"invalid-format", text:"broken", revision:"d"}
