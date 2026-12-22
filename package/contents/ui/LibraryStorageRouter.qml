@@ -33,8 +33,12 @@ Item {
         target: router.backend
         ignoreUnknownSignals: true
         function onSnapshotChanged(name) {
-            // Never auto-resolve a failed commit or corrupt snapshot.
-            if (router.shared && router.watching && name === router.selectedLibrary && session.writable)
+            // Never auto-resolve a failed commit, whose change was not saved.
+            // A missing or damaged file is read again: another widget may
+            // have repaired it. Until then the read fails and changes stay
+            // blocked.
+            if (router.shared && router.watching && name === router.selectedLibrary
+                    && (session.writable || (session.recoverable && !session.changeRefused)))
                 session.refresh()
         }
     }
@@ -80,7 +84,7 @@ Item {
             const repairs = !session.writable
             if (!session.commitRecords(records, restore))
                 return false
-            // A library that could not be opened was not watched.
+            // A missing folder could not be watched until this created it.
             if (repairs)
                 router.startWatching()
             return true
@@ -105,8 +109,8 @@ Item {
             session.closeLibrary()
         selection.name = name
         const opened = session.openLibrary(name)
-        if (opened)
-            startWatching()
+        // Also after a failed read, to notice when the file is repaired.
+        startWatching()
         return opened
     }
 

@@ -251,7 +251,7 @@ TestCase {
         compare(routerA.activeStore.replaceFromBackup(backup,50).status,"replaced")
         verify(routerA.writable)
         verify(routerA.watching)
-        // The other widget saw the same damage, but the file is healthy now.
+        // The other widget saw the same damage and has not been notified yet.
         verify(routerB.recoverable)
         compare(routerB.activeStore.replaceFromBackup('[{"id":"c","title":"Late","text":"body"}]',50).status,"write-failed")
         compare(routerB.status,"conflict")
@@ -260,11 +260,26 @@ TestCase {
         routerA.leaveLibrary()
         routerB.leaveLibrary()
 
+        // A widget that only watches is unblocked by the repair.
+        const other = test.libraryId + "-watched-repair"
+        compare(backendA.create(other,codec.encode([null])).status,"ok")
+        verify(!routerA.restoreSelection(other))
+        verify(!routerB.restoreSelection(other))
+        verify(routerB.watching)
+        compare(routerA.activeStore.replaceFromBackup(backup,50).status,"replaced")
+        tryVerify(function() { return routerB.writable })
+        compare(routerB.activeStore.get(0).title,"Backup")
+        routerA.leaveLibrary()
+        routerB.leaveLibrary()
+
         // A missing library is created again.
         verify(!routerA.restoreSelection(name + "-gone"))
+        verify(!routerB.restoreSelection(name + "-gone"))
         verify(routerA.recoverable)
         compare(routerA.activeStore.restoreBackup(backup,50,true,{repair:true}).status,"restored")
         compare(backendB.readSnapshot(name + "-gone").status,"ok")
+        tryVerify(function() { return routerB.writable })
         routerA.leaveLibrary()
+        routerB.leaveLibrary()
     }
 }

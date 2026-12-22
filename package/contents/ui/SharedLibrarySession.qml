@@ -19,6 +19,8 @@ Item {
     // A restore may replace a missing or damaged library, but nothing else
     // may. Older native modules give no revision for a damaged file.
     readonly property bool recoverable: status === "missing" || damagedRevision !== ""
+    // A change was refused and not saved. Cleared when the file is read again.
+    property bool changeRefused: false
     readonly property var damageStatuses: ["invalid-format", "invalid-record", "invalid-utf8", "invalid-utf16", "too-large"]
 
     BackupFormat { id: codec }
@@ -55,6 +57,7 @@ Item {
         libraryName = ""
         recoveryText = ""
         damagedRevision = ""
+        changeRefused = false
         store.loadFromConfig("[]")
     }
 
@@ -71,6 +74,7 @@ Item {
     }
 
     function refresh() {
+        changeRefused = false
         if (!libraryName)
             return fail({status:"invalid-name"})
         if (!backend)
@@ -104,6 +108,7 @@ Item {
         status = "loading"
         recoveryText = ""
         damagedRevision = ""
+        changeRefused = false
         if (!backend)
             return fail({status:"unavailable"})
         const text = codec.encode(records)
@@ -126,8 +131,10 @@ Item {
         if (!writable)
             return restore && recoverable && repair(records)
         const result = backend.commit(libraryName, revision, codec.encode(records))
-        if (result.status !== "ok")
+        if (result.status !== "ok") {
+            changeRefused = true
             return fail(result)
+        }
         revision = result.revision
         return true
     }
@@ -145,6 +152,7 @@ Item {
         revision = result.revision
         recoveryText = ""
         damagedRevision = ""
+        changeRefused = false
         status = "ready"
         return true
     }
