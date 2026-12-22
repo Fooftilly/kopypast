@@ -39,15 +39,20 @@ TextArea {
     }
 
     // Replaces the changed part. The rest keeps its original characters.
+    // Comparing the texts alone cannot tell on which side of an equal
+    // character an edit was, such as a space typed beside a no-break space.
+    // The cursor is at the end of an edit, so the text after it is the same.
     function track() {
         const current = text
         if (originals === null || current === shownText)
             return
         const shorter = Math.min(current.length, shownText.length)
+        const afterCursor = current.length - cursorPosition
+        let end = afterCursor <= shorter
+            && current.slice(cursorPosition) === shownText.slice(shownText.length - afterCursor) ? afterCursor : 0
         let start = 0
-        while (start < shorter && current[start] === shownText[start])
+        while (start < shorter - end && current[start] === shownText[start])
             start++
-        let end = 0
         while (end < shorter - start
                 && current[current.length - 1 - end] === shownText[shownText.length - 1 - end])
             end++

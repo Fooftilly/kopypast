@@ -53,6 +53,25 @@ Item {
             compare(area.exactText(), "new text")
         }
 
+        function test_editsBesideANoBreakSpace_data() {
+            return [
+                {tag:"space before", value:"a\u00a0b", at:1, key:Qt.Key_Space, result:"a \u00a0b"},
+                {tag:"space after", value:"a\u00a0b", at:2, key:Qt.Key_Space, result:"a\u00a0 b"},
+                {tag:"backspace the space", value:"a \u00a0b", at:2, key:Qt.Key_Backspace, result:"a\u00a0b"},
+                {tag:"backspace the no-break space", value:"a \u00a0b", at:3, key:Qt.Key_Backspace, result:"a b"},
+                {tag:"delete the space", value:"a \u00a0b", at:1, key:Qt.Key_Delete, result:"a\u00a0b"},
+                {tag:"delete the no-break space", value:"a \u00a0b", at:2, key:Qt.Key_Delete, result:"a b"}
+            ]
+        }
+
+        function test_editsBesideANoBreakSpace(data) {
+            area.setExactText(data.value)
+            area.forceActiveFocus()
+            area.cursorPosition = data.at
+            keyClick(data.key)
+            compare(area.exactText(), data.result)
+        }
+
         function test_newLines_data() {
             return [
                 {tag:"CRLF", value:"a\r\nb", result:"a\r\nb\r\nc"},
