@@ -142,6 +142,7 @@ SimpleKCM {
             Layout.margins: Kirigami.Units.smallSpacing
             backend: snippetsPage.sharedLibraryBackend
             selectedLibrary: snippetsPage.cfg_sharedLibrary
+            savedLibrary: plasmoid.configuration.sharedLibrary
             localRecords: libraryRouter.shared ? [] : snippetModel.snippets
             localRecordsValid: !libraryRouter.shared && snippetModel.configurationValid
             dialogParent: snippetsPage

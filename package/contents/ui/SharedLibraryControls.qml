@@ -17,6 +17,9 @@ ColumnLayout {
     property var backend: null
     // The pending selection (cfg_sharedLibrary); empty means this widget only.
     property string selectedLibrary: ""
+    // The saved selection, which the widget uses until the settings apply.
+    property string savedLibrary: ""
+    readonly property bool pending: selectedLibrary !== savedLibrary
     // Validated local records copied into a newly created library.
     property var localRecords: []
     property bool localRecordsValid: true
@@ -84,9 +87,11 @@ ColumnLayout {
     Kirigami.InlineMessage {
         Layout.fillWidth: true
         objectName: "sharedModeNotice"
-        visible: controls.shared
+        visible: controls.pending
         type: Kirigami.MessageType.Information
-        text: i18n("Apply the settings to make this widget use the shared library. This widget's own snippets are kept and return when you stop sharing.")
+        text: controls.shared
+            ? i18n("Apply the settings to make this widget use the shared library. This widget's own snippets are kept and return when you stop sharing.")
+            : i18n("Apply the settings to make this widget use its own snippets again. The shared library is kept.")
     }
 
     Kirigami.InlineMessage {
@@ -106,6 +111,11 @@ ColumnLayout {
         title: i18n("Share Snippets")
         standardButtons: Dialog.Cancel
 
+        // Existing libraries, or none with an older native module.
+        property var libraryNames: []
+
+        onAboutToShow: libraryNames = controls.backend && typeof controls.backend.libraryNames === "function"
+            ? controls.backend.libraryNames() : []
         onOpened: nameField.forceActiveFocus()
 
         // Give the layout a fixed width instead of filling the content item.
@@ -127,6 +137,40 @@ ColumnLayout {
                 placeholderText: i18n("Library name, for example work")
                 validator: RegularExpressionValidator {
                     regularExpression: /[a-z0-9][a-z0-9_-]{0,63}/
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                objectName: "libraryNameRule"
+                // The same text as the error for an invalid name.
+                text: statusText.message("invalid-name")
+                wrapMode: Text.WordWrap
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                visible: shareDialog.libraryNames.length > 0
+
+                Label {
+                    text: i18n("Existing libraries:")
+                }
+
+                ComboBox {
+                    objectName: "existingLibraries"
+                    Layout.fillWidth: true
+                    model: shareDialog.libraryNames
+                    // Shows a library only while its name is in the field.
+                    currentIndex: shareDialog.libraryNames.indexOf(nameField.text)
+                    displayText: currentIndex < 0 ? i18n("Choose a library") : currentText
+                    Accessible.name: i18n("Existing libraries:")
+                    onActivated: function(index) {
+                        nameField.text = shareDialog.libraryNames[index]
+                        // Choosing an entry replaced the binding above.
+                        currentIndex = Qt.binding(function() { return shareDialog.libraryNames.indexOf(nameField.text) })
+                    }
                 }
             }
 

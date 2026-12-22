@@ -58,7 +58,7 @@ Open **Configure Kopypast → Snippets → Backup/Restore** to use the file butt
 
 ## Shared snippet libraries
 
-With the optional native module installed (see above), several Kopypast widgets can use one snippet library, for example a panel widget on each screen. Open **Configure Kopypast → Snippets → Share…**, enter a library name (lowercase letters, digits, `-` or `_`), and either **Create from these snippets** or **Join existing**, then apply the settings. Each widget keeps its own snippets unchanged; they return when you choose **Stop sharing**.
+With the optional native module installed (see above), several Kopypast widgets can use one snippet library, for example a panel widget on each screen. Open **Configure Kopypast → Snippets → Share…**, enter a library name (lowercase letters, digits, `-` or `_`) or choose an existing library from the list, and either **Create from these snippets** or **Join existing**, then apply the settings. Each widget keeps its own snippets unchanged; they return when you choose **Stop sharing**.
 
 Add, edit and delete shared snippets from the popup, or from **Configure Kopypast → Snippets**, which shows the shared library while one is selected. Changes to a shared library are saved immediately, not on Apply, and appear in the other widgets automatically. Apply only saves the choice of library. If two widgets save at the same time, the later save is refused instead of overwriting the other change; use **Refresh** in the popup and try again. If the module is missing or the library file is unreadable, the popup explains the problem and blocks changes rather than saving to the widget's own snippets.
 

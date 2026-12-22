@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QFileSystemWatcher>
+#include <QStringList>
 #include <QTimer>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
@@ -15,6 +16,8 @@ class SharedLibrary : public QObject
     Q_PROPERTY(QString watchedLibrary READ watchedLibrary NOTIFY watchedLibraryChanged)
 public:
     explicit SharedLibrary(QObject *parent = nullptr);
+    // Names of the existing libraries, sorted. Does not check their content.
+    Q_INVOKABLE QStringList libraryNames() const;
     Q_INVOKABLE QVariantMap readSnapshot(const QString &name) const;
     Q_INVOKABLE QVariantMap create(const QString &name, const QString &content) const;
     Q_INVOKABLE QVariantMap commit(const QString &name, const QString &expectedRevision,

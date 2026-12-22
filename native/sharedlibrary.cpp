@@ -154,6 +154,24 @@ void SharedLibrary::notifyChange()
     emit snapshotChanged(m_name);
 }
 
+QStringList SharedLibrary::libraryNames() const
+{
+    // Any valid name gives the directory.
+    const auto example = libraryPath(QStringLiteral("a"));
+    if (example.isEmpty())
+        return {};
+    QStringList names;
+    const auto files = QFileInfo(example).dir().entryInfoList({QStringLiteral("*.json")},
+                                               QDir::Files | QDir::NoSymLinks, QDir::Name);
+    for (const auto &file : files) {
+        const auto name = file.completeBaseName();
+        // Leaves out other files, such as copies made by a sync program.
+        if (!libraryPath(name).isEmpty())
+            names.append(name);
+    }
+    return names;
+}
+
 QVariantMap SharedLibrary::readSnapshot(const QString &name) const
 {
     const auto path = libraryPath(name);
