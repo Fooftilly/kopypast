@@ -54,6 +54,7 @@ jobs:
         shell: bash
         run: |
           pacman -S --noconfirm --needed qt6-wayland weston xorg-server-xvfb xorg-xauth xdotool dbus
+          bash integration/ensure-weston-x11.sh
           QT_QPA_PLATFORM=xcb xvfb-run -a dbus-run-session -- bash native/clipboard-peer.sh build/native/clipboard_peer
           QT_QPA_PLATFORM=wayland xvfb-run -a dbus-run-session -- bash native/clipboard-peer.sh build/native/clipboard_peer
 
