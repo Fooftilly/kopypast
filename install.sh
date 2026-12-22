@@ -38,6 +38,7 @@ MODULE=        # user | system | none (uninstall also: all)
 ARCH=0         # 1: use the Arch package instead
 ARCH_SOURCE=release   # release | checkout
 SHORTCUT=AUTO  # AUTO | ON | OFF
+SHORTCUT_GIVEN=0
 BUILD_DIR=
 RUN_TESTS=0
 ASSUME_YES=0
@@ -64,7 +65,7 @@ Commands:
   status       Show what is installed where
   help         Show this help
 
-Run without a command in a terminal to choose interactively.
+Run without a command or options in a terminal to choose interactively.
 
 Install options:
   --widget user|system|none   Install the widget for your user (default,
@@ -79,6 +80,7 @@ Install options:
                               the published release in the PKGBUILD.
   --shortcut auto|on|off      Build the global shortcut (needs KGlobalAccel).
                               auto builds it when the library is found.
+                              Not with --arch: the package always has it.
   --tests                     Build and run the module's tests first
                               (the Arch package always runs them).
   --build-dir DIR             Build directory (default: build/install-<scope>)
@@ -522,6 +524,7 @@ install_arch() {
 cmd_install() {
     if ((ARCH)); then
         [[ -z $WIDGET && -z $MODULE ]] || die "--arch installs both parts system-wide; do not combine it with --widget or --module"
+        ((!SHORTCUT_GIVEN)) || die "--arch always builds the global shortcut; do not combine it with --shortcut"
         install_arch
         finish_install
         return
@@ -793,7 +796,7 @@ interactive() {
 # --- main --------------------------------------------------------------------
 
 main() {
-    local command=''
+    local command='' argc=$#
     if (($#)) && [[ $1 != -* ]]; then
         command=$1
         shift
@@ -806,8 +809,8 @@ main() {
             --module=*) MODULE=${1#*=} ;;
             --arch) ARCH=1 ;;
             --from-checkout) ARCH_SOURCE=checkout ;;
-            --shortcut) SHORTCUT=${2:?--shortcut needs a value}; shift ;;
-            --shortcut=*) SHORTCUT=${1#*=} ;;
+            --shortcut) SHORTCUT=${2:?--shortcut needs a value} SHORTCUT_GIVEN=1; shift ;;
+            --shortcut=*) SHORTCUT=${1#*=} SHORTCUT_GIVEN=1 ;;
             --tests) RUN_TESTS=1 ;;
             --build-dir) BUILD_DIR=$(realpath -m "${2:?--build-dir needs a value}"); shift ;;
             --build-dir=*) BUILD_DIR=$(realpath -m "${1#*=}") ;;
@@ -824,7 +827,7 @@ main() {
     [[ $ARCH_SOURCE == checkout && $ARCH == 0 ]] && die "--from-checkout needs --arch"
 
     if [[ -z $command ]]; then
-        if [[ -n $WIDGET || -n $MODULE || $ARCH == 1 ]]; then
+        if ((argc)); then
             command=install
         elif [[ -t 0 && -t 1 ]]; then
             interactive

@@ -21,7 +21,7 @@ Always install the widget and the module from the same release. The CMake projec
 | `--module system` | Builds into `build/install-system` and installs into the directory `qtpaths6 --query QT_INSTALL_QML` reports (sudo) |
 | `--widget none`, `--module none` | Leaves that part out |
 | `--arch` | Builds the Arch package from `packaging/arch/PKGBUILD` in `build/arch/release`, then installs it with `pacman -U`; add `--from-checkout` to package the current commit instead of the release, in `build/arch/checkout` |
-| `--shortcut auto\|on\|off` | Passed to `KOPYPAST_GLOBAL_SHORTCUT` |
+| `--shortcut auto\|on\|off` | Passed to `KOPYPAST_GLOBAL_SHORTCUT`; not accepted with `--arch`, because the package always includes the shortcut |
 | `--tests` | Builds and runs the module's tests before installing |
 
 `--module` defaults to the scope of `--widget`, so `--widget none` alone installs only the module, for your user. Run the script as your normal user; it uses sudo only for the system-wide steps, and refuses to run per-user steps as root.

@@ -173,6 +173,29 @@ jobs:
           set -euo pipefail
           if /home/builder/kopypast/install.sh install --yes; then exit 1; fi
 
+      - name: Options alone select install
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -u builder -i bash -euo pipefail <<'EOF'
+          cd ~/kopypast
+          for options in '--yes' '--shortcut off --yes' '--shortcut=off --yes'; do
+            ./install.sh $options --dry-run < /dev/null > /tmp/options.log
+            grep -F 'Plan: widget: user, native module: user' /tmp/options.log
+          done
+          grep -F -- '-DKOPYPAST_GLOBAL_SHORTCUT=OFF' /tmp/options.log
+          # In a terminal too: no menu that would ask for the shortcut again.
+          script -qec './install.sh --shortcut off --dry-run' /dev/null <<< y > /tmp/options.log
+          grep -F -- '-DKOPYPAST_GLOBAL_SHORTCUT=OFF' /tmp/options.log
+          if grep -F 'What do you want to do?' /tmp/options.log; then exit 1; fi
+          # Without options or a terminal there is nothing to go by.
+          if ./install.sh < /dev/null > /tmp/options.log; then exit 1; fi
+          grep -F 'Usage:' /tmp/options.log
+          # The package always has the shortcut, so the option is refused.
+          if ./install.sh install --arch --shortcut off --yes --dry-run 2> /tmp/options.log; then exit 1; fi
+          grep -F 'do not combine it with --shortcut' /tmp/options.log
+          EOF
+
       - name: Per-user install, update and removal
         shell: bash
         run: |
