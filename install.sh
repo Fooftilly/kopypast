@@ -381,7 +381,10 @@ install_module_system() {
     build_module system
     info "Installing the native module into $dir"
     [[ -d $dir ]] && as_root rm -rf "$dir"
-    as_root cmake --install "$BUILT_DIR"
+    # cmake creates missing directories with the umask, which must not keep
+    # other users from reading the module.
+    # shellcheck disable=SC2016 # expanded by the inner shell
+    as_root sh -c 'umask 022 && exec cmake --install "$1"' sh "$BUILT_DIR"
 }
 
 install_arch() {
