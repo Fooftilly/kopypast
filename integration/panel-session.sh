@@ -128,6 +128,12 @@ seed=$(jq -cn --argjson s "$snippet" '[range(5) as $i | $s + {id: ("s" + ($i|tos
 
 kpackagetool6 -t Plasma/Applet --install "$root/package" >/dev/null
 ui="$XDG_DATA_HOME/plasma/plasmoids/$namespace/contents/ui"
+# The native module is not built here. A stand-in for its GlobalShortcut
+# reports when the widget tells it that it was removed.
+perl -0pi -e '
+    s/"import io\.github\.fooftilly\.kopypast\.fileio 1\.0; GlobalShortcut \{\}"/"import QtQuick; QtObject { property string componentName; property string componentDisplayName; property string actionName; property string text; property string shortcut; property string status; property bool removed: false; signal activated(); onRemovedChanged: console.warn(\\"KOPYPAST_SHORTCUT_REMOVED \\" + removed) }"/;
+' "$ui/main.qml"
+grep -Fq KOPYPAST_SHORTCUT_REMOVED "$ui/main.qml"
 # Test-only probes in the disposable installed copy. They seed snippets,
 # apply settings written to the control file, and report the panel icon,
 # the popup state, the first snippet's position and the drag's outcome.
@@ -417,6 +423,14 @@ sleep 1
 [[ "$(expanded)" == true ]] && click "$icon_x" "$icon_y"
 wait_expanded false
 stop_receiver
+
+# 5. Removing the widget tells the global shortcut to release its key.
+test "$(count_marker "$shell_log" KOPYPAST_SHORTCUT_REMOVED)" -eq 0
+dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript \
+    "string:panels().forEach(function(panel) { panel.widgets('$namespace').forEach(function(widget) { widget.remove() }) });" >/dev/null
+wait_marker "$shell" "$shell_log" "KOPYPAST_SHORTCUT_REMOVED true"
+echo "PASS removing the widget releases its global shortcut"
 
 kill -0 "$shell"
 echo "Panel session verified with $QT_QPA_PLATFORM"

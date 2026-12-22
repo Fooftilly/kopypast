@@ -40,6 +40,36 @@ FittedDialog {
 
     title: editId === "" ? i18n("Add Snippet") : i18n("Edit Snippet")
     modal: true
+
+    // The fields as the editor filled them in when it opened.
+    property string initialFields: ""
+    readonly property string currentFields: JSON.stringify(
+        [titleField.text, textArea.text, categoryField.text, tagsField.text])
+    // The open editor holds text that closing it would lose.
+    readonly property bool hasUnsavedText: visible && currentFields !== initialFields
+
+    // A click outside never closes the editor. Escape and Cancel ask first
+    // when there is something to lose.
+    closePolicy: hasUnsavedText ? Popup.NoAutoClose : Popup.CloseOnEscape
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: dialog.hasUnsavedText && !discardDialog.visible
+        onActivated: dialog.cancel()
+    }
+
+    function cancel() {
+        if (hasUnsavedText)
+            discardDialog.open()
+        else
+            reject()
+    }
+
+    // Put the cursor back into a draft that stayed open while the popup was
+    // hidden.
+    function focusDraft() {
+        if (!discardDialog.visible)
+            (titleField.text === "" ? titleField : textArea).forceActiveFocus()
+    }
     property bool saveFailed: false
     // Action buttons do not accept the dialog until the model confirms the
     // write. This keeps an unsaved draft visible after storage failure.
@@ -52,9 +82,39 @@ FittedDialog {
             onClicked: dialog.submit()
         }
         Button {
+            objectName: "cancelSnippetButton"
             text: i18n("Cancel")
-            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            // Not RejectRole, which would close the editor without asking.
+            DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+            onClicked: dialog.cancel()
         }
+    }
+
+    FittedDialog {
+        id: discardDialog
+        objectName: "discardDraftDialog"
+        parent: dialog.parent
+        preferredWidth: Math.min(parent.width, Kirigami.Units.gridUnit * 22)
+        title: i18n("Discard changes?")
+        modal: true
+        closePolicy: Popup.CloseOnEscape
+        contentItem: Label {
+            text: i18n("This snippet has unsaved changes.")
+            wrapMode: Text.Wrap
+        }
+        footer: DialogButtonBox {
+            Button {
+                objectName: "discardDraftButton"
+                text: i18n("Discard")
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+            Button {
+                objectName: "keepEditingButton"
+                text: i18n("Keep editing")
+                DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            }
+        }
+        onAccepted: dialog.reject()
     }
 
     property bool isValid: store.configurationValid && !storeReplaced && titleField.text !== "" && textArea.text !== ""
@@ -77,6 +137,8 @@ FittedDialog {
     }
     onClosed: {
         variableHelp.close()
+        // The owner can close the editor while the question is open.
+        discardDialog.close()
         previewing = false
         resolvedPreview = ""
     }
@@ -91,6 +153,7 @@ FittedDialog {
         categoryField.text = ""
         tagsField.text = ""
         snippetText = defaultTemplate
+        initialFields = currentFields
         open()
     }
 
@@ -105,6 +168,7 @@ FittedDialog {
         categoryField.text = item.category
         tagsField.text = item.tags.join(", ")
         snippetText = item.text
+        initialFields = currentFields
         open()
     }
 
@@ -181,6 +245,7 @@ FittedDialog {
             id: titleField
             Layout.fillWidth: true
             placeholderText: i18n("Snippet Title")
+            Accessible.name: placeholderText
             onAccepted: {
                 if (!previewing)
                     textArea.forceActiveFocus()
@@ -212,6 +277,7 @@ FittedDialog {
                 id: textArea
                 width: parent.width
                 placeholderText: i18n("Snippet Text")
+                Accessible.name: placeholderText
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
             }
@@ -228,7 +294,8 @@ FittedDialog {
                 icon.color: Kirigami.Theme.textColor
                 display: ToolButton.IconOnly
                 flat: true
-                ToolTip.text: i18n("Paste")
+                Accessible.name: i18n("Paste")
+                ToolTip.text: Accessible.name
                 ToolTip.visible: hovered
                 ToolTip.delay: Kirigami.Units.toolTipDelay
 
@@ -251,6 +318,7 @@ FittedDialog {
                 selectByMouse: true
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
+                Accessible.name: i18n("Resolved text")
                 text: dialog.resolvedPreview
             }
         }
