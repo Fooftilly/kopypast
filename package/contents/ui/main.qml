@@ -27,6 +27,10 @@ PlasmoidItem {
     // focus loss only keeps it open when another window takes focus.
     // Configuration keys are dynamic properties that qmllint cannot see.
     hideOnWindowDeactivate: !plasmoid.configuration.isPinned && plasmoid.configuration.closeOnFocusLoss // qmllint disable missing-property
+        && !editingDraft
+    // The snippet editor holds unsaved text. The popup then stays open when
+    // another window gets focus, so the user can look something up there.
+    property bool editingDraft: false
 
     // Optional native backend for an opt-in shared library. Without the
     // module, a saved shared selection stays blocked instead of silently
@@ -38,6 +42,7 @@ PlasmoidItem {
         backend: root.sharedLibraryBackend
         enforceLocalConfigBudget: true
         onLocalConfigBudgetRejected: root.localStorageLimitReached = true
+        onSelectedLibraryChanged: lastSnippetCopier.forgetUse()
         Component.onCompleted: {
             try {
                 root.sharedLibraryBackend = Qt.createQmlObject(
@@ -141,6 +146,17 @@ PlasmoidItem {
         function onShortcutChanged() {
             if (root.recopyShortcut.shortcut !== plasmoid.configuration.recopyShortcut) // qmllint disable missing-property
                 plasmoid.configuration.recopyShortcut = root.recopyShortcut.shortcut // qmllint disable missing-property
+        }
+    }
+
+    // Plasma reports a removed widget at once and an undone removal later. A
+    // Plasma restart is no removal, so the widget then keeps its key.
+    Connections {
+        target: Plasmoid
+        function onDestroyedChanged(removed) {
+            // A module from an older release has no such property.
+            if (root.recopyShortcut && "removed" in root.recopyShortcut)
+                root.recopyShortcut.removed = removed
         }
     }
 
@@ -266,6 +282,11 @@ PlasmoidItem {
         function focusOnOpen() {
             if (!root.isPanel || !root.expanded || !visible)
                 return
+            // A draft kept from before the popup was closed.
+            if (editor.visible) {
+                editor.focusDraft()
+                return
+            }
             if (searchField.enabled)
                 searchField.forceActiveFocus()
             else if (plasmoid.configuration.useKbdNavigation)
@@ -285,6 +306,17 @@ PlasmoidItem {
             var snippet = snippetModel.get(snippetModel.indexOfId(snippetId))
             if (snippet)
                 snippetActions.copySnippet(snippet)
+        }
+
+        // Nobody could see or clear the query of a hidden search field.
+        Connections {
+            target: plasmoid.configuration
+            function onShowSearchFieldChanged() {
+                if (!plasmoid.configuration.showSearchField) {
+                    searchField.clear()
+                    root.searchQuery = ""
+                }
+            }
         }
 
         // The full representation may be created lazily, after expanded changes.
@@ -316,6 +348,7 @@ PlasmoidItem {
             onTemplateRequested: function(snippetId, text, names) {
                 templateDialog.openTemplate(snippetId, text, names)
             }
+            onUsed: function(snippetId) { lastSnippetCopier.noteUse(snippetId) }
             onCopyConfirmed: {
                 root.isCopied = true
                 resetTimer.restart()
@@ -363,6 +396,14 @@ PlasmoidItem {
                 text: i18n("Edit")
                 enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
                 onTriggered: popupContent.showEditor(actionsMenu.snippetId)
+            }
+            MenuItem {
+                objectName: "favoriteMenuItem"
+                readonly property bool favorite: actionsMenu.snippetIndex >= 0
+                    && snippetModel.get(actionsMenu.snippetIndex).favorite
+                text: favorite ? i18n("Remove from favorites") : i18n("Add to favorites")
+                enabled: actionsMenu.snippetIndex >= 0 && root.storeWritable
+                onTriggered: snippetModel.setFavorite(actionsMenu.snippetId, !favorite)
             }
             MenuItem {
                 text: i18n("Duplicate")
@@ -447,6 +488,11 @@ PlasmoidItem {
         // window, for closing with focus loss turned off.
         HoverHandler {
             id: popupHover
+        }
+        Binding {
+            target: root
+            property: "editingDraft"
+            value: editor.hasUnsavedText
         }
         Binding {
             target: closeController
@@ -534,6 +580,7 @@ PlasmoidItem {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             placeholderText: i18n("Search for snippets...")
+            Accessible.name: placeholderText
             onTextChanged: root.searchQuery = text
             selectByMouse: true
             persistentSelection: false
@@ -664,7 +711,8 @@ PlasmoidItem {
                     if (root.isPanel) {
                         if (templateDialog.visible)
                             templateDialog.reject()
-                        if (editor.visible)
+                        // Unsaved text stays open for the next time.
+                        if (editor.visible && !editor.hasUnsavedText)
                             editor.reject()
                         if (deleteDialog.visible)
                             deleteDialog.reject()
@@ -751,7 +799,8 @@ PlasmoidItem {
                     icon.name: "configure"
                     display: ToolButton.IconOnly
                     onClicked: plasmoid.internalAction("configure").trigger()
-                    ToolTip.text: i18n("Configure")
+                    Accessible.name: i18n("Configure")
+                    ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
                     KeyNavigation.right: pinButton
@@ -765,7 +814,8 @@ PlasmoidItem {
                     checked: plasmoid.configuration.isPinned
                     down: checked
                     onToggled: plasmoid.configuration.isPinned = checked
-                    ToolTip.text: i18n("Keep Open")
+                    Accessible.name: i18n("Keep Open")
+                    ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
                     KeyNavigation.left: configButton

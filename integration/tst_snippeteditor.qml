@@ -36,6 +36,7 @@ Item {
         }
         recoverAvailable: fixture.recoverAvailable
     }
+    Local.VariableHandler { id: handler }
     property int recoveries: 0
     property bool recoverAvailable: false
 
@@ -268,6 +269,148 @@ Item {
             editor.reject()
             tryCompare(editor, "visible", false)
             compare(store.get(0).title, "One")
+        }
+
+        function test_variableHelp_data() {
+            return [{tag: "click", key: false}, {tag: "keyboard", key: true}]
+        }
+
+        function test_variableHelp(data) {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            const button = findChild(editor.contentItem, "variableHelpButton")
+            const help = findChild(editor, "variableHelpDialog")
+            verify(button !== null && help !== null)
+            waitForItemPolished(button.parent)
+            if (data.key) {
+                button.forceActiveFocus(Qt.TabFocusReason)
+                keyClick(Qt.Key_Space)
+            } else {
+                mouseClick(button)
+            }
+            tryCompare(help, "opened", true)
+            const list = findChild(help.contentItem, "variableHelpList")
+            tryCompare(list, "activeFocus", true)
+            keyClick(Qt.Key_Down)
+            compare(list.currentIndex, 1)
+            // Escape closes only the help, not the editor behind it.
+            keyClick(Qt.Key_Escape)
+            tryCompare(help, "visible", false)
+            verify(editor.opened)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+        }
+
+        // Each listed token does what the help says.
+        function test_variableHelpMatchesTheHandler() {
+            const help = findChild(editor, "variableHelpDialog")
+            for (const entry of help.entries) {
+                const names = handler.placeholderNames(entry.token)
+                if (entry.token.startsWith("\\"))
+                    compare(handler.processVariables(entry.token), entry.token.slice(1))
+                else if (entry.token.startsWith("{{"))
+                    compare(names, [entry.token.slice(2, -2)])
+                else
+                    verify(handler.processVariables(entry.token) !== entry.token, entry.token)
+            }
+        }
+
+        function named(name) {
+            const item = findChild(editor.footer, name) || findChild(discard(), name)
+                || findChild(discard().footer, name)
+            verify(item !== null, name)
+            return item
+        }
+
+        function discard() {
+            const dialog = findChild(editor, "discardDraftDialog")
+            verify(dialog !== null)
+            return dialog
+        }
+
+        function test_clickOutsideKeepsTheEditor() {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            mouseClick(fixture, 5, 5)
+            wait(50)
+            verify(editor.opened)
+            editor.titleText = "Draft"
+            mouseClick(fixture, 5, 5)
+            wait(50)
+            verify(editor.opened)
+            compare(editor.titleText, "Draft")
+            verify(!discard().visible)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+        }
+
+        function test_unchangedEditorClosesWithoutAsking() {
+            editor.createSnippet()
+            tryCompare(editor, "opened", true)
+            // The default template is not the user's own text.
+            verify(!editor.hasUnsavedText)
+            keyClick(Qt.Key_Escape)
+            tryCompare(editor, "visible", false)
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            mouseClick(named("cancelSnippetButton"))
+            tryCompare(editor, "visible", false)
+            verify(!discard().visible)
+        }
+
+        function test_changedDraftAsksBeforeDiscarding_data() {
+            return [{tag: "escape", key: true}, {tag: "cancel", key: false}]
+        }
+
+        function test_changedDraftAsksBeforeDiscarding(data) {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.titleText = "Draft"
+            function leave() {
+                if (data.key)
+                    keyClick(Qt.Key_Escape)
+                else
+                    mouseClick(named("cancelSnippetButton"))
+                tryCompare(discard(), "opened", true)
+                verify(editor.visible)
+            }
+            leave()
+            mouseClick(named("keepEditingButton"))
+            tryCompare(discard(), "visible", false)
+            verify(editor.visible)
+            compare(editor.titleText, "Draft")
+            // Escape answers the question with "keep editing".
+            leave()
+            keyClick(Qt.Key_Escape)
+            tryCompare(discard(), "visible", false)
+            verify(editor.visible)
+            leave()
+            mouseClick(named("discardDraftButton"))
+            tryCompare(editor, "visible", false)
+            compare(store.get(0).title, "One")
+            verify(!editor.hasUnsavedText)
+        }
+
+        // Undoing the change by hand leaves nothing to ask about.
+        function test_revertedDraftIsNotUnsaved() {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.snippetText = "body changed"
+            verify(editor.hasUnsavedText)
+            editor.snippetText = "body"
+            verify(!editor.hasUnsavedText)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+        }
+
+        function test_savingClosesWithoutAsking() {
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.titleText = "Saved"
+            mouseClick(saveButton())
+            tryCompare(editor, "visible", false)
+            verify(!discard().visible)
+            compare(store.get(0).title, "Saved")
         }
     }
 }

@@ -62,7 +62,7 @@
             <default>-1</default>
         </entry>
         <entry name="useKbdNavigation" type="Bool">
-            <default>false</default>
+            <default>true</default>
         </entry>
         <entry name="clearSearchOnCopy" type="Bool">
             <default>true</default>

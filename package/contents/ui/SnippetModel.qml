@@ -405,7 +405,12 @@ Item {
             .concat(SnippetSort.sortRecords(found.approximate, sortMode))
     }
 
-    function restoreBackup(content, maxSnippets, preserveIdentity = false) {
+    // A versioned backup can hold an older state of a snippet that was edited
+    // since. The existing snippet is never overwritten: options.conflicts
+    // "skip" leaves the backup's version out, "copy" adds it as a new snippet
+    // with options.copySuffix after its title. Without a choice nothing is
+    // restored and the result lists the titles in conflict.
+    function restoreBackup(content, maxSnippets, preserveIdentity = false, options = {}) {
         if (!configurationValid)
             return { status: "invalid-config" }
         var data
@@ -426,6 +431,7 @@ Item {
 
         var accepted = []
         var duplicates = 0
+        var conflicts = []
         if (preserveIdentity) {
             // Versioned exports contain a stable ID for every record. Equal
             // content does not imply equal identity. Validate all IDs before
@@ -446,10 +452,19 @@ Item {
                 // Keep local usage, favorites and timestamps on repeat import.
                 if (existing.title !== record.title || existing.text !== record.text
                         || existing.category !== record.category
-                        || JSON.stringify(existing.tags) !== JSON.stringify(record.tags))
-                    return { status: "id-conflict" }
+                        || JSON.stringify(existing.tags) !== JSON.stringify(record.tags)) {
+                    conflicts.push(existing.title)
+                    if (options.conflicts === "copy")
+                        accepted.push(Object.assign({}, record, {
+                            id: undefined, // A new one is created below.
+                            title: record.title + (options.copySuffix || "")
+                        }))
+                    continue
+                }
                 duplicates++
             }
+            if (conflicts.length > 0 && options.conflicts !== "copy" && options.conflicts !== "skip")
+                return { status: "id-conflict", conflicts: conflicts }
         } else {
             // Legacy clipboard imports identify duplicates by content.
             var seen = new Set(snippets.map(function(entry) {
@@ -467,7 +482,7 @@ Item {
             }
         }
         if (accepted.length === 0)
-            return { status: "duplicates" }
+            return { status: "duplicates", conflicts: conflicts }
 
         var remaining = Math.max(0, maxSnippets - snippets.length)
         if (remaining === 0)
@@ -487,7 +502,8 @@ Item {
         return {
             status: restored.length < accepted.length ? "partial" : "restored",
             count: restored.length,
-            duplicates: duplicates
+            duplicates: duplicates,
+            conflicts: conflicts
         }
     }
 

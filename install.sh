@@ -38,6 +38,7 @@ MODULE=        # user | system | none (uninstall also: all)
 ARCH=0         # 1: use the Arch package instead
 ARCH_SOURCE=release   # release | checkout
 SHORTCUT=AUTO  # AUTO | ON | OFF
+SHORTCUT_GIVEN=0
 BUILD_DIR=
 RUN_TESTS=0
 ASSUME_YES=0
@@ -64,7 +65,7 @@ Commands:
   status       Show what is installed where
   help         Show this help
 
-Run without a command in a terminal to choose interactively.
+Run without a command or options in a terminal to choose interactively.
 
 Install options:
   --widget user|system|none   Install the widget for your user (default,
@@ -79,6 +80,7 @@ Install options:
                               the published release in the PKGBUILD.
   --shortcut auto|on|off      Build the global shortcut (needs KGlobalAccel).
                               auto builds it when the library is found.
+                              Not with --arch: the package always has it.
   --tests                     Build and run the module's tests first
                               (the Arch package always runs them).
   --build-dir DIR             Build directory (default: build/install-<scope>)
@@ -381,7 +383,53 @@ install_module_system() {
     build_module system
     info "Installing the native module into $dir"
     [[ -d $dir ]] && as_root rm -rf "$dir"
-    as_root cmake --install "$BUILT_DIR"
+    # cmake creates missing directories with the umask, which must not keep
+    # other users from reading the module.
+    # shellcheck disable=SC2016 # expanded by the inner shell
+    as_root sh -c 'umask 022 && exec cmake --install "$1"' sh "$BUILT_DIR"
+}
+
+# System directories moved aside while pacman runs. The hidden backup sits next
+# to the original, so moving it is a rename on the same file system.
+ASIDE=()
+aside_path() { printf '%s/.%s.kopypast-backup' "$(dirname "$1")" "$(basename "$1")"; }
+
+move_aside() { # dir...
+    local dir backup
+    for dir in "$@"; do
+        backup=$(aside_path "$dir")
+        info "Moving $dir aside"
+        # Left by a run that was killed; the copy in use is the current one.
+        [[ -e $backup ]] && as_root rm -rf "$backup"
+        ASIDE+=("$dir")
+        as_root mv -T "$dir" "$backup"
+    done
+}
+
+discard_aside() {
+    local dir
+    for dir in "${ASIDE[@]}"; do
+        as_root rm -rf "$(aside_path "$dir")"
+    done
+    ASIDE=()
+}
+
+# Puts the copies back unless pacman did install the package.
+restore_aside() {
+    local dir backup
+    if arch_installed; then
+        discard_aside
+        return
+    fi
+    for dir in "${ASIDE[@]}"; do
+        backup=$(aside_path "$dir")
+        [[ -e $backup ]] || continue
+        info "Restoring $dir"
+        # Anything there now is what a failed pacman run left behind.
+        [[ ! -e $dir ]] || as_root rm -rf "$dir" || true
+        as_root mv -T "$backup" "$dir" || warn "could not restore $dir; the copy is in $backup"
+    done
+    ASIDE=()
 }
 
 install_arch() {
@@ -390,35 +438,37 @@ install_arch() {
     have pacman || die "pacman not found"
 
     # Conflicts: copies installed by hand would shadow or block the package.
-    # Ask now, but remove them only once the package has been built, so a
-    # failed download, build or test leaves the working copies in place.
-    local -a removals=()
+    # Ask now, but keep the working copies until the package is installed, so
+    # a failed download, build, test or pacman run leaves them in place. The
+    # system copies block pacman, so they are moved aside for its run; the
+    # per-user ones only shadow the package and are removed afterwards.
+    local -a removals=() blocking=()
     local dir
     if user_widget_installed; then
         warn "a per-user widget ($(installed_version "$USER_WIDGET_DIR")) is installed and would take precedence over the package."
-        confirm "Remove the per-user widget after the package is built? Your snippets and settings are kept." &&
+        confirm "Remove the per-user widget after the package is installed? Your snippets and settings are kept." &&
             removals+=(remove_widget_user)
     fi
     if user_module_installed; then
         warn "a per-user module in $USER_QML_ROOT would take precedence over the package."
-        confirm "Remove the per-user module after the package is built?" && removals+=(remove_module_user)
+        confirm "Remove the per-user module after the package is installed?" && removals+=(remove_module_user)
     fi
     if system_widget_installed && ! pacman_owned "$SYSTEM_WIDGET_DIR/metadata.json"; then
         warn "a widget installed by hand in $SYSTEM_WIDGET_DIR blocks the package (pacman refuses to overwrite it)."
-        confirm "Remove it after the package is built?" || die "cannot install the package while $SYSTEM_WIDGET_DIR exists"
-        removals+=(remove_widget_system)
+        confirm "Replace it with the package?" || die "cannot install the package while $SYSTEM_WIDGET_DIR exists"
+        blocking+=("$SYSTEM_WIDGET_DIR")
     fi
     dir=$(system_module_dir || true)
     if [[ -n $dir ]] && system_module_installed && ! pacman_owned "$dir/qmldir"; then
         warn "a module installed by hand in $dir blocks the package (pacman refuses to overwrite it)."
-        confirm "Remove it after the package is built?" || die "cannot install the package while $dir exists"
-        removals+=(remove_module_system)
+        confirm "Replace it with the package?" || die "cannot install the package while $dir exists"
+        blocking+=("$dir")
     fi
 
     # Release and checkout builds use separate directories: makepkg reuses a
     # source archive that is already there, and the checkout archive has the
     # same name as the release one but cannot match its checksum.
-    local work version
+    local work version s
     version=$(source_version)
     work=${BUILD_DIR:-$SRC/build/arch}/$ARCH_SOURCE
     run mkdir -p "$work"
@@ -442,9 +492,10 @@ install_arch() {
     fi
     if ((DRY_RUN)); then
         printf '  %s$ cd %s && %s%s\n' "$bold" "$(quote "$work")" "$(quote makepkg "${makepkg_args[@]}")" "$reset"
-        local s
-        for s in "${removals[@]}"; do "$s"; done
+        move_aside "${blocking[@]}"
         printf '  %s$ sudo pacman -U <built package>%s\n' "$bold" "$reset"
+        discard_aside
+        for s in "${removals[@]}"; do "$s"; done
         return
     fi
     (cd "$work" && run makepkg "${makepkg_args[@]}") ||
@@ -457,17 +508,23 @@ install_arch() {
     done < <(cd "$work" && makepkg --packagelist)
     ((${#packages[@]})) || die "makepkg reported success but no package file was found in $work"
 
-    local s
-    for s in "${removals[@]}"; do "$s"; done
+    # Also restores when the script is interrupted while pacman runs.
+    trap restore_aside EXIT
+    move_aside "${blocking[@]}"
     info "Installing ${packages[*]##*/}"
     local -a pacman_args=(-U)
     ((ASSUME_YES)) && pacman_args+=(--noconfirm)
-    as_root pacman "${pacman_args[@]}" "${packages[@]}"
+    as_root pacman "${pacman_args[@]}" "${packages[@]}" ||
+        die "pacman did not install the package; nothing was replaced"
+    discard_aside
+    trap - EXIT
+    for s in "${removals[@]}"; do "$s"; done
 }
 
 cmd_install() {
     if ((ARCH)); then
         [[ -z $WIDGET && -z $MODULE ]] || die "--arch installs both parts system-wide; do not combine it with --widget or --module"
+        ((!SHORTCUT_GIVEN)) || die "--arch always builds the global shortcut; do not combine it with --shortcut"
         install_arch
         finish_install
         return
@@ -739,7 +796,7 @@ interactive() {
 # --- main --------------------------------------------------------------------
 
 main() {
-    local command=''
+    local command='' argc=$#
     if (($#)) && [[ $1 != -* ]]; then
         command=$1
         shift
@@ -752,8 +809,8 @@ main() {
             --module=*) MODULE=${1#*=} ;;
             --arch) ARCH=1 ;;
             --from-checkout) ARCH_SOURCE=checkout ;;
-            --shortcut) SHORTCUT=${2:?--shortcut needs a value}; shift ;;
-            --shortcut=*) SHORTCUT=${1#*=} ;;
+            --shortcut) SHORTCUT=${2:?--shortcut needs a value} SHORTCUT_GIVEN=1; shift ;;
+            --shortcut=*) SHORTCUT=${1#*=} SHORTCUT_GIVEN=1 ;;
             --tests) RUN_TESTS=1 ;;
             --build-dir) BUILD_DIR=$(realpath -m "${2:?--build-dir needs a value}"); shift ;;
             --build-dir=*) BUILD_DIR=$(realpath -m "${1#*=}") ;;
@@ -770,7 +827,7 @@ main() {
     [[ $ARCH_SOURCE == checkout && $ARCH == 0 ]] && die "--from-checkout needs --arch"
 
     if [[ -z $command ]]; then
-        if [[ -n $WIDGET || -n $MODULE || $ARCH == 1 ]]; then
+        if ((argc)); then
             command=install
         elif [[ -t 0 && -t 1 ]]; then
             interactive

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-12-22 17:41+0000\n"
+"POT-Creation-Date: 2026-12-22 20:43+0000\n"
 "PO-Revision-Date: 2025-03-20 13:00+0100\n"
 "Last-Translator: Albano Battistella <albanobattistella@gmail.com>\n"
 "Language-Team: Italian <LL@li.org>\n"
@@ -37,47 +37,26 @@ msgstr "Ripristina Snippets"
 msgid "You can raise the limit under General → Maximum number of snippets."
 msgstr ""
 
-#: package/contents/ui/BackupDialog.qml
-msgid "Unsupported backup version"
-msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid backup format"
-msgstr "Formato di backup non valido"
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Restore"
+msgstr "Ripristina"
 
 #: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
-msgid "Invalid snippet configuration"
+#: package/contents/ui/main.qml
+msgid "(copy)"
 msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Invalid snippet format"
-msgstr "Formato dello snippet non valido"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Backup conflicts with an existing snippet. No snippets were restored."
-msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Could not save restored snippets. No snippets were restored."
-msgstr ""
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Backup contains no snippets"
-msgstr "Il backup non contiene snippet"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "All snippets are duplicates"
-msgstr "Tutti gli snippet sono duplicati"
-
-#: package/contents/ui/BackupDialog.qml
-msgid "Cannot restore snippets: maximum limit (%1) reached"
-msgstr "Impossibile ripristinare gli snippet: raggiunto il limite massimo (%1)"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Only restored %1 snippet due to maximum limit"
 msgid_plural "Only restored %1 snippets due to maximum limit"
 msgstr[0] "Ripristinato solo lo snippet %1 a causa del limite massimo"
 msgstr[1] "Ripristinati solo gli snippets %1 a causa del limite massimo"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restored %1 snippet, skipped %2 that changed since the backup"
+msgid_plural "Restored %1 snippets, skipped %2 that changed since the backup"
+msgstr[0] ""
+msgstr[1] ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Restored %1 snippet, skipped %2 duplicate(s)"
@@ -90,6 +69,52 @@ msgid "Successfully restored %1 snippet"
 msgid_plural "Successfully restored %1 snippets"
 msgstr[0] "Snippet %1 ripristinato correttamente"
 msgstr[1] "Snippets %1 ripristinato correttamente"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "%1 and %2 more"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Unsupported backup version"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml package/contents/ui/configSnippets.qml
+msgid "Invalid snippet configuration"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Invalid snippet format"
+msgstr "Formato dello snippet non valido"
+
+#: package/contents/ui/BackupDialog.qml
+msgid ""
+"These snippets changed since the backup: %1. Nothing was restored yet, and "
+"they will not be overwritten."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Could not save restored snippets. No snippets were restored."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Backup contains no snippets"
+msgstr "Il backup non contiene snippet"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "The backup has no other snippets to restore."
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "All snippets are duplicates"
+msgstr "Tutti gli snippet sono duplicati"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Cannot restore snippets: maximum limit (%1) reached"
+msgstr "Impossibile ripristinare gli snippet: raggiunto il limite massimo (%1)"
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Invalid backup format"
+msgstr "Formato di backup non valido"
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Backup file exceeds the 16 MiB size limit"
@@ -151,6 +176,14 @@ msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
 msgid "Open file"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Restore the others"
+msgstr ""
+
+#: package/contents/ui/BackupDialog.qml
+msgid "Also add these as copies"
 msgstr ""
 
 #: package/contents/ui/BackupDialog.qml
@@ -454,6 +487,22 @@ msgid "Cancel"
 msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
+msgid "Discard changes?"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "This snippet has unsaved changes."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Discard"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Keep editing"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
 msgid ""
 "This snippet changed or was removed while editing. Copy your draft if "
 "needed, then cancel and reopen the snippet."
@@ -492,6 +541,11 @@ msgid "Snippet Text"
 msgstr "Testo Snippet"
 
 #: package/contents/ui/SnippetDialog.qml
+#: package/contents/ui/TemplateFieldsDialog.qml
+msgid "Resolved text"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
 msgid "Back to editing"
 msgstr ""
 
@@ -500,68 +554,9 @@ msgid "Preview resolved text"
 msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
+#: package/contents/ui/VariableHelpDialog.qml
 msgid "Available Variables"
 msgstr "Variabili disponibili"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current date in local format"
-msgstr "data corrente in formato locale"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current time in local format"
-msgstr "ora corrente in formato locale"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current date and time"
-msgstr "data e ora correnti"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "date in YYYY-MM-DD format"
-msgstr "data nel formato AAAA-MM-GG"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "time in HH:mm:ss format"
-msgstr "ora nel formato HH:mm:ss"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "time in HH-mm-ss format"
-msgstr "ora nel formato HH-mm-ss"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "full ISO date and time"
-msgstr "data e ora ISO complete"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current year (4 digits)"
-msgstr "anno corrente (4 cifre)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current month (01-12)"
-msgstr "mese corrente (01-12)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current day (01-31)"
-msgstr "giorno corrente (01-31)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current hour (00-23)"
-msgstr "ora corrente (00-23)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current hour (01-12)"
-msgstr "ora corrente (01-12)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current minute (00-59)"
-msgstr "minuto corrente (00-59)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "current second (00-59)"
-msgstr "secondo corrente (00-59)"
-
-#: package/contents/ui/SnippetDialog.qml
-msgid "AM/PM marker"
-msgstr ""
 
 #: package/contents/ui/SnippetRow.qml
 msgid "Favorite"
@@ -579,8 +574,78 @@ msgstr ""
 msgid "Fill template fields"
 msgstr ""
 
-#: package/contents/ui/TemplateFieldsDialog.qml
-msgid "Resolved text"
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current date in local format"
+msgstr "data corrente in formato locale"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current time in local format"
+msgstr "ora corrente in formato locale"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current date and time"
+msgstr "data e ora correnti"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "date in YYYY-MM-DD format"
+msgstr "data nel formato AAAA-MM-GG"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "time in HH:mm:ss format"
+msgstr "ora nel formato HH:mm:ss"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "time in HH-mm-ss format"
+msgstr "ora nel formato HH-mm-ss"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "full ISO date and time"
+msgstr "data e ora ISO complete"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current year (4 digits)"
+msgstr "anno corrente (4 cifre)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current month (01-12)"
+msgstr "mese corrente (01-12)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current day (01-31)"
+msgstr "giorno corrente (01-31)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current hour (00-23)"
+msgstr "ora corrente (00-23)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current hour (01-12)"
+msgstr "ora corrente (01-12)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current minute (00-59)"
+msgstr "minuto corrente (00-59)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "current second (00-59)"
+msgstr "secondo corrente (00-59)"
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "AM/PM marker"
+msgstr ""
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid ""
+"a field with a name of your choice; Kopypast asks for its value before "
+"copying. Use uppercase letters, digits, underscores and single slashes"
+msgstr ""
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "a backslash copies a variable as it is written"
+msgstr ""
+
+#: package/contents/ui/VariableHelpDialog.qml
+msgid "a backslash copies a field as it is written"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml
@@ -803,10 +868,6 @@ msgstr ""
 msgid "Needs the <a href=\"%1\">optional native module</a>."
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
-msgid "(copy)"
-msgstr ""
-
 #: package/contents/ui/configSnippets.qml
 msgid "Snippet \"%1\" duplicated"
 msgstr ""
@@ -827,6 +888,13 @@ msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Refresh"
+msgstr ""
+
+#: package/contents/ui/configSnippets.qml
+msgid ""
+"The widget's own snippets also changed in the popup, and some of those "
+"changes conflict with yours. Applying saves the versions on this page. "
+"Cancel to keep the ones from the popup."
 msgstr ""
 
 #: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
@@ -857,11 +925,11 @@ msgstr "Aggiungi il tuo primo snippet utilizzando il pulsante qui sotto"
 msgid "Back up the original data before resetting the configuration."
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Remove from favorites"
 msgstr ""
 
-#: package/contents/ui/configSnippets.qml
+#: package/contents/ui/configSnippets.qml package/contents/ui/main.qml
 msgid "Add to favorites"
 msgstr ""
 
@@ -896,10 +964,6 @@ msgstr "Backup"
 #: package/contents/ui/configSnippets.qml
 msgid "History"
 msgstr ""
-
-#: package/contents/ui/configSnippets.qml
-msgid "Restore"
-msgstr "Ripristina"
 
 #: package/contents/ui/configSnippets.qml
 msgid "Reset invalid snippet data?"
