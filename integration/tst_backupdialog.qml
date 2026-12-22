@@ -52,10 +52,9 @@ Item {
         }
 
         function pressRestore() {
-            // Click only after the footer has placed the button.
-            waitForItemPolished(backupDialog.footer.contentItem)
-            waitForRendering(backupDialog.footer)
-            mouseClick(restoreButton())
+            // Not at a position: the footer may still be moving its buttons.
+            verify(restoreButton().visible && restoreButton().enabled)
+            restoreButton().click()
         }
 
         function errorLabel() {
