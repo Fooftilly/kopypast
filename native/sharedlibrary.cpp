@@ -13,6 +13,9 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 
+#include <filesystem>
+#include <system_error>
+
 namespace {
 QVariantMap result(const QString &status)
 {
@@ -60,17 +63,15 @@ QString revision(const QString &text)
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
-// Identifies a file that cannot be used as text by its bytes. The file is read
-// again for this, and another widget may have repaired it since. The status in
-// front keeps the result from ever matching the revision of a readable file.
-// Empty when the file cannot be read.
+// Identifies a file that cannot be used as text. Its content is not read, since
+// it can be of any size and this runs on the UI thread. The status in front
+// keeps the result from ever matching the revision of a readable file, which
+// another widget may have written meanwhile.
 QString unreadableRevision(const QString &path, const QString &status)
 {
-    QFile file(path);
-    QCryptographicHash hash(QCryptographicHash::Sha256);
-    if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file))
-        return {};
-    return status + QLatin1Char(':') + QString::fromLatin1(hash.result().toHex());
+    const QFileInfo info(path);
+    return QStringLiteral("%1:%2:%3").arg(status).arg(info.size())
+        .arg(info.lastModified().toMSecsSinceEpoch());
 }
 
 bool isDamage(const QString &status)
@@ -79,8 +80,9 @@ bool isDamage(const QString &status)
         || status == QStringLiteral("invalid-utf16") || status == QStringLiteral("too-large");
 }
 
-// Copies a damaged library beside itself. The dot in the new name keeps it
-// from being a library name. Returns the file name, or nothing on failure.
+// Keeps a damaged library beside itself under a second name, before a new file
+// replaces it. The dot in that name keeps it from being a library name. Returns
+// the file name, or nothing on failure.
 QString keepDamagedCopy(const QString &path)
 {
     const QFileInfo info(path);
@@ -92,8 +94,12 @@ QString keepDamagedCopy(const QString &path)
         const auto target = info.dir().filePath(name);
         if (QFileInfo::exists(target))
             continue;
-        // QFile::copy() never replaces a file.
-        if (!QFile::copy(path, target))
+        // A link needs no time or space for a large file. Some file systems
+        // have none. Neither call replaces a file.
+        std::error_code error;
+        std::filesystem::create_hard_link(QFile::encodeName(path).toStdString(),
+                                          QFile::encodeName(target).toStdString(), error);
+        if (error && !QFile::copy(path, target))
             return {};
         QFile::setPermissions(target, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
         return name;
