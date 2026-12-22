@@ -83,6 +83,9 @@ grep -Fq 'KOPYPAST_SMOKE_FOCUS_LOSS' "$main"
 # Hide the search field while it holds a query, then restore the defaults.
 sed -i '/^        id: popupContent$/a\        Timer { running: true; interval: 600; onTriggered: { const c = plasmoid.configuration; const saved = c.snippets; c.snippets = JSON.stringify([{title: "First", text: "a"}, {title: "Second", text: "b"}]); searchField.text = "first"; const states = ["query=" + snippetList.records.length]; c.showSearchField = false; states.push("hidden=" + snippetList.records.length + "/" + root.searchQuery); c.showSearchField = true; states.push("shown=" + snippetList.records.length + "/" + searchField.text); c.snippets = saved; console.warn("KOPYPAST_SMOKE_SEARCH " + states.join(" ") + ".") } }' "$main"
 grep -Fq 'KOPYPAST_SMOKE_SEARCH' "$main"
+# Undo a deletion, then one whose snippet is already back.
+sed -i '/^        id: popupContent$/a\        Timer { running: true; interval: 800; onTriggered: { const c = plasmoid.configuration; const saved = c.snippets; c.snippets = JSON.stringify([{id: "u", title: "First", text: "a"}]); const states = []; lastDeletion = snippetModel.removeForUndo(0); undoDeletion(); states.push("undone=" + snippetModel.count + "/" + (lastDeletion === null)); lastDeletion = snippetModel.removeForUndo(0); c.snippets = JSON.stringify([{id: "u", title: "First", text: "a"}]); undoDeletion(); states.push("back=" + snippetModel.count + "/" + (lastDeletion === null)); c.snippets = saved; console.warn("KOPYPAST_SMOKE_UNDO " + states.join(" ") + ".") } }' "$main"
+grep -Fq 'KOPYPAST_SMOKE_UNDO' "$main"
 
 # Qt built with journald support may send logs to a journal that is absent
 # in the container. Force all diagnostics into the captured stderr stream.
@@ -126,6 +129,16 @@ done
 if ! grep -Fq "$expected_search" "$sandbox/viewer.log"; then
     echo "Hiding the search field kept its query; expected: $expected_search"
     grep -F "KOPYPAST_SMOKE_SEARCH" "$sandbox/viewer.log" || true
+    exit 1
+fi
+expected_undo="KOPYPAST_SMOKE_UNDO undone=1/true back=1/true."
+for attempt in {1..10}; do
+    grep -Fq "KOPYPAST_SMOKE_UNDO" "$sandbox/viewer.log" && break
+    sleep 1
+done
+if ! grep -Fq "$expected_undo" "$sandbox/viewer.log"; then
+    echo "Undo did not clear its button; expected: $expected_undo"
+    grep -F "KOPYPAST_SMOKE_UNDO" "$sandbox/viewer.log" || true
     exit 1
 fi
 if grep -E 'QQmlComponent: Component is not ready|Error loading QML|Failed to load applet|Type .* unavailable|module ".*" is not installed|io\.github\.fooftilly\.kopypast/.*(ReferenceError|TypeError|SyntaxError|Cannot assign|Unable to assign)' "$sandbox/viewer.log"; then
