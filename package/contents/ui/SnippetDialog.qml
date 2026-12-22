@@ -244,6 +244,7 @@ FittedDialog {
             id: titleField
             Layout.fillWidth: true
             placeholderText: i18n("Snippet Title")
+            Accessible.name: placeholderText
             onAccepted: {
                 if (!previewing)
                     textArea.forceActiveFocus()
@@ -275,6 +276,7 @@ FittedDialog {
                 id: textArea
                 width: parent.width
                 placeholderText: i18n("Snippet Text")
+                Accessible.name: placeholderText
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
             }
@@ -291,7 +293,8 @@ FittedDialog {
                 icon.color: Kirigami.Theme.textColor
                 display: ToolButton.IconOnly
                 flat: true
-                ToolTip.text: i18n("Paste")
+                Accessible.name: i18n("Paste")
+                ToolTip.text: Accessible.name
                 ToolTip.visible: hovered
                 ToolTip.delay: Kirigami.Units.toolTipDelay
 
@@ -314,6 +317,7 @@ FittedDialog {
                 selectByMouse: true
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
+                Accessible.name: i18n("Resolved text")
                 text: dialog.resolvedPreview
             }
         }

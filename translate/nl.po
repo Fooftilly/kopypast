@@ -502,6 +502,11 @@ msgid "Snippet Text"
 msgstr "Knipseltekst"
 
 #: package/contents/ui/SnippetDialog.qml
+#: package/contents/ui/TemplateFieldsDialog.qml
+msgid "Resolved text"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
 msgid "Back to editing"
 msgstr ""
 
@@ -587,10 +592,6 @@ msgstr "Nieuw!"
 
 #: package/contents/ui/TemplateFieldsDialog.qml
 msgid "Fill template fields"
-msgstr ""
-
-#: package/contents/ui/TemplateFieldsDialog.qml
-msgid "Resolved text"
 msgstr ""
 
 #: package/contents/ui/configGeneral.qml

@@ -342,7 +342,8 @@ SimpleKCM {
                                         display: ToolButton.IconOnly
                                         onClicked: snippetDialog.editSnippet(index)
                                         enabled: snippetsPage.storeWritable
-                                        ToolTip.text: i18n("Edit")
+                                        Accessible.name: i18n("Edit")
+                                        ToolTip.text: Accessible.name
                                         ToolTip.visible: hovered
                                         ToolTip.delay: Kirigami.Units.toolTipDelay
                                     }
@@ -352,6 +353,7 @@ SimpleKCM {
                                         display: ToolButton.IconOnly
                                         onClicked: duplicateSnippet(index)
                                         enabled: snippetsPage.storeWritable && snippetModel.count < plasmoid.configuration.maxSnippets
+                                        Accessible.name: i18n("Duplicate")
                                         ToolTip.text: enabled ? i18n("Duplicate") : i18n("Maximum limit reached")
                                         ToolTip.visible: hovered
                                         ToolTip.delay: Kirigami.Units.toolTipDelay
@@ -362,7 +364,8 @@ SimpleKCM {
                                         display: ToolButton.IconOnly
                                         onClicked: deleteSnippet(index)
                                         enabled: snippetsPage.storeWritable
-                                        ToolTip.text: i18n("Delete")
+                                        Accessible.name: i18n("Delete")
+                                        ToolTip.text: Accessible.name
                                         ToolTip.visible: hovered
                                         ToolTip.delay: Kirigami.Units.toolTipDelay
                                     }

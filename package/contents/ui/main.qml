@@ -544,6 +544,7 @@ PlasmoidItem {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
             placeholderText: i18n("Search for snippets...")
+            Accessible.name: placeholderText
             onTextChanged: root.searchQuery = text
             selectByMouse: true
             persistentSelection: false
@@ -752,7 +753,8 @@ PlasmoidItem {
                     icon.name: "configure"
                     display: ToolButton.IconOnly
                     onClicked: plasmoid.internalAction("configure").trigger()
-                    ToolTip.text: i18n("Configure")
+                    Accessible.name: i18n("Configure")
+                    ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
                     KeyNavigation.right: pinButton
@@ -766,7 +768,8 @@ PlasmoidItem {
                     checked: plasmoid.configuration.isPinned
                     down: checked
                     onToggled: plasmoid.configuration.isPinned = checked
-                    ToolTip.text: i18n("Keep Open")
+                    Accessible.name: i18n("Keep Open")
+                    ToolTip.text: Accessible.name
                     ToolTip.visible: hovered
                     ToolTip.delay: Kirigami.Units.toolTipDelay
                     KeyNavigation.left: configButton
