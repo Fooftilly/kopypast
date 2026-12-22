@@ -242,6 +242,18 @@ jobs:
           ./install.sh uninstall --yes
           test ! -e /usr/share/plasma/plasmoids/io.github.fooftilly.kopypast
           test ! -e /usr/lib/qt6/qml/io/github/fooftilly
+          # A restrictive umask does not hide the module from other users.
+          # sudo may reset the umask of the caller, so set it there.
+          echo 'Defaults umask_override, umask=0077' | sudo tee /etc/sudoers.d/umask > /dev/null
+          test "$(sudo sh -c umask)" = 0077
+          ./install.sh install --widget system --yes
+          sudo rm /etc/sudoers.d/umask
+          unreadable=$(sudo find /usr/lib/qt6/qml/io \( -type d ! -perm 755 -o -type f ! -perm -644 \) -print)
+          if [[ -n $unreadable ]]; then echo "$unreadable"; exit 1; fi
+          cat /usr/lib/qt6/qml/io/github/fooftilly/kopypast/fileio/qmldir
+          ./install.sh status | grep -F 'Module, system:   /usr/lib/qt6/qml/'
+          ./install.sh uninstall --yes
+          test ! -e /usr/lib/qt6/qml/io/github/fooftilly
           EOF
           sha256sum -c /tmp/user-data.sha256
 
