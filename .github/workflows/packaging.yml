@@ -202,8 +202,8 @@ jobs:
           set -euo pipefail
           sudo -u builder -i bash -euo pipefail <<'EOF'
           cd ~/kopypast
-          ./install.sh install --yes
-          ./install.sh install --yes   # update over the first install
+          env -u USER ./install.sh install --yes
+          env -u USER ./install.sh install --yes   # update over the first install
           ./install.sh status
           kpackagetool6 -t Plasma/Applet -l | grep -Fx io.github.fooftilly.kopypast
           test -f ~/.config/plasma-workspace/env/kopypast-qml.sh

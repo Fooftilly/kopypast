@@ -24,6 +24,8 @@ readonly SRC
 
 DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
 CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}
+# Containers and some services do not set USER.
+USER_NAME=${USER:-$(id -un)}
 readonly USER_WIDGET_DIR=$DATA_HOME/plasma/plasmoids/$ID
 readonly SYSTEM_WIDGET_DIR=/usr/share/plasma/plasmoids/$ID
 readonly USER_QML_ROOT=$HOME/.local/lib/qt6/qml
@@ -319,10 +321,10 @@ install_widget_user() {
     need_user
     have kpackagetool6 || die "kpackagetool6 is not installed (it comes with Plasma 6)"
     if user_widget_installed; then
-        info "Updating the widget for $USER ($(installed_version "$USER_WIDGET_DIR") -> $(source_version))"
+        info "Updating the widget for $USER_NAME ($(installed_version "$USER_WIDGET_DIR") -> $(source_version))"
         run kpackagetool6 -t Plasma/Applet --upgrade "$SRC/package"
     else
-        info "Installing the widget for $USER"
+        info "Installing the widget for $USER_NAME"
         run kpackagetool6 -t Plasma/Applet --install "$SRC/package"
     fi
 }
