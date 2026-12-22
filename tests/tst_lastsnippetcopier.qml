@@ -55,6 +55,7 @@ TestCase {
         copier.store = store
         copier.clipboard = clipboard
         copier.variables = variables
+        copier.forgetUse()
         copiedSpy.clear()
         templateSpy.clear()
         nothingSpy.clear()
@@ -162,6 +163,38 @@ TestCase {
         ignoreWarning("Kopypast: no clipboard helper is available")
         compare(copier.trigger(), "failed")
         compare(record("latest").usageCount, 4)
+    }
+
+    // A use the store could not save still counts for this widget.
+    function test_unsavedUseIsTheLatest() {
+        store.beforeCommit = function(records) { return false }
+        verify(!store.recordUse("never"))
+        copier.noteUse("never")
+        compare(copier.lastUsed().id, "never")
+        compare(copier.trigger(), "copied")
+        compare(copier.trigger(), "copied")
+        compare(clipboard.copies, ["Never used", "Never used"])
+        compare(record("never").usageCount, 0)
+        store.beforeCommit = null
+        // Another library starts from its own saved uses.
+        copier.forgetUse()
+        compare(copier.lastUsed().id, "latest")
+    }
+
+    function test_deletedNotedSnippetFallsBack() {
+        copier.noteUse("never")
+        verify(store.remove(store.indexOfId("never")))
+        compare(copier.lastUsed().id, "latest")
+    }
+
+    function test_newerSavedUseWinsOverTheNote() {
+        copier.noteUse("never")
+        const later = copier.notedUse.at + 1000
+        load([
+            { id: "never", title: "Never", text: "Never used" },
+            { id: "remote", title: "Remote", text: "Used in another widget", lastUsedAt: later }
+        ])
+        compare(copier.lastUsed().id, "remote")
     }
 
     function test_readOnlyStoreStillCopies() {
