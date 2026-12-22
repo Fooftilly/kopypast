@@ -34,6 +34,7 @@ Item {
     }
     readonly property QtObject plasmoid: QtObject {
         readonly property QtObject configuration: QtObject {
+            property string snippets: "[]"
             property int maxSnippets: 100
             property string defaultTemplate: ""
             property bool handleVariables: true
@@ -96,7 +97,6 @@ Item {
         id: loader
         anchors.fill: parent
         active: false
-        source: "../package/contents/ui/configSnippets.qml"
     }
 
     TestCase {
@@ -111,10 +111,12 @@ Item {
             fake.create("team", fake.encode([{id:"s1", title:"Shared", text:"one"}]))
             fake.create("other", fake.encode([{id:"o1", title:"Other", text:"two"}]))
             fixture.lastAction = null
+            fixture.plasmoid.configuration.snippets = localSnippets
             loader.active = true
+            // As Plasma creates the page, with the saved values.
+            loader.setSource("../package/contents/ui/configSnippets.qml", {cfg_snippets: localSnippets})
             tryVerify(function() { return loader.status === Loader.Ready })
             const page = loader.item
-            page.cfg_snippets = localSnippets
             page.listBackend = fake
         }
 
@@ -132,6 +134,43 @@ Item {
             compare(page.snippetModel.get(0).title, "Local")
             verify(page.storeWritable)
             verify(!findChild(page, "settingsLibraryStatus").visible)
+        }
+
+        // The popup writes to the configuration while the page is open.
+        // Plasma then writes every cfg_ value back on OK and Apply.
+        function test_popupChangesSurviveSaving() {
+            const page = loader.item
+            const configuration = fixture.plasmoid.configuration
+            const warning = findChild(page, "localSnippetsConflict")
+            const changed = '[{"id":"local","title":"Local","text":"own","usageCount":3},{"id":"new","title":"Added in popup","text":"new"}]'
+            configuration.snippets = changed
+            compare(page.snippetModel.count, 2)
+            configuration.snippets = page.cfg_snippets
+            compare(configuration.snippets, changed)
+
+            // With a change of the page's own, both are saved.
+            verify(page.snippetModel.append({title:"Added in settings", text:"x"}))
+            const saved = JSON.parse(configuration.snippets)
+            saved[0].usageCount = 4
+            configuration.snippets = JSON.stringify(saved)
+            configuration.snippets = page.cfg_snippets
+            const records = JSON.parse(configuration.snippets)
+            compare(records.map(function(record) { return record.title }), ["Local", "Added in popup", "Added in settings"])
+            compare(records[0].usageCount, 4)
+            verify(!warning.visible)
+        }
+
+        function test_conflictWithThePopupIsAnnounced() {
+            const page = loader.item
+            const configuration = fixture.plasmoid.configuration
+            const warning = findChild(page, "localSnippetsConflict")
+            verify(page.snippetModel.set(0, {title:"Settings title", text:"own"}))
+            configuration.snippets = '[{"id":"local","title":"Popup title","text":"own"}]'
+            compare(page.snippetModel.get(0).title, "Settings title")
+            tryCompare(warning, "visible", true)
+            configuration.snippets = page.cfg_snippets
+            compare(JSON.parse(configuration.snippets)[0].title, "Settings title")
+            tryCompare(warning, "visible", false)
         }
 
         function test_sharedLibraryIsEditedImmediately() {
