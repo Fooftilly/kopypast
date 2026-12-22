@@ -37,6 +37,8 @@ QtObject {
     // The text reached the clipboard. The copy stands even if the store
     // could not save the usage count, for example a read-only library.
     signal copied(string snippetId)
+    // The text was copied or dropped, whether or not the store could save it.
+    signal used(string snippetId)
     // The popup stays open, so it should show that the copy happened.
     signal copyConfirmed()
     signal clearSearchRequested()
@@ -76,6 +78,7 @@ QtObject {
             return false
         }
         store.recordUse(snippetId)
+        used(snippetId)
         copied(snippetId)
 
         if (pinned || !panel)
@@ -117,6 +120,7 @@ QtObject {
         if (!store || !store.configurationValid || store.indexOfId(snippetId) < 0)
             return false
         var recorded = store.recordUse(snippetId)
+        used(snippetId)
         if (panel && !pinned && popupCloser)
             popupCloser.requestClose()
         return recorded
