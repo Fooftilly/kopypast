@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kopypast\n"
 "Report-Msgid-Bugs-To: https://github.com/Fooftilly/kopypast/issues\n"
-"POT-Creation-Date: 2026-11-28 19:02+0000\n"
+"POT-Creation-Date: 2026-12-22 17:34+0000\n"
 "PO-Revision-Date: 2026-04-15 13:00+0300\n"
 "Last-Translator: Vladimir Kosolapov\n"
 "Language-Team: Ukrainian\n"
@@ -456,6 +456,22 @@ msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml
 msgid "Cancel"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Discard changes?"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "This snippet has unsaved changes."
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Discard"
+msgstr ""
+
+#: package/contents/ui/SnippetDialog.qml
+msgid "Keep editing"
 msgstr ""
 
 #: package/contents/ui/SnippetDialog.qml

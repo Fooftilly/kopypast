@@ -27,6 +27,10 @@ PlasmoidItem {
     // focus loss only keeps it open when another window takes focus.
     // Configuration keys are dynamic properties that qmllint cannot see.
     hideOnWindowDeactivate: !plasmoid.configuration.isPinned && plasmoid.configuration.closeOnFocusLoss // qmllint disable missing-property
+        && !editingDraft
+    // The snippet editor holds unsaved text. The popup then stays open when
+    // another window gets focus, so the user can look something up there.
+    property bool editingDraft: false
 
     // Optional native backend for an opt-in shared library. Without the
     // module, a saved shared selection stays blocked instead of silently
@@ -266,6 +270,11 @@ PlasmoidItem {
         function focusOnOpen() {
             if (!root.isPanel || !root.expanded || !visible)
                 return
+            // A draft kept from before the popup was closed.
+            if (editor.visible) {
+                editor.focusDraft()
+                return
+            }
             if (searchField.enabled)
                 searchField.forceActiveFocus()
             else if (plasmoid.configuration.useKbdNavigation)
@@ -435,6 +444,11 @@ PlasmoidItem {
         // window, for closing with focus loss turned off.
         HoverHandler {
             id: popupHover
+        }
+        Binding {
+            target: root
+            property: "editingDraft"
+            value: editor.hasUnsavedText
         }
         Binding {
             target: closeController
@@ -627,7 +641,8 @@ PlasmoidItem {
                     if (root.isPanel) {
                         if (templateDialog.visible)
                             templateDialog.reject()
-                        if (editor.visible)
+                        // Unsaved text stays open for the next time.
+                        if (editor.visible && !editor.hasUnsavedText)
                             editor.reject()
                         if (deleteDialog.visible)
                             deleteDialog.reject()
