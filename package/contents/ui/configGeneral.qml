@@ -30,6 +30,24 @@ SimpleKCM {
     property alias cfg_autoBackup: autoBackup.checked
     property string cfg_recopyShortcut: ""
 
+    // The key can change in System Settings while this page is open, and
+    // saving the page writes every value back. Follow it unless the user
+    // picked another key here.
+    property string savedRecopyShortcut: ""
+    Component.onCompleted: savedRecopyShortcut = cfg_recopyShortcut
+    Connections {
+        target: plasmoid.configuration
+        function onRecopyShortcutChanged() {
+            const saved = plasmoid.configuration.recopyShortcut
+            if (generalPage.cfg_recopyShortcut === generalPage.savedRecopyShortcut) {
+                generalPage.cfg_recopyShortcut = saved
+                // Choosing a key in the field replaced its binding.
+                recopyShortcut.keySequence = Qt.binding(function() { return generalPage.cfg_recopyShortcut })
+            }
+            generalPage.savedRecopyShortcut = saved
+        }
+    }
+
     // Automatic backups store files and need the optional native module.
     readonly property bool backupHistoryAvailable: {
         try {
