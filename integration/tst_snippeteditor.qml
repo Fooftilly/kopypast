@@ -185,6 +185,56 @@ Item {
             verify(!editor.visible)
         }
 
+        function test_bodyKeepsItsCharacters_data() {
+            return [
+                {tag:"no-break space", body:"10\u00a0000\u00a0€"},
+                {tag:"narrow no-break space", body:"10\u202f000"},
+                {tag:"CRLF", body:"one\r\ntwo"},
+                {tag:"separators", body:"one\u2028two\u2029three"},
+                {tag:"plain", body:" one\n\ttwo\n"}
+            ]
+        }
+
+        // Editing another field leaves the body as it was.
+        function test_bodyKeepsItsCharacters(data) {
+            store.set(0, {title:"One", text:data.body})
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            verify(!editor.hasUnsavedText)
+            editor.titleText = "Renamed"
+            verify(editor.submit())
+            tryCompare(editor, "visible", false)
+            compare(store.get(0).title, "Renamed")
+            compare(store.get(0).text, data.body)
+        }
+
+        function test_editedBodyKeepsNoBreakSpaces() {
+            store.set(0, {title:"One", text:"10\u00a0km"})
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            // As typed at both ends.
+            editor.snippetText = "about 10 km"
+            editor.snippetText = "about 10 km\nfar"
+            verify(editor.hasUnsavedText)
+            verify(editor.submit())
+            tryCompare(editor, "visible", false)
+            compare(store.get(0).text, "about 10\u00a0km\nfar")
+
+            // The next snippet differs only in its space.
+            store.set(0, {title:"One", text:"10\u00a0km"})
+            store.append({title:"Two", text:"10 km"})
+            editor.editSnippet(0)
+            tryCompare(editor, "opened", true)
+            editor.reject()
+            tryCompare(editor, "visible", false)
+            editor.editSnippet(1)
+            tryCompare(editor, "opened", true)
+            editor.titleText = "Renamed"
+            verify(editor.submit())
+            tryCompare(editor, "visible", false)
+            compare(store.get(1).text, "10 km")
+        }
+
         function test_editByStableId() {
             store.append({title:"Two", text:"two"})
             editor.editSnippet(0)

@@ -152,7 +152,7 @@ FittedDialog {
         titleText = ""
         categoryField.text = ""
         tagsField.text = ""
-        snippetText = defaultTemplate
+        textArea.setExactText(defaultTemplate)
         initialFields = currentFields
         open()
     }
@@ -167,7 +167,7 @@ FittedDialog {
         titleText = item.title
         categoryField.text = item.category
         tagsField.text = item.tags.join(", ")
-        snippetText = item.text
+        textArea.setExactText(item.text)
         initialFields = currentFields
         open()
     }
@@ -186,7 +186,7 @@ FittedDialog {
             return false
         var item = {
             title: titleText,
-            text: snippetText,
+            text: textArea.exactText(),
             category: categoryField.text,
             tags: tagsField.text.split(",")
         }
@@ -273,13 +273,12 @@ FittedDialog {
             Layout.topMargin: Kirigami.Units.largeSpacing
             Layout.bottomMargin: Kirigami.Units.smallSpacing
 
-            TextArea {
+            ExactTextArea {
                 id: textArea
                 width: parent.width
                 placeholderText: i18n("Snippet Text")
                 Accessible.name: placeholderText
                 wrapMode: TextEdit.Wrap
-                textFormat: TextEdit.PlainText
             }
 
             ToolButton {
@@ -334,7 +333,7 @@ FittedDialog {
                     dialog.resolvedPreview = ""
                     textArea.forceActiveFocus()
                 } else {
-                    dialog.resolvedPreview = previewHandler.processVariables(textArea.text)
+                    dialog.resolvedPreview = previewHandler.processVariables(textArea.exactText())
                     dialog.previewing = true
                 }
             }

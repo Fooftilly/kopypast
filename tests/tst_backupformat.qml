@@ -32,6 +32,21 @@ TestCase {
         compare(target.snippets, source.snippets)
     }
 
+    // These would not survive a text field as they are.
+    function test_specialSpacesAreEscaped() {
+        const records = [{id:"a", title:"10\u00a0km", text:"one\u2028two\u2029three\u202ffour\r\n", usageCount:0, isNew:false,
+            favorite:false, createdAt:null, lastUsedAt:null, category:"", tags:["a\u00a0b"]}]
+        const exported = codec.encode(records)
+        verify(!/[\u00a0\u2028\u2029]/.test(exported))
+        const decoded = codec.decode(exported)
+        compare(decoded.status, "ok")
+        compare(JSON.parse(decoded.content), records)
+        // An older backup file, with the characters as they are.
+        const older = JSON.stringify({format: codec.format, version: 1, snippets: records})
+        verify(older.includes("\u2028"))
+        compare(JSON.parse(codec.decode(codec.escapeSpaces(older)).content), records)
+    }
+
     function test_distinctIdentitiesAndRepeatRestore() {
         source.append({title:"Same", text:"body", category:"Work"})
         source.append({title:"Same", text:"body", category:"Personal"})

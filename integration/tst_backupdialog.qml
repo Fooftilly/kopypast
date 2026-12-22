@@ -99,6 +99,55 @@ Item {
             compare(snippetModel.get(1).category, "Personal")
         }
 
+        // Stand-in for the native file access.
+        QtObject {
+            id: files
+            property string content: ""
+            function read(url) { return {status:"ok", text:content} }
+            function write(url, text, replace) { content = text; return {status:"ok"} }
+        }
+
+        function test_specialSpacesSurvive_data() {
+            return [
+                {tag:"pasted", file:false, raw:false},
+                {tag:"file", file:true, raw:false},
+                {tag:"older file", file:true, raw:true}
+            ]
+        }
+
+        // Through the dialog's text field, in both directions.
+        function test_specialSpacesSurvive(data) {
+            const title = "10\u00a0km"
+            const body = "one\u2028two\u2029three\u00a0four\r\n"
+            const original = backupDialog.fileBackend
+            backupDialog.fileBackend = files
+            snippetModel.loadFromConfig(JSON.stringify([{id:"a", title:title, text:body}]))
+            backupDialog.isBackup = true
+            backupDialog.open()
+            tryCompare(backupDialog, "opened", true)
+            const input = findChild(backupDialog.contentItem, "backupText")
+            const shown = input.text
+            backupDialog.writeBackupFile("file:///backup.json", backupDialog.savedContent)
+            if (data.raw)
+                files.content = JSON.stringify(JSON.parse(files.content))
+            backupDialog.reject()
+            tryCompare(backupDialog, "visible", false)
+
+            snippetModel.loadFromConfig("[]")
+            backupDialog.isBackup = false
+            backupDialog.open()
+            tryCompare(backupDialog, "opened", true)
+            if (data.file)
+                backupDialog.readBackupFile("file:///backup.json")
+            else
+                input.text = shown
+            verify(backupDialog.restore())
+            tryCompare(backupDialog, "visible", false)
+            compare(snippetModel.get(0).title, title)
+            compare(snippetModel.get(0).text, body)
+            backupDialog.fileBackend = original
+        }
+
         function test_rejectedRestore_data() {
             return [
                 {tag:"malformed", raw:"[", message:"Invalid backup format"},
